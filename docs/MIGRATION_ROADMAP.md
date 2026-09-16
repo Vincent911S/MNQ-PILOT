@@ -1,5 +1,10 @@
 # MNQ PILOT migration roadmap
 
+Latest status: [calendar-aware feature readiness](FEATURE-READINESS.md) is
+implemented as diagnostics, without trading gates. The selected runtime database
+has passed [offline migration verification](RUNTIME-MIGRATION-VERIFICATION.md).
+Reconnect gap/epoch recovery remains a future phase requiring approval.
+
 Implementation status (2026-09-16): the scoped M0 connection cancellation fix
 is documented in [CONNECTION-CANCELLATION.md](CONNECTION-CANCELLATION.md).
 The user subsequently approved continuing to M1. Its first increment is

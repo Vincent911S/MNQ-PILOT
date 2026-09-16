@@ -37,6 +37,8 @@ def prepare_history(rows,seam):
 
 def seed_market(m,context):
     rows=context['rows'];seam=context['seam']
+    for b in rows:m.coverage.bar(b.timestamp)
+    m.coverage.first_trade=seam
     m.day=trading_day(seam);m.anchor=m.cfg.vwap_anchor(seam)
     m.day_profiles={d:defaultdict(float,p) for d,p in context['profiles'].items()}
     m.profile=m.day_profiles.setdefault(m.day,defaultdict(float));m.profile_bin_size=1

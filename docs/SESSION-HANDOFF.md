@@ -1,4 +1,111 @@
-# MNQ PILOT session handoff — development paused
+# MNQ PILOT session handoff — readiness phase complete
+
+Updated **2026-09-16 10:52 HST / 20:52 UTC**. The user authorized offline
+migration verification and then calendar-aware feature readiness. Both are
+complete. **Stop here; another major phase requires approval.**
+
+## Current checkpoint
+
+- Branch: `feat/feature-readiness`, based on verified local/remote checkpoint
+  `f6a567abcd67dd439c3c020145d3c052e4e0407b` from `feat/recording-provenance`.
+- Phase commit: the commit containing this handoff revision; resolve its exact
+  hash with `git log -1 --format=%H -- docs/SESSION-HANDOFF.md`.
+- Authorized publication: push only this feature branch and set its upstream
+  to `origin/feat/feature-readiness`. Final remote-hash and clean-tree checks are
+  reported in the session's final response. Origin remains the verified private
+  `https://github.com/Vincent911S/MNQ-PILOT.git` repository.
+- No merges, rebases, force pushes or branch deletions. Main/baseline and the
+  recording-provenance checkpoint remain intact. No runtime data is published.
+
+## Real migration result
+
+The selected all-hours database was migrated offline at **20:37:44 UTC**:
+
+`C:\Users\vince\OneDrive\Desktop\MNQ-Pilot-v0.7-Mac-Windows\MNQ-Pilot\data\shadow-independent.sqlite`
+
+Its retained, verified pre-migration backup:
+
+`C:\Users\vince\OneDrive\Desktop\MNQ-Pilot-v0.7-Mac-Windows\MNQ-Pilot\data\backups\shadow-independent-before-provenance-69971429eae14a0891ecac5021cb41be.sqlite`
+
+Pre/post counts: prints **735,026/735,026**, trades **27/27**, state **2/2**,
+events **138/138**, decisions **80/80**. All original ordered-row hashes and
+schema definitions match. Only `print_provenance` was added, with zero rows;
+all legacy prints remain unknown. `PRAGMA user_version` stays 0; new receipt
+schema is version 1. **Dropped/rewritten/quarantined: 0/0/0.**
+
+The backup passed full integrity and table-hash comparisons before CREATE was
+allowed. Full post-migration integrity and foreign-key checks passed. Source
+and backup were rechecked read-only after implementation with identical hashes.
+No synthetic receipts were written to runtime data. `shadow.sqlite` remains
+unmigrated. See [the verification report](RUNTIME-MIGRATION-VERIFICATION.md).
+
+On the next all-hours Connect, the existing table should be reused. A different
+unmigrated journal still needs its own backup. Retain the existing backup, keep
+one writer per database and allow sufficient disk space. Do not share active
+SQLite/WAL files between devices or treat OneDrive as a consistent database
+backup. Never restore over a running database or combine an older backup with
+a newer WAL. Git rollback alone does not restore runtime state.
+
+## Completed readiness phase and tests
+
+Frozen typed diagnostics expose `ready`, `warming_up`, `stale`, `unavailable`,
+`invalid`, reason codes, coverage counts/windows and data basis. Results include
+calendar version/hash and `controls_trading: false`. API location is
+`/api/state → market_data.feature_readiness`; final backtest reports include the
+same evaluator at their replay watermark. Existing calculations, signals, risk
+rules, order logic and aggregate `market.ready` gates remain unchanged.
+
+Calendar coverage is separate from paper hours/account rules. It handles normal
+sessions, weekends, daily halts, UTC/DST and reviewed closed/shortened-session
+overrides. Shipped regular dates cover 2026; holiday-affected ranges, expiry
+Fridays and dates outside the policy remain unverified. Missing/malformed policy
+degrades to unavailable diagnostics. Overnight high/low and order book are
+explicitly unavailable because their calculations are not implemented.
+
+- Resume baseline: **201 passed, 0 failed, 0 errored, 0 skipped** (7.491 s).
+- After migration: **201 passed, 0 failed, 0 errored, 0 skipped** (7.468 s),
+  including disposable-fixture provenance population and replay rejection tests.
+- Final readiness suite: **228 passed, 0 failed, 0 errored, 0 skipped** (7.865 s).
+- `git diff --check` passed. **macOS remains untested.** No authenticated market
+  connection or broker orders were used.
+
+An initial test invocation from the Git root failed to import `pilot`; subsequent
+runs used the documented `MNQ-Pilot/` cwd. One new EMA expectation was corrected:
+the existing historical seed retains only the contiguous bar tail, which can
+support a ready EMA even when older session coverage has a gap.
+
+## Changed files and next work
+
+New: `MNQ-Pilot/calendar-coverage.json`, `MNQ-Pilot/pilot/coverage_calendar.py`,
+`MNQ-Pilot/pilot/readiness.py`, `MNQ-Pilot/tests/test_readiness.py`,
+`docs/FEATURE-READINESS.md`, `docs/RUNTIME-MIGRATION-VERIFICATION.md`.
+Updated: `MNQ-Pilot/pilot/market.py`, `MNQ-Pilot/pilot/backfill.py`,
+`MNQ-Pilot/pilot/backtest.py`, `MNQ-Pilot/pilot/server.py`,
+`MNQ-Pilot/tests/test_server.py`, `docs/CURRENT_ARCHITECTURE.md`,
+`docs/MIGRATION_ROADMAP.md`, and this handoff.
+
+Read [FEATURE-READINESS.md](FEATURE-READINESS.md) for exact semantics and sources.
+Ready is a coverage assessment, not exact tick reconstruction or permission to
+trade. Zero-trade minutes without bars remain indistinguishable from missing
+data. Holiday overrides need product-specific review; policy changes require a
+new version and restart. Analytical dates keep the existing 18:00 New York
+convention, not newly implemented holiday-merged clearing dates. Research source
+fingerprints change with diagnostic observers, so adaptive selection may start a
+fresh research identity; its selection rules are unchanged.
+
+**Recommended next phase: connection-gap/epoch evidence and robust reconnect
+recovery through a shared replayable market-state boundary.** Do not start it
+without approval. Readiness-based trading gates require separate authorization
+and compatibility validation. L2, agent orchestration, AI research automation
+and live execution remain unstarted. Detailed runtime evidence, logs, databases
+and backups remain ignored and local.
+
+---
+
+## Archived overnight handoff (superseded by the update above)
+
+The following preserves the prior session's state. Its unmigrated-database and
+next-phase statements are historical, not the current status.
 
 Recorded: **2026-09-16 01:27 HST (Pacific/Honolulu, UTC-10)**,
 equivalent to **2026-09-16 11:27 UTC**. Development is paused for the night.

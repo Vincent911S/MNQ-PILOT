@@ -33,6 +33,7 @@ class CandleMarket(Market):
             if self.vwap is not None:self.vwaps.append(self.vwap)
         # A close mark for valuation/signals, never passed through tick aggregation.
         self.last=Print(start+timedelta(minutes=1),b.close,1)
+        self.coverage.bar(b.timestamp)
 
 class CandleEngine(Engine):
     def __init__(self,*args,**kwargs):
@@ -164,12 +165,13 @@ def run_backtest(path,metadata,cfg,model_key,cancel,progress,candidate=None,prof
         metrics=summarize(trades,curve,decisions,selected.starting_balance)
         metrics['max_sampled_equity_drawdown']=round(max(observed_dd,observed_peak-e.balance),2)
         step=max(1,len(curve)//1500)
-        source_files=['backtest.py','scalps.py','engine.py','market.py','domain.py','sessions.py','diagnostics.py']
+        source_files=['backtest.py','scalps.py','engine.py','market.py','domain.py','sessions.py','diagnostics.py','readiness.py','coverage_calendar.py']
         source_hash=hashlib.sha256(b''.join((Path(__file__).parent/name).read_bytes() for name in source_files)).hexdigest()
         return {'model':model_key,'label':MODELS[model_key]+' / '+PROFILES[profile]['label'],
                 'profile':profile,'profile_spec':PROFILES[profile],'engine_sha256':source_hash,
                 'evaluation_mode':'independent_trials' if e.independent_trials else 'account_limits',
                 'metrics':metrics,'trades':trades,
+                'feature_readiness':e.market.feature_readiness(),
                 'diagnostics':trade_diagnostics(trades,decisions,asdict(selected)),
                 'decisions':decisions,'equity_curve':curve[::step]+[curve[-1]],'gap_resets':gap_resets,
                 'settings':asdict(selected),'candidate_filter':bool(candidate),

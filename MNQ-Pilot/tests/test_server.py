@@ -24,6 +24,10 @@ class ServerTests(unittest.TestCase):
         with urlopen(self.url+'/api/state') as r:s=json.load(r)
         self.assertEqual(s['execution'],'Local paper only — no broker orders')
         self.assertNotIn('api_key',s);self.assertFalse(s['armed'])
+        readiness=s['market_data']['feature_readiness']
+        self.assertFalse(readiness['controls_trading'])
+        self.assertEqual(readiness['features']['order_book']['status'],'unavailable')
+        self.assertIn('calendar_sha256',readiness)
     def test_post_requires_local_session_token(self):
         with self.assertRaises(HTTPError) as cm:urlopen(Request(self.url+'/api/arm',b'{}',method='POST'))
         self.assertEqual(cm.exception.code,403)

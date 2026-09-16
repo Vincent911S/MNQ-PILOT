@@ -279,7 +279,10 @@ class App:
                  adaptive={'enabled':self.adaptive_enabled,**(self.lab.snapshot() if self.lab else {'status':'Connect real data to run the research worker','champion':None})},
                  history_status=self.history_status,history_loading=self.bootstrap,
                  market_data={'connection_id':self.connection_id,'last_received_event':self.last_market_event,
-                              'history_coverage':self.history_quality,'coverage_controls_trading':False},
+                              'history_coverage':self.history_quality,'coverage_controls_trading':False,
+                              'feature_readiness':self.engine.market.feature_readiness(
+                                  as_of=datetime.now(timezone.utc) if self.engine.source=='shadow' else None,
+                                  paused=self.engine.data_paused or self.stop_feed.is_set())},
                  eligible_trades=sum(t.get('source') in ('replay','shadow') for t in self.journal.trades()),
                  research=self.research_report,execution='Local paper only — no broker orders',version='0.7.0',paper_session=self.paper_session,
                  paper_strategy=self.paper_strategy,strategy_label=STRATEGIES[self.paper_strategy],data_note=self.data_note,

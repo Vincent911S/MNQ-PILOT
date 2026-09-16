@@ -3,6 +3,7 @@ from dataclasses import dataclass, asdict
 from datetime import time
 import math
 from .domain import Print, Signal, NY, trading_day, tick_round, Config
+from .readiness import CoverageLedger,feature_readiness
 
 @dataclass
 class Bar:
@@ -33,6 +34,7 @@ class Market:
         self.day_profiles={};self.profile_bin_size=.25;self.history_seeded=False
         self.history_start=self.history_end=None;self.historical_levels={}
         self.vwap_basis='Received live trades only'
+        self.coverage=CoverageLedger()
 
     def refresh_historical_levels(self):
         from .backfill import historical_levels
@@ -98,6 +100,7 @@ class Market:
             if self.vwap_first is None:self.vwap_first=p.timestamp
             self.pv+=p.price*p.volume;self.volume+=p.volume
         self.last=p
+        self.coverage.trade(p)
         if closed:self.refresh_historical_levels()
         return closed
 
@@ -151,6 +154,9 @@ class Market:
             signal=self.signal(cfg)
             if signal:result.append(signal)
         return sorted(result,key=lambda s:s.score,reverse=True)
+
+    def feature_readiness(self,as_of=None,calendar=None,paused=False):
+        return feature_readiness(self,as_of,calendar,paused,self.cfg.stale_seconds)
 
     def snapshot(self):
         return {'price':self.last.price if self.last else None,'timestamp':self.last.timestamp.isoformat() if self.last else None,

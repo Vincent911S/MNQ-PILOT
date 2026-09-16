@@ -1,5 +1,9 @@
 # MNQ PILOT: current architecture and migration assessment
 
+Latest implementation: [calendar-aware feature readiness](FEATURE-READINESS.md).
+The first real runtime migration is now [verified offline](RUNTIME-MIGRATION-VERIFICATION.md).
+Original audit statements about unmigrated runtime data are superseded by that record.
+
 Subsequent implementation records: [connection cancellation](CONNECTION-CANCELLATION.md)
 and [M1 first increment](MARKET-DATA-FOUNDATION.md), followed by
 [recording provenance](RECORDING-PROVENANCE.md). The audit below intentionally
