@@ -39,7 +39,15 @@ def inspect_dataset(path,kind):
     digest=hashlib.sha256()
     with open(path,'rb') as f:
         for chunk in iter(lambda:f.read(1024*1024),b''):digest.update(chunk)
-    return {'kind':kind,'rows':count,'start':first.isoformat(),'end':last.isoformat(),
+    provenance={}
+    if kind=='ticks':
+        # read_csv above has validated that every row has the same known/unknown identity.
+        with open(path,newline='',encoding='utf-8-sig') as source:
+            row=next(csv.DictReader(source))
+        contract=row.get('contract_id') or None
+        provenance={'contract_id':contract,'provenance_status':'recorded' if contract else 'unknown',
+                    'provenance_schema_version':int(row['schema_version']) if contract else None}
+    return {**provenance,'kind':kind,'rows':count,'start':first.isoformat(),'end':last.isoformat(),
             'observed_gaps':gaps,'largest_gap_seconds':largest,'sha256':digest.hexdigest(),
             'instrument':'MNQ','timestamp_convention':'bar open' if kind=='bars' else 'trade timestamp'}
 

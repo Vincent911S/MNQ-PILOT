@@ -216,7 +216,7 @@ class EventTests(unittest.TestCase):
                     app.receive_event(self.event(connection_id='connection-B'))
                     receive.assert_not_called()
                     app.receive_event(self.event())
-                    receive.assert_called_once_with(Print(START,23000,3,1))
+                    receive.assert_called_once_with(Print(START,23000,3,1),event=self.event())
                     self.assertEqual(app.last_market_event['contract_id'],'MNQ-A')
                     app.stop()
                     app.receive_event(self.event(sequence=2))

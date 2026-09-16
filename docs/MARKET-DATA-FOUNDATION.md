@@ -1,5 +1,9 @@
 # M1 increment 1: ingress identity, history cache and observed coverage
 
+Follow-up: [M1 increment 2](RECORDING-PROVENANCE.md) now adds persistent receipt
+provenance and contract-separated export. This document records increment 1's
+original scope; its persistence limitation is superseded by that follow-up.
+
 Implemented 2026-09-16 on `feat/market-data-foundation`, based on the verified
 connection-cancellation fix `8c26fdf`. This is the first bounded increment of
 the approved market-data foundation phase, not completion of all M1 gates.

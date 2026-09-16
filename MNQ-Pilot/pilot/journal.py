@@ -3,6 +3,7 @@ from datetime import datetime,timezone
 
 class Journal:
     def __init__(self,path):
+        self.path=path;self._recording_ready=False
         self.db=sqlite3.connect(str(path),check_same_thread=False)
         self.lock=threading.RLock()
         self.db.executescript('''PRAGMA journal_mode=WAL;
@@ -28,8 +29,22 @@ class Journal:
         with self.lock:
             row=self.db.execute('SELECT payload FROM state WHERE key=?',(key,)).fetchone()
             return json.loads(row[0]) if row else default
-    def record_print(self,p):
-        with self.lock,self.db:self.db.execute('INSERT INTO prints(timestamp,price,volume,side) VALUES (?,?,?,?)',(p.timestamp.isoformat(),p.price,p.volume,p.side))
+    def prepare_recording(self):
+        from .recording import prepare_recording
+        with self.lock:
+            if not self._recording_ready:
+                prepare_recording(self.db,self.path);self._recording_ready=True
+
+    def record_print(self,p,event=None):
+        with self.lock:
+            if event is not None:
+                if event.to_print()!=p:raise ValueError('Recording event does not match print')
+                self.prepare_recording()
+            with self.db:
+                cursor=self.db.execute('INSERT INTO prints(timestamp,price,volume,side) VALUES (?,?,?,?)',(p.timestamp.isoformat(),p.price,p.volume,p.side))
+                if event is not None:
+                    self.db.execute('INSERT INTO print_provenance VALUES (?,?,?,?,?,?,?)',
+                        (cursor.lastrowid,event.contract_id,event.connection_id,event.sequence,event.received_at.isoformat(),event.provider,event.schema_version))
     def trade(self,t):
         with self.lock,self.db:self.db.execute('INSERT INTO trades VALUES (?,?,?,?,?)',(t['id'],t['closed'],t['source'],t['net'],json.dumps(t)))
     def recent(self):

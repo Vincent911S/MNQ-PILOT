@@ -6,6 +6,9 @@ The user subsequently approved continuing to M1. Its first increment is
 documented in [MARKET-DATA-FOUNDATION.md](MARKET-DATA-FOUNDATION.md); remaining
 M1 work and unverified gates are listed there. The proposal below remains the
 phase plan, not a claim that every phase or acceptance gate is implemented.
+M1 increment 2 adds [persistent recording provenance](RECORDING-PROVENANCE.md)
+with verified backup and contract-separated exports; calendar readiness and
+reconnect recovery remain outstanding.
 
 Assessment date: 2026-09-16. Proposal only; no migration is implemented by this
 document. See [CURRENT_ARCHITECTURE.md](CURRENT_ARCHITECTURE.md) for observed

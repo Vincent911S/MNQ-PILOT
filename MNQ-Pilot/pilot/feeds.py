@@ -1,10 +1,21 @@
 import csv,math,random
 from datetime import datetime,timedelta,timezone
 from .domain import Print,NY,tick_round
+from .market_data import TradeEvent
+from .recording import FIELDS
+
+
+def recording_event(row,p):
+    values=[row.get(k,'') for k in FIELDS]
+    if not any(values):return None
+    if not all(values):raise ValueError('Incomplete recording provenance')
+    return TradeEvent(row['contract_id'],row['connection_id'],int(row['sequence']),
+                      row['received_at'],p.timestamp,p.price,p.volume,p.side,
+                      provider=row['provider'],schema_version=int(row['schema_version']))
 
 def read_csv(path):
     """Real trade prints only. No invented bid/ask delta from candles."""
-    previous=None
+    previous=None;identity=None;seen=False;sequences={}
     with open(path,newline='',encoding='utf-8-sig') as f:
         reader=csv.DictReader(f)
         if not {'timestamp','price','volume'}.issubset(reader.fieldnames or []):
@@ -13,6 +24,13 @@ def read_csv(path):
             side=str(row.get('side','unknown')).strip().lower()
             if side not in ('buy','sell','unknown','1','-1','0',''):raise ValueError(f'Invalid side at row {i}')
             p=Print(row['timestamp'],float(row['price']),int(row['volume']),1 if side in ('buy','1') else -1 if side in ('sell','-1') else 0)
+            event=recording_event(row,p)
+            contract=event.contract_id if event else None
+            if seen and contract!=identity:raise ValueError('Mixed or unknown contract identities; split the recording before replay')
+            identity=contract;seen=True
+            if event:
+                if event.sequence<=sequences.get(event.connection_id,0):raise ValueError('Duplicate or out-of-order recording receipt sequence')
+                sequences[event.connection_id]=event.sequence
             if previous and p.timestamp<previous:raise ValueError(f'CSV is not chronological at row {i}')
             previous=p.timestamp;yield p
 

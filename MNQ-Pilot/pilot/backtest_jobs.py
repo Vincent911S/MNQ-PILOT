@@ -12,6 +12,7 @@ from .projectx import ProjectX
 from .research import train_candidate
 from .scalps import PROFILES
 from .diagnostics import trade_diagnostics
+from .recording import FIELDS,recording_groups,recording_rows
 
 def write_json(path,payload):
     temp=path.with_suffix('.tmp');temp.write_text(json.dumps(payload,indent=2,allow_nan=False),encoding='utf-8');temp.replace(path)
@@ -95,13 +96,22 @@ class BacktestJobs:
         def work():
             path=self.folder/f'{uuid.uuid4().hex}.importing'
             try:
-                with closing(sqlite3.connect(source.resolve().as_uri()+'?mode=ro',uri=True)) as db,open(path,'w',newline='') as f:
-                    w=csv.writer(f);w.writerow(['timestamp','price','volume','side'])
-                    for i,row in enumerate(db.execute('SELECT timestamp,price,volume,side FROM prints ORDER BY id')):
-                        if i>=MAX_ROWS:raise ValueError('Recording exceeds 2 million rows; export a smaller date range')
-                        if i%1000==0 and self.cancel.is_set():raise InterruptedError('Cancelled')
-                        w.writerow(row)
-                return self.store_dataset(path,inspect_dataset(path,'ticks'),'Recorded TopstepX ticks',{'origin':'local recorder','synthetic':False})
+                identities=[]
+                with closing(sqlite3.connect(source.resolve().as_uri()+'?mode=ro',uri=True)) as db:
+                    db.execute('BEGIN')  # One consistent snapshot across all contract exports.
+                    if db.execute('SELECT COUNT(*) FROM prints').fetchone()[0]>MAX_ROWS:
+                        raise ValueError('Recording exceeds 2 million rows; export a smaller date range')
+                    for contract_id in recording_groups(db):
+                        with open(path,'w',newline='',encoding='utf-8') as f:
+                            w=csv.writer(f);w.writerow(['timestamp','price','volume','side',*FIELDS])
+                            for i,row in enumerate(recording_rows(db,contract_id)):
+                                if i%1000==0 and self.cancel.is_set():raise InterruptedError('Cancelled')
+                                w.writerow(row)
+                        label=f'Recorded ticks · {contract_id or "unknown legacy contract"}'
+                        result=self.store_dataset(path,inspect_dataset(path,'ticks'),label,{'origin':'local recorder','synthetic':False})
+                        identities.append(result['dataset_id'])
+                if not identities:raise ValueError('Recording contains no rows')
+                return {'dataset_id':identities[0],'dataset_ids':identities}
             finally:path.unlink(missing_ok=True)
         self.start('recording',work)
 

@@ -1,7 +1,8 @@
 # MNQ PILOT: current architecture and migration assessment
 
 Subsequent implementation records: [connection cancellation](CONNECTION-CANCELLATION.md)
-and [M1 first increment](MARKET-DATA-FOUNDATION.md). The audit below intentionally
+and [M1 first increment](MARKET-DATA-FOUNDATION.md), followed by
+[recording provenance](RECORDING-PROVENANCE.md). The audit below intentionally
 preserves its original inspected revision and findings; those records describe
 the later code changes and remaining limitations.
 

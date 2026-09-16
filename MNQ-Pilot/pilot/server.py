@@ -164,7 +164,7 @@ class App:
             if self.engine.source=='shadow' and self.last_received is not None and time.monotonic()-self.last_received>self.cfg.stale_seconds:
                 self.pause_data('Market data stale')
 
-    def receive(self,p):
+    def receive(self,p,event=None):
         with self.lock:
             if self.engine.source=='shadow':
                 self.check_feed()
@@ -173,7 +173,7 @@ class App:
                     self.pause_data('Stale or future-dated market print rejected');return
                 if self.engine.last_timestamp and p.timestamp<self.engine.last_timestamp:
                     self.pause_data('Out-of-order market print rejected');return
-                self.journal.record_print(p)
+                self.journal.record_print(p,event)
                 if self.bootstrap:
                     if self.history_buffer and p.timestamp<self.history_buffer[-1].timestamp:
                         self.pause_data('Out-of-order startup print rejected');return
@@ -203,7 +203,7 @@ class App:
                 return
             # Receipt metadata is diagnostic; normal freshness/order checks remain in receive.
             self.last_market_event=event.metadata()
-            self.receive(event.to_print())
+            self.receive(event.to_print(),event=event)
     def fault(self,message):
         with self.lock:self.connection=message;self.engine.halt_now(message)
     def status(self,message):
@@ -244,6 +244,9 @@ class App:
                 self.receive_event(TradeEvent(contract['id'],connection_id,sequence,datetime.now(timezone.utc),p.timestamp,p.price,p.volume,p.side))
             try:
                 if cancel.is_set():return
+                with self.lock:
+                    if cancel.is_set() or self.stop_feed is not cancel:return
+                    self.journal.prepare_recording()
                 client=ProjectX();contract=client.select_mnq()
                 with self.lock:
                     if cancel.is_set() or self.stop_feed is not cancel:return
