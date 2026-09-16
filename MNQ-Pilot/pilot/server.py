@@ -85,7 +85,7 @@ class App:
                     path=Path(folder)/'history.csv';tail=Path(folder)/'tail.csv'
                     def progress(fraction,message):
                         with self.lock:
-                            if self.stop_feed is cancel:self.history_status=message+' · startup context'
+                            if not cancel.is_set() and self.stop_feed is cancel:self.history_status=message+' · startup context'
                     download_bars(client,contract,cutoff-timedelta(days=14),cutoff,path,cancel,progress)
                     with self.lock:
                         if cancel.is_set() or self.stop_feed is not cancel:return
@@ -129,6 +129,7 @@ class App:
     def change_source(self,source):
         if self.backtests.thread and self.backtests.thread.is_alive():raise ValueError('Finish or cancel the backtest task before starting a live feed')
         if self.thread and self.thread.is_alive():raise ValueError('Stop the current feed before changing source')
+        if self.history_thread and self.history_thread.is_alive():raise ValueError('Wait for the history worker to stop before changing source')
         if self.engine.position:raise ValueError('Flatten the current paper position before changing source')
         self.close_lab()
         filename='shadow-independent.sqlite' if source=='shadow' and self.paper_session=='all' else f'{source}.sqlite'
@@ -214,23 +215,41 @@ class App:
             except Exception as e:self.fault(str(e))
         self.thread=threading.Thread(target=run,daemon=True);self.thread.start()
     def connect(self):
-        self.change_source('shadow');self.connection='Connecting to TopstepX (market data only)'
+        # The event identifies this connection generation as well as cancelling it.
+        # Callback checks and state changes share the same lock as stop/replacement.
+        def guarded(callback):
+            def deliver(*args):
+                with self.lock:
+                    if not cancel.is_set() and self.stop_feed is cancel:
+                        return callback(*args)
+            return deliver
         def run():
+            stream=None
             try:
+                if cancel.is_set():return
                 client=ProjectX();contract=client.select_mnq()
                 with self.lock:
+                    if cancel.is_set() or self.stop_feed is not cancel:return
                     self.contract={'name':contract['name'],'id':contract['id']};self.client=client
                     self.begin_history(client,contract)
-                self.stream=TradeStream(client,contract['id'],self.receive,self.status,self.fault,on_disconnect=self.pause_data)
-                self.stream.run()
-            except Exception as e:self.fault(str(e))
-        self.thread=threading.Thread(target=run,daemon=True);self.thread.start()
+                    stream=TradeStream(client,contract['id'],guarded(self.receive),guarded(self.status),guarded(self.fault),on_disconnect=guarded(self.pause_data))
+                    self.stream=stream
+                # stop() can run here; TradeStream honours stop before/during run.
+                if not cancel.is_set():stream.run()
+            except Exception as e:guarded(self.fault)(str(e))
+            finally:
+                if stream:stream.stop()
+        with self.lock:
+            self.change_source('shadow');self.connection='Connecting to TopstepX (market data only)'
+            cancel=self.stop_feed;self.stream=None
+            self.thread=threading.Thread(target=run,daemon=True);self.thread.start()
     def stop(self):
-        self.stop_feed.set()
-        if self.stream:self.stream.stop()
-        self.close_lab()
-        self.bootstrap=False;self.history_buffer=[]
-        self.engine.armed=False;self.engine.cancel_pending('Feed stopped');self.connection='Stopping feed'
+        with self.lock:
+            self.stop_feed.set()
+            if self.stream:self.stream.stop()
+            self.close_lab()
+            self.bootstrap=False;self.history_buffer=[]
+            self.engine.armed=False;self.engine.cancel_pending('Feed stopped');self.connection='Stopping feed'
     def snapshot(self):
         with self.lock:
             self.check_feed()

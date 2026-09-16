@@ -118,8 +118,12 @@ class TradeStream:
         while not self.stop_event.is_set():
             try:
                 if not self.client.token or time.monotonic()-self.client.token_time>23*3600:self.client.login()
+                if self.stop_event.is_set():break
                 # The token is sent as a header, not logged or placed in the dashboard URL.
                 self.ws=websocket.create_connection('wss://rtc.topstepx.com/hubs/market',header={'Authorization':'Bearer '+self.client.token},timeout=15,enable_multithread=True)
+                # stop() may have run before the blocking socket creation returned.
+                # The finally block owns closing that late-created socket.
+                if self.stop_event.is_set():break
                 self.ws.send('{"protocol":"json","version":1}\x1e')
                 buffer='';handshaken=False;last_ping=time.monotonic();last_frame=time.monotonic()
                 while not self.stop_event.is_set():
