@@ -1,0 +1,167 @@
+# MNQ PILOT session handoff — development paused
+
+Recorded: **2026-09-16 01:27 HST (Pacific/Honolulu, UTC-10)**,
+equivalent to **2026-09-16 11:27 UTC**. Development is paused for the night.
+Do not begin another implementation phase without a new instruction to resume.
+
+## Checkpoint identity and Git state
+
+- Active local branch: `feat/recording-provenance`.
+- Current implementation HEAD at handoff creation:
+  `61845a4b42a2d1518b02a1fd0040a4e0455efd2f` (`61845a4`).
+- Latest feature: persistent recording provenance, M1 increment 2.
+- Origin: `https://github.com/Vincent911S/MNQ-PILOT.git`.
+- Repository: [Vincent911S/MNQ-PILOT](https://github.com/Vincent911S/MNQ-PILOT),
+  verified **private** through GitHub's API before pushing.
+- Upstream: `origin/feat/recording-provenance`, configured by the successful push.
+- Remote branch was verified by `git ls-remote` at the exact implementation hash
+  above before this document was created.
+- Working tree was clean before the push. The only subsequent change in this
+  checkpoint is this handoff document, committed separately and pushed to the
+  same branch. The final checkpoint HEAD is therefore that documentation commit,
+  with `61845a4` as its direct parent. Its exact hash is reported in the session's
+  final verification; retrieve it locally with
+  `git log -1 --format=%H -- docs/SESSION-HANDOFF.md`.
+- Finalization requires a clean working tree, matching local/remote HEADs and
+  zero commits ahead/behind upstream. No implementation change is included in
+  the handoff commit.
+
+No merge, rebase, history rewrite, force push, branch deletion or new phase is
+authorized by this checkpoint. Only `feat/recording-provenance` is pushed.
+The implementation commits on its ancestry are preserved; the intermediate
+feature-branch names are not separately published by this task.
+
+Other remote references verified before checkpoint publication:
+
+| Reference | Commit |
+| --- | --- |
+| `main` | `c2f2db92a51c6907cfd21e1be9a7ac7d5699ec3b` |
+| `dev/multi-agent-migration` | `b651e2eb0aa80293b32fd9483a7af08dd7a8a3ad` |
+| `pre-migration-v0.7` (annotated tag target) | `c2f2db92a51c6907cfd21e1be9a7ac7d5699ec3b` |
+
+These references must remain unchanged during checkpoint publication.
+
+## Completed behavior
+
+- Recording provenance is implemented.
+- New recordings retain contract, connection and receipt identity atomically
+  with their price/volume/side print rows.
+- SQLite migration creates and verifies a consistent backup before adding the
+  provenance table. Committed WAL content is included by SQLite's backup API.
+- Exports separate known contracts and identify legacy records as unknown.
+- Replay rejects mixed or incomplete identities and duplicate/decreasing local
+  receipt sequences. Equal-timestamp trades remain valid distinct receipts.
+- Trading logic, risk rules and execution behavior are unchanged.
+- Existing runtime databases have **not yet been migrated or modified** by this
+  development work. Migration is expected on the next Connect using this code.
+
+Earlier completed increments include connection cancellation protection,
+contract-aware ingress, validated historical cache reuse and observed-coverage
+diagnostics. None establishes complete exchange-session coverage yet.
+
+## Test status
+
+Latest full offline Windows run at implementation commit `61845a4`:
+
+| Result | Count |
+| --- | ---: |
+| Passed | 201 |
+| Failed | 0 |
+| Errored | 0 |
+| Skipped | 0 |
+
+Elapsed: 7.391 seconds. Command from `MNQ-Pilot/`:
+`& ./.venv/Scripts/python.exe -B -m unittest discover -s tests -v`.
+The ignored local log is `.local-backups/recording-provenance-tests.log`.
+Tests were not rerun merely to publish this documentation-only checkpoint.
+No authenticated provider connection or broker orders were used.
+**macOS remains untested.**
+
+## Files and documentation
+
+Implementation files in the latest feature (relative to repository root):
+
+- `MNQ-Pilot/pilot/recording.py`
+- `MNQ-Pilot/pilot/journal.py`
+- `MNQ-Pilot/pilot/server.py`
+- `MNQ-Pilot/pilot/backtest_jobs.py`
+- `MNQ-Pilot/pilot/feeds.py`
+- `MNQ-Pilot/pilot/historical.py`
+- `MNQ-Pilot/tests/test_recording_provenance.py`
+- `MNQ-Pilot/tests/test_market_data.py`
+
+Read [Recording provenance](RECORDING-PROVENANCE.md) for migration/export details,
+[Market-data foundation](MARKET-DATA-FOUNDATION.md) for increment 1,
+[Connection cancellation](CONNECTION-CANCELLATION.md),
+[Current architecture audit](CURRENT_ARCHITECTURE.md),
+[Migration roadmap](MIGRATION_ROADMAP.md), and root [AGENTS.md](../AGENTS.md).
+The architecture audit is an explicitly dated snapshot; follow-up implementation
+documents supersede the findings they resolve.
+
+## First Connect after resuming
+
+1. Confirm the intended checkout and runtime directory. Keep development in
+   offline/paper mode; do not launch the separate Practice runner as a migration
+   test. Dashboard Connect is market data plus local paper, not authorization
+   to enable broker execution.
+2. Stop other app instances/writers using the same database. Avoid concurrent
+   Windows/macOS or cloud-sync access to an active SQLite/WAL set. The current
+   workspace is in OneDrive; this checkpoint does not relocate its runtime data.
+3. Ensure sufficient local disk space and write permission for a full database
+   backup under `MNQ-Pilot/data/backups/`. Initial preparation can delay Connect
+   while the backup is made and checked; do not repeatedly start competing app
+   instances to bypass that delay.
+4. The selected shadow journal is prepared before contract discovery/subscription.
+   The normal source is `data/shadow.sqlite`; all-hours independent mode uses
+   `data/shadow-independent.sqlite`. Other journals are not bulk-migrated.
+   Backup names are `<journal>-before-provenance-<uuid>.sqlite`.
+5. If backup or migration fails, investigate disk access, space and concurrent
+   writers. Do not bypass verification or delete the source database. Keep any
+   verified backup and inspect the failure offline before retrying.
+6. Preserve the backup after success. Legacy prints remain unknown; successful
+   migration does not retroactively determine their contract. Confirm new
+   recordings/export metadata on a controlled paper-data session before relying
+   on them for research.
+
+For rollback, stop all writers and preserve the current database/WAL/SHM as a
+separate recovery set. Test a copy of the backup in a clean separate directory
+first. Never overwrite a running database or combine an older backup with newer
+WAL files. A pre-migration backup excludes subsequent receipts/account changes;
+reconcile those before restoration. Git alone does not back up runtime data.
+
+## Security and publication review
+
+Before the implementation push, status, HEAD, branch, origin and `.gitignore`
+were checked. All 93 reachable historical blobs were scanned for excluded
+runtime paths and common secret/key patterns; no candidates were found. No
+tracked files matched ignore rules, and nothing was staged unexpectedly.
+`pilot/credentials.py` is application code, not a credential store. Reviewed
+config and paper settings remain tracked; `.env`, keys, credential files,
+databases, recordings, logs, caches, backups and local audit scripts stay ignored.
+Pattern scanning is not a mathematical guarantee against every possible secret.
+No runtime data is included in this checkpoint.
+
+## Deferred work, risks and exact next phase
+
+**Next recommended development phase: calendar-aware coverage and per-feature
+readiness.** Begin only after the user resumes development. Preserve existing
+strategy calculations and risk gates; define feature requirements and verified
+coverage before changing any execution-readiness policy.
+
+Resolve the intended overnight/session/profile conventions and historical
+exact-versus-approximate data requirements as needed. Current diagnostics label
+session coverage unverified; observed wall-clock gaps can be scheduled closures,
+zero-trade intervals or missing data. Candle-based VWAP/profile remain approximate.
+
+Intentionally not started in this handoff: that next implementation phase,
+automatic reconnect backfill, provider-level sequencing/book epochs, a unified
+replayable market-state boundary, L2/order book, multi-agent decisions, AI research
+automation or any trading-logic/risk-policy change.
+
+Other known limitations: connection identity covers an app Connect attempt,
+not each internal WebSocket reconnect; app receipt time is not provider receipt
+time; imported provenance is not cryptographically authenticated; unknown legacy
+research remains possible; cache reuse does not automatically detect revisions
+to older provider bars. macOS, real-provider migration behavior and full exchange
+calendar readiness remain unverified. No claim of live trading certification is
+made by the passing offline suite.
