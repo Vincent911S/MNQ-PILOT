@@ -1,0 +1,74 @@
+# Credentials and local environment files (never commit real values)
+.env
+.env.*
+*.env
+*.env.*
+.envrc
+.secrets/
+secrets/
+credentials/
+credentials.json
+credentials.*.json
+secrets.json
+secrets.*.json
+*.pem
+*.key
+*.p12
+*.pfx
+.aws/
+.ssh/
+
+# Python environments, caches and tooling output
+.venv/
+.venv-*/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+.tox/
+.nox/
+*.egg-info/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+node_modules/
+
+# Local market data, journals, research state and generated reports
+data/
+logs/
+reports/
+exports/
+backups/
+.local-backups/
+MNQ-Pilot/docs/first-backtest/
+*.sqlite
+*.sqlite3
+*.sqlite*
+*.db
+*.db-*
+*.log
+*.log.*
+*.pid
+*.tmp
+*.bak
+*.zip
+*.tar
+*.gz
+
+# Machine-specific/editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.swp
+*~
+
+# MNQ-Pilot/dist is required application code: intentionally tracked.
+# Reviewed config.json and paper-settings.json contain no credentials;
+# preserve their current settings in the baseline.

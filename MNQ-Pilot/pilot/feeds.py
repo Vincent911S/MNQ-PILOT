@@ -1,0 +1,36 @@
+import csv,math,random
+from datetime import datetime,timedelta,timezone
+from .domain import Print,NY,tick_round
+
+def read_csv(path):
+    """Real trade prints only. No invented bid/ask delta from candles."""
+    previous=None
+    with open(path,newline='',encoding='utf-8-sig') as f:
+        reader=csv.DictReader(f)
+        if not {'timestamp','price','volume'}.issubset(reader.fieldnames or []):
+            raise ValueError('CSV requires timestamp,price,volume; optional side is buy/sell/unknown')
+        for i,row in enumerate(reader,2):
+            side=str(row.get('side','unknown')).strip().lower()
+            if side not in ('buy','sell','unknown','1','-1','0',''):raise ValueError(f'Invalid side at row {i}')
+            p=Print(row['timestamp'],float(row['price']),int(row['volume']),1 if side in ('buy','1') else -1 if side in ('sell','-1') else 0)
+            if previous and p.timestamp<previous:raise ValueError(f'CSV is not chronological at row {i}')
+            previous=p.timestamp;yield p
+
+def demo_prints():
+    """Deterministic SYNTHETIC prints. Never eligible for model training."""
+    rng=random.Random(5070)
+    for d in range(3):
+        start=datetime(2026,9,8+d,8,30,tzinfo=NY)
+        for k in range(900):
+            x=k/2
+            if d==0:price=23200+170*math.sin(x/45)+.24*x+12*math.sin(x/3)
+            elif d==1:price=23250+.43*x+13*math.sin(x/4)+3*math.sin(x/1.7)
+            else:price=23480-.38*x+14*math.sin(x/4)+3*math.sin(x/1.7)
+            price=tick_round(price+rng.gauss(0,.4))
+            p=Print(start+timedelta(seconds=30*k),price,rng.randint(3,45),1 if rng.random()<(.65 if d==1 else .35 if d==2 else .5) else -1)
+            yield p
+
+def write_demo(path):
+    with open(path,'w',newline='') as f:
+        w=csv.writer(f);w.writerow(['timestamp','price','volume','side'])
+        for p in demo_prints():w.writerow([p.timestamp.isoformat(),p.price,p.volume,'buy' if p.side==1 else 'sell'])

@@ -1,0 +1,5 @@
+# Core replay/server/training use the Python standard library.
+# IANA time-zone database is required on Windows.
+tzdata==2025.2
+# Only the TopstepX real-time connection needs this package.
+websocket-client==1.8.0

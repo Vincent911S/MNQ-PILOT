@@ -1,0 +1,121 @@
+import csv,shutil,tempfile,unittest
+from pathlib import Path
+from datetime import timedelta
+from unittest.mock import patch
+from pilot.domain import Config,Print,stamp
+from pilot.sessions import paper_config
+from pilot.market import Market,Bar
+from pilot.backfill import prepare_history,seed_market,area
+from pilot.server import App,ROOT
+
+SEAM=stamp('2026-09-15T14:31:00Z')
+def bar(ts,price=23000,volume=100):return Bar(ts.isoformat(),price,price+2,price-1,price+1,volume)
+def recent():return [bar(SEAM-timedelta(minutes=i)) for i in range(20,0,-1)]
+
+class HistoryMathTests(unittest.TestCase):
+    def seeded(self,rows=None):
+        m=Market(paper_config(Config(),'all','scalp'));seed_market(m,prepare_history(rows or recent(),SEAM));return m
+    def test_completed_bars_warm_indicators_without_fake_orderflow(self):
+        m=self.seeded();self.assertTrue(m.snapshot()['ready']);self.assertEqual(m.volume,2000)
+        self.assertAlmostEqual(m.vwap,23000+2/3)
+        self.assertFalse(m.footprint);self.assertTrue(all(b.classified==0 for b in m.bars))
+        self.assertIsNone(m.current)
+        self.assertAlmostEqual(sum(m.profile.values()),2000)
+    def test_handoff_adds_live_volume_once_and_preserves_closed_bars(self):
+        m=self.seeded();m.update(Print(SEAM,23010,7,1))
+        self.assertEqual(m.volume,2007);self.assertEqual(len(m.bars),20)
+        self.assertAlmostEqual(m.vwap,((23000+2/3)*2000+23010*7)/2007)
+        self.assertEqual(m.current.volume,7);self.assertEqual(m.current.classified,7)
+    def test_previous_day_and_week_use_futures_trading_dates(self):
+        rows=[bar(stamp('2026-09-11T14:00:00Z'),22000),bar(stamp('2026-09-13T22:00:00Z'),22500)]+recent()
+        m=self.seeded(rows);h=m.historical_levels
+        self.assertEqual(h['previous_week']['days_available'],['2026-09-11'])
+        self.assertEqual(h['previous_day']['days_available'],['2026-09-14'])
+        self.assertEqual(h['week_to_date']['days_available'],['2026-09-14','2026-09-15'])
+        self.assertIn(h['previous_day']['levels']['poc'],m.levels())
+        self.assertIn(h['previous_week']['levels']['poc'],m.levels())
+        self.assertLess(h['previous_week']['levels']['vah'],h['previous_day']['levels']['val'])
+    def test_missing_tail_or_duplicate_history_rejected(self):
+        for rows in (recent()[:-1],recent()+recent()[-1:],recent()+[bar(SEAM)]):
+            with self.assertRaises(ValueError):prepare_history(rows,SEAM)
+    def test_gap_only_warms_contiguous_tail(self):
+        m=self.seeded(recent()[:10]+recent()[-2:]);self.assertEqual(len(m.bars),2);self.assertFalse(m.snapshot()['ready'])
+    def test_new_session_resets_vwap_and_retains_prior_levels(self):
+        m=self.seeded();m.update(Print(stamp('2026-09-15T22:00:00Z'),24000,4,1))
+        self.assertEqual(m.vwap,24000);self.assertEqual(m.volume,4)
+        self.assertEqual(m.historical_levels['previous_day']['days_available'],['2026-09-15'])
+        self.assertFalse(m.snapshot()['ready'])
+    def test_all_research_variants_receive_same_history_and_independent_budgets(self):
+        from pilot.adaptive import AdaptiveLab
+        with tempfile.TemporaryDirectory() as root:
+            lab=AdaptiveLab(Path(root),Config(),'all','MNQ',prepare_history(recent(),SEAM))
+            try:
+                self.assertEqual(len(lab.engines),14)
+                self.assertTrue(all(e.independent_trials and e.market.snapshot()['ready'] for e in lab.engines.values()))
+                engines=list(lab.engines.values());engines[0].market.profile[23000]+=123
+                self.assertNotEqual(engines[0].market.profile[23000],engines[1].market.profile[23000])
+                self.assertTrue(all(not e.journal.trades() for e in lab.engines.values()))
+            finally:lab.close()
+    def test_zero_volume_and_value_area(self):
+        self.assertEqual(area({1:10,2:80,3:10}),{'poc':2,'val':2,'vah':2})
+        m=self.seeded([bar(SEAM-timedelta(minutes=i),volume=0) for i in range(20,0,-1)])
+        self.assertIsNone(m.vwap);self.assertFalse(m.snapshot()['ready'])
+
+class StartupTests(unittest.TestCase):
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory();self.root=Path(self.temp.name)
+        shutil.copy(ROOT/'config.json',self.root/'config.json');self.app=App(self.root)
+        self.app.paper_session='all';self.app.adaptive_enabled=False;self.app.change_source('shadow')
+    def tearDown(self):self.app.stop();self.temp.cleanup()
+    def run_loader(self,gap=False,late=False,unavailable=False):
+        a=self.app;cutoff=SEAM-timedelta(minutes=1);calls=[]
+        with patch('pilot.server.datetime') as clock,patch.object(a.stop_feed,'wait',return_value=False):
+            clock.now.return_value=cutoff+timedelta(seconds=10)
+            def download(client,contract,start,end,path,cancel,progress):
+                calls.append((start,end))
+                if len(calls)==1:
+                    ts=SEAM if late else cutoff+timedelta(seconds=10);clock.now.return_value=ts
+                    a.receive(Print(ts,23002,9))
+                    if gap:a.pause_data('Test disconnect')
+                    if unavailable:raise ValueError('History unavailable')
+                    rows=[bar(cutoff-timedelta(minutes=i)) for i in range(20,0,-1)]
+                else:
+                    clock.now.return_value=SEAM+timedelta(seconds=1)
+                    a.receive(Print(SEAM+timedelta(seconds=1),23010,7,1));rows=[bar(cutoff)]
+                with path.open('w',newline='') as f:
+                    w=csv.writer(f);w.writerow(['timestamp','open','high','low','close','volume'])
+                    for b in rows:w.writerow([b.timestamp,b.open,b.high,b.low,b.close,b.volume])
+            with patch('pilot.historical.download_bars',side_effect=download):
+                a.begin_history(object(),{'id':'MNQ'});a.history_thread.join(5)
+                self.assertFalse(a.history_thread.is_alive())
+        return calls
+    def test_bootstrap_deduplicates_overlap_and_never_trades_past_candles(self):
+        calls=self.run_loader();m=self.app.engine.market
+        self.assertEqual(calls[0][1]-calls[0][0],timedelta(days=14))
+        self.assertTrue(m.history_seeded);self.assertTrue(m.snapshot()['ready'])
+        self.assertEqual(m.volume,2107);self.assertEqual(m.current.volume,7)
+        self.assertFalse(self.app.bootstrap);self.assertFalse(self.app.engine.armed)
+        self.assertEqual(self.app.journal.trades(),[]);self.assertEqual(self.app.journal.decisions(),[])
+        self.assertEqual(len(list((self.root/'data'/'history').glob('*.csv'))),1)
+    def test_late_subscription_or_gap_falls_back_to_observed_live_data(self):
+        self.run_loader(late=True);self.assertFalse(self.app.engine.market.history_seeded)
+        self.assertIn('unavailable',self.app.history_status)
+        self.assertEqual(self.app.engine.market.volume,16)
+    def test_disconnect_during_backfill_does_not_claim_complete_history(self):
+        self.run_loader(gap=True);self.assertFalse(self.app.engine.market.history_seeded)
+        self.assertTrue(self.app.engine.data_paused)
+    def test_history_failure_falls_back_without_blocking_the_feed(self):
+        self.run_loader(unavailable=True);self.assertFalse(self.app.bootstrap)
+        self.assertFalse(self.app.engine.market.history_seeded);self.assertEqual(self.app.engine.market.volume,9)
+    def test_arming_and_mode_changes_blocked_during_handoff(self):
+        self.app.bootstrap=True
+        for path,body in [('/api/arm',{}),('/api/session-mode',{'session':'ny'}),('/api/adaptive',{'enabled':True})]:
+            with self.assertRaises(ValueError):self.app.action(path,body)
+    def test_recovered_position_is_not_replaced_by_backfill(self):
+        self.app.engine.position={'remaining':1};m=self.app.engine.market
+        self.app.begin_history(object(),{'id':'MNQ'})
+        self.assertIs(self.app.engine.market,m);self.assertFalse(self.app.bootstrap)
+        self.assertIn('Recovered position',self.app.history_status)
+        self.app.engine.position=None
+
+if __name__=='__main__':unittest.main()

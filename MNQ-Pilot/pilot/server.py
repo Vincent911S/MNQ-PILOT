@@ -1,0 +1,365 @@
+from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
+from pathlib import Path
+from datetime import datetime,timezone,timedelta
+from dataclasses import asdict
+import argparse,json,threading,time,secrets,webbrowser,os,tempfile,csv,hashlib
+from urllib.parse import urlparse,parse_qs
+from .domain import Config,stamp
+from .engine import Engine
+from .market import Market
+from .sessions import paper_config, PRESETS, STRATEGIES
+from .journal import Journal
+from .feeds import demo_prints,read_csv
+from .projectx import ProjectX,TradeStream
+from .research import train_candidate
+from .backtest_jobs import BacktestJobs
+from .adaptive import AdaptiveLab,apply_selection
+
+ROOT=Path(__file__).resolve().parent.parent
+
+class App:
+    def __init__(self,root=ROOT):
+        self.root=root;self.lock=threading.RLock();self.token=secrets.token_urlsafe(32)
+        (root/'data').mkdir(exist_ok=True)
+        self.cfg=Config.load(root/'config.json');self.journal=Journal(root/'data'/'demo.sqlite')
+        self.engine=Engine(self.cfg,self.journal,'demo');self.stop_feed=threading.Event();self.thread=None;self.stream=None
+        self.speed=30;self.connection='Offline';self.feed_complete=False;self.last_received=None;self.contract=None
+        preferences=json.loads((root/'paper-settings.json').read_text()) if (root/'paper-settings.json').exists() else {}
+        self.research_report=None;self.paper_session=preferences.get('session','ny');self.paper_strategy=preferences.get('strategy','scalp')
+        paper_config(self.cfg,self.paper_session,self.paper_strategy)
+        self.recovery_since=None;self.recovery_prints=0;self.data_note=None
+        self.backtests=BacktestJobs(root)
+        self.lab=None
+        self.adaptive_enabled=preferences.get('adaptive_enabled',True)
+        self.bootstrap=False;self.history_status='History not loaded';self.history_buffer=[];self.history_thread=None;self.client=None
+
+    def close_lab(self):
+        if self.lab:self.lab.close();self.lab=None
+
+    def start_lab(self,history=None):
+        self.close_lab()
+        if self.adaptive_enabled and self.engine.source=='shadow' and self.contract:
+            self.lab=AdaptiveLab(self.root,self.cfg,self.paper_session,self.contract['id'],history)
+
+    def begin_history(self,client,contract):
+        if self.engine.position:
+            self.history_status='Recovered position: managing live prices; flatten before historical warmup'
+            self.start_lab();return
+        self.close_lab();self.bootstrap=True;self.history_buffer=[];self.history_gap=False
+        self.engine.armed=False;self.engine.cancel_pending('Historical warmup')
+        self.history_status='Loading prior-week history and buffering live trades'
+        cancel=self.stop_feed
+        cutoff=datetime.now(timezone.utc).replace(second=0,microsecond=0)
+        seam=cutoff+timedelta(minutes=1)
+        def run():
+            from .historical import download_bars,read_bars
+            from .backfill import prepare_history,seed_market
+            try:
+                with tempfile.TemporaryDirectory(dir=self.root/'data') as folder:
+                    path=Path(folder)/'history.csv';tail=Path(folder)/'tail.csv'
+                    def progress(fraction,message):
+                        with self.lock:
+                            if self.stop_feed is cancel:self.history_status=message+' · startup context'
+                    download_bars(client,contract,cutoff-timedelta(days=14),cutoff,path,cancel,progress)
+                    with self.lock:
+                        if cancel.is_set() or self.stop_feed is not cancel:return
+                        self.history_status='Finishing the first minute for a complete history/live handoff'
+                    if cancel.wait(max(0,(seam-datetime.now(timezone.utc)).total_seconds())):return
+                    download_bars(client,contract,cutoff,seam,tail,cancel,progress)
+                    rows=list(read_bars(path))+list(read_bars(tail));context=prepare_history(rows,seam)
+                    if cancel.is_set():return
+                    cache=self.root/'data'/'history';cache.mkdir(exist_ok=True)
+                    output=cache/(hashlib.sha256(contract['id'].encode()).hexdigest()[:16]+'.csv')
+                    temporary=output.with_suffix('.tmp')
+                    with temporary.open('w',newline='') as f:
+                        writer=csv.writer(f);writer.writerow(['timestamp','open','high','low','close','volume'])
+                        for b in rows:writer.writerow([b.timestamp,b.open,b.high,b.low,b.close,b.volume])
+                    temporary.replace(output)
+                    with self.lock:
+                        if cancel.is_set() or self.stop_feed is not cancel:return
+                        if self.history_gap or not self.history_buffer or self.history_buffer[0].timestamp>=seam:
+                            raise ValueError('Live subscription did not cover the history handoff')
+                        market=Market(self.engine.cfg);seed_market(market,context);self.engine.market=market
+                        self.start_lab(context)
+                        # All prints before seam are already summarized in the historical bars.
+                        buffered=self.history_buffer;self.history_buffer=[]
+                        for p in buffered:
+                            if p.timestamp>=seam:
+                                self.engine.on_print(p)
+                                if self.lab:self.lab.submit(p)
+                        self.history_buffer=[];self.bootstrap=False
+                        self.history_status=f'Loaded {len(rows):,} bars · candle-based VWAP/profile approximation · live from {seam.isoformat()}'
+            except Exception:
+                with self.lock:
+                    if cancel.is_set() or self.stop_feed is not cancel:return
+                    self.bootstrap=False;self.history_status='Historical warmup unavailable; collecting live bars. Reconnect to retry.'
+                    # Missing history must not fabricate prices or order-flow evidence.
+                    self.engine.market=Market(self.engine.cfg);self.start_lab()
+                    for p in self.history_buffer:
+                        self.engine.on_print(p)
+                        if self.lab:self.lab.submit(p)
+                    self.history_buffer=[]
+        self.history_thread=threading.Thread(target=run,daemon=True);self.history_thread.start()
+    def change_source(self,source):
+        if self.backtests.thread and self.backtests.thread.is_alive():raise ValueError('Finish or cancel the backtest task before starting a live feed')
+        if self.thread and self.thread.is_alive():raise ValueError('Stop the current feed before changing source')
+        if self.engine.position:raise ValueError('Flatten the current paper position before changing source')
+        self.close_lab()
+        filename='shadow-independent.sqlite' if source=='shadow' and self.paper_session=='all' else f'{source}.sqlite'
+        self.journal=Journal(self.root/'data'/filename);self.engine=Engine(paper_config(self.cfg,self.paper_session,self.paper_strategy) if source=='shadow' else self.cfg,self.journal,source)
+        self.feed_complete=False;self.stop_feed=threading.Event();self.last_received=None
+        self.bootstrap=False;self.history_buffer=[];self.history_status='History not loaded'
+        self.recovery_since=None;self.recovery_prints=0;self.data_note=None
+
+    def pause_data(self,message):
+        with self.lock:
+            if self.bootstrap:self.history_gap=True
+            self.recovery_since=None;self.recovery_prints=0;self.data_note=message
+            if not self.engine.data_paused:
+                self.engine.cancel_pending('Data gap cancelled the pending entry')
+                self.engine.data_paused=True
+                if self.lab:self.lab.gap.set()
+                if self.engine.position:self.engine.position['data_gap']=True
+                # Rewarm from an explicitly new observed segment; missing trades
+                # must not silently contaminate full-session VWAP/price levels.
+                previous=self.engine.market.last
+                self.engine.market=Market(self.engine.cfg);self.engine.market.last=previous
+                self.engine.event('data_pause',message+'; waiting for 10 seconds of fresh prints, then indicator warmup')
+                self.engine.save()
+
+    def check_feed(self):
+        with self.lock:
+            if self.engine.source=='shadow' and self.last_received is not None and time.monotonic()-self.last_received>self.cfg.stale_seconds:
+                self.pause_data('Market data stale')
+
+    def receive(self,p):
+        with self.lock:
+            if self.engine.source=='shadow':
+                self.check_feed()
+                now=datetime.now(timezone.utc)
+                if (now-p.timestamp).total_seconds()>self.cfg.stale_seconds or (p.timestamp-now).total_seconds()>2:
+                    self.pause_data('Stale or future-dated market print rejected');return
+                if self.engine.last_timestamp and p.timestamp<self.engine.last_timestamp:
+                    self.pause_data('Out-of-order market print rejected');return
+                self.journal.record_print(p)
+                if self.bootstrap:
+                    if self.history_buffer and p.timestamp<self.history_buffer[-1].timestamp:
+                        self.pause_data('Out-of-order startup print rejected');return
+                    if len(self.history_buffer)>=200000:
+                        self.stop_feed.set();self.bootstrap=False;self.history_buffer=[]
+                        self.history_status='History buffer limit reached; stop and reconnect the feed'
+                        self.engine.halt_now(self.history_status);return
+                    self.history_buffer.append(p);self.last_received=time.monotonic();return
+                if self.engine.data_paused:
+                    if self.recovery_since is None:self.recovery_since=time.monotonic()
+                    self.recovery_prints+=1
+                    if time.monotonic()-self.recovery_since>=10 and self.recovery_prints>=5:
+                        self.engine.data_paused=False;self.data_note=None
+                        self.engine.event('data_resume','Fresh feed restored; entries still require warm indicators and all risk checks')
+                self.connection='Receiving TopstepX trade prints'
+                if self.lab:
+                    selection=self.lab.snapshot()
+                    # A delayed researcher cannot change current execution decisions.
+                    if selection.get('last_print') and 0<=(p.timestamp-stamp(selection['last_print'])).total_seconds()<=90:
+                        apply_selection(self.engine,selection)
+                    else:apply_selection(self.engine,{'champion':None})
+                    self.lab.submit(p)
+            self.last_received=time.monotonic();self.engine.on_print(p)
+    def fault(self,message):
+        with self.lock:self.connection=message;self.engine.halt_now(message)
+    def status(self,message):
+        with self.lock:self.connection=message
+    def demo(self):
+        self.change_source('demo')
+        # Each demo is an isolated synthetic account, never a continuation of an earlier run.
+        self.journal=Journal(self.root/'data'/f'demo-{time.time_ns()}.sqlite');self.engine=Engine(self.cfg,self.journal,'demo')
+        self.engine.armed=True;self.engine.halt=None;self.connection='Synthetic replay'
+        def run():
+            try:
+                for p in demo_prints():
+                    if self.stop_feed.is_set():break
+                    self.receive(p)
+                    self.stop_feed.wait(1/self.speed)
+                with self.lock:
+                    self.feed_complete=True;self.engine.armed=False;self.engine.pending=None
+                    if self.engine.position and self.engine.market.last:
+                        p=self.engine.market.last;self.engine.close_all(p.price,p.timestamp,'Replay complete')
+                    self.connection='Demo complete' if not self.stop_feed.is_set() else 'Stopped'
+            except Exception as e:self.fault(str(e))
+        self.thread=threading.Thread(target=run,daemon=True);self.thread.start()
+    def connect(self):
+        self.change_source('shadow');self.connection='Connecting to TopstepX (market data only)'
+        def run():
+            try:
+                client=ProjectX();contract=client.select_mnq()
+                with self.lock:
+                    self.contract={'name':contract['name'],'id':contract['id']};self.client=client
+                    self.begin_history(client,contract)
+                self.stream=TradeStream(client,contract['id'],self.receive,self.status,self.fault,on_disconnect=self.pause_data)
+                self.stream.run()
+            except Exception as e:self.fault(str(e))
+        self.thread=threading.Thread(target=run,daemon=True);self.thread.start()
+    def stop(self):
+        self.stop_feed.set()
+        if self.stream:self.stream.stop()
+        self.close_lab()
+        self.bootstrap=False;self.history_buffer=[]
+        self.engine.armed=False;self.engine.cancel_pending('Feed stopped');self.connection='Stopping feed'
+    def snapshot(self):
+        with self.lock:
+            self.check_feed()
+            state=self.engine.snapshot();state.update(connection=self.connection,feed_complete=self.feed_complete,contract=self.contract,
+                 adaptive={'enabled':self.adaptive_enabled,**(self.lab.snapshot() if self.lab else {'status':'Connect real data to run the research worker','champion':None})},
+                 history_status=self.history_status,history_loading=self.bootstrap,
+                 eligible_trades=sum(t.get('source') in ('replay','shadow') for t in self.journal.trades()),
+                 research=self.research_report,execution='Local paper only — no broker orders',version='0.7.0',paper_session=self.paper_session,
+                 paper_strategy=self.paper_strategy,strategy_label=STRATEGIES[self.paper_strategy],data_note=self.data_note,
+                 feed_age_seconds=round(time.monotonic()-self.last_received,1) if self.last_received is not None else None,
+                 session_label=PRESETS[self.paper_session] if self.engine.source=='shadow' else PRESETS['ny'],
+                 entry_window_open=self.engine.cfg.entry_allowed(datetime.now(timezone.utc)) if self.engine.source=='shadow' else None)
+            return state
+    def action(self,path,body):
+        with self.lock:
+            if path.startswith('/api/backtest/'):
+                if path=='/api/backtest/cancel':self.backtests.cancel.set();return {'ok':True}
+                if self.engine.position or self.engine.pending or self.engine.armed or (self.thread and self.thread.is_alive()):
+                    raise ValueError('Pause entries, flatten, and stop the feed before backtesting or importing data')
+                if path=='/api/backtest/import':self.backtests.import_csv(body)
+                elif path=='/api/backtest/recorded':self.backtests.recorded(independent=self.paper_session=='all')
+                elif path=='/api/backtest/download':self.backtests.download(body)
+                elif path=='/api/backtest/run':self.backtests.run(body,self.cfg)
+                elif path=='/api/backtest/train':self.backtests.train(body)
+                else:raise ValueError('Unknown backtest action')
+                return {'ok':True}
+            if path=='/api/demo':self.demo()
+            elif path=='/api/adaptive':
+                if self.bootstrap:raise ValueError('Wait for historical startup context before changing research settings')
+                enabled=body.get('enabled')
+                if not isinstance(enabled,bool):raise ValueError('Enabled must be true or false')
+                if self.engine.position or self.engine.pending:raise ValueError('Wait until flat before changing adaptive selection')
+                self.adaptive_enabled=enabled
+                prefs={'session':self.paper_session,'strategy':self.paper_strategy,'adaptive_enabled':enabled}
+                temp=self.root/'paper-settings.json.tmp';temp.write_text(json.dumps(prefs));temp.replace(self.root/'paper-settings.json')
+                self.start_lab()
+                if not enabled:apply_selection(self.engine,{'champion':None})
+            elif path=='/api/connect':self.connect()
+            elif path=='/api/pause':self.engine.armed=False;self.engine.cancel_pending('Entries paused by user')
+            elif path=='/api/arm':
+                if self.bootstrap:raise ValueError('Historical startup context is still loading; wait for the handoff to finish')
+                if not self.thread or not self.thread.is_alive():raise ValueError('Start a feed first')
+                if self.engine.position and self.engine.halt:raise ValueError('Flatten the recovered position first')
+                if self.engine.source=='shadow' and (not self.last_received or time.monotonic()-self.last_received>self.cfg.stale_seconds):raise ValueError('Fresh market data is required')
+                self.engine.halt=None;self.engine.armed=True
+            elif path=='/api/flatten':
+                if not self.engine.market.last:raise ValueError('A market price is required; replay data to mark the recovered paper position')
+                p=self.engine.market.last;self.engine.close_all(p.price,p.timestamp);self.engine.armed=False
+            elif path=='/api/stop':
+                if self.engine.position:raise ValueError('Flatten before stopping the feed')
+                self.stop()
+            elif path=='/api/session-mode':
+                if self.bootstrap:raise ValueError('Wait for historical loading to finish before changing session')
+                if self.engine.armed or self.engine.position or self.engine.pending:
+                    raise ValueError('Pause entries and flatten before changing the paper session')
+                session=body.get('session')
+                old_session=self.paper_session
+                strategy=body.get('strategy',self.paper_strategy)
+                cfg=paper_config(self.cfg,session,strategy)
+                self.paper_session=session
+                self.paper_strategy=strategy
+                temp=self.root/'paper-settings.json.tmp'
+                temp.write_text(json.dumps({'session':session,'strategy':strategy,'adaptive_enabled':self.adaptive_enabled},indent=2));temp.replace(self.root/'paper-settings.json')
+                if self.engine.source=='shadow':
+                    if (old_session=='all')!=(session=='all'):
+                        self.journal=Journal(self.root/'data'/('shadow-independent.sqlite' if session=='all' else 'shadow.sqlite'))
+                        self.engine=Engine(cfg,self.journal,'shadow')
+                    self.engine.cfg=cfg;self.engine.market=Market(cfg)
+                    self.engine.last_signal=None;self.engine.last_reason='Session changed; collecting fresh bars for warmup'
+                    self.engine.adaptive_key=None;self.engine.allowed_strategies=None
+                    if self.client and self.thread and self.thread.is_alive():self.begin_history(self.client,self.contract)
+                    else:self.start_lab()
+                self.engine.event('session',f'Paper session: {PRESETS[session]}; models: {STRATEGIES[strategy]}')
+            elif path=='/api/settings':
+                if self.bootstrap:raise ValueError('Wait for historical loading to finish before changing settings')
+                if self.engine.armed or self.engine.position or self.engine.pending:raise ValueError('Pause and flatten before changing settings')
+                allowed={'base_trade_risk','max_trade_risk','bot_daily_loss','tp1_position_gross','runner_targets','commission_rt','max_contracts','entry_start','entry_end','flatten_time','max_trades_per_day','slippage_ticks'}
+                if set(body)-allowed:raise ValueError('Unsupported setting')
+                cfg=Config(**{**asdict(self.cfg),**body}).validate()
+                temp=self.root/'config.json.tmp';temp.write_text(json.dumps(asdict(cfg),indent=2));temp.replace(self.root/'config.json')
+                self.cfg=cfg;self.engine.cfg=paper_config(cfg,self.paper_session,self.paper_strategy) if self.engine.source=='shadow' else cfg
+                self.engine.market.cfg=self.engine.cfg
+                self.engine.adaptive_key=None;self.engine.allowed_strategies=None
+                if self.engine.source=='shadow' and self.client and self.thread and self.thread.is_alive():self.begin_history(self.client,self.contract)
+                else:self.start_lab()
+            elif path=='/api/train':
+                self.research_report=train_candidate(self.journal.trades(),self.root/'data'/'candidate-model.json')
+            else:raise ValueError('Unknown action')
+            self.engine.save();return {'ok':True}
+
+def handler(app):
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self,*args):pass
+        def valid_host(self):return self.headers.get('Host') in [f'127.0.0.1:{self.server.server_port}',f'localhost:{self.server.server_port}']
+        def respond(self,status,body,content='application/json'):
+            data=json.dumps(body,allow_nan=False).encode() if content=='application/json' else body
+            self.send_response(status);self.send_header('Content-Type',content);self.send_header('Content-Length',str(len(data)))
+            self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff')
+            self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+            self.end_headers();self.wfile.write(data)
+        def do_GET(self):
+            if not self.valid_host():self.respond(403,{'error':'Local access only'});return
+            parsed=urlparse(self.path)
+            if parsed.path=='/api/backtest/state':self.respond(200,app.backtests.snapshot());return
+            if parsed.path=='/api/backtest/report':
+                try:self.respond(200,app.backtests.report(parse_qs(parsed.query).get('id',[''])[0]))
+                except ValueError as e:self.respond(400,{'error':str(e)})
+                return
+            if parsed.path=='/api/backtest/dataset-csv':
+                try:
+                    metadata,path=app.backtests.dataset(parse_qs(parsed.query).get('id',[''])[0])
+                    self.respond(200,path.read_bytes(),'text/csv; charset=utf-8')
+                except ValueError as e:self.respond(400,{'error':str(e)})
+                return
+            if self.path=='/api/state':self.respond(200,app.snapshot());return
+            if self.path=='/api/export':
+                self.respond(200,{'trades':app.journal.trades(),'decisions':app.journal.decisions(),'source':app.engine.source,
+                                 'version':'0.7.0','settings':asdict(app.engine.cfg),'recent_events':app.journal.recent()});return
+            if self.path=='/api/session':self.respond(200,{'token':app.token});return
+            files={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','application/javascript'),'/backtest.js':('backtest.js','application/javascript'),'/style.css':('style.css','text/css')}
+            if self.path not in files:self.respond(404,{'error':'Not found'});return
+            name,ctype=files[self.path];self.respond(200,(app.root/'dist'/name).read_bytes(),ctype)
+        def do_POST(self):
+            origin=self.headers.get('Origin')
+            if not self.valid_host() or (origin and origin not in [f'http://127.0.0.1:{self.server.server_port}',f'http://localhost:{self.server.server_port}']) or self.headers.get('X-Pilot-Token')!=app.token:
+                self.respond(403,{'error':'Request rejected'});return
+            try:
+                length=int(self.headers.get('Content-Length','0'))
+                maximum=30*1024*1024 if self.path=='/api/backtest/import' else 100000
+                if not 0<=length<=maximum:raise ValueError('Request too large')
+                body=json.loads(self.rfile.read(length) or b'{}')
+                if not isinstance(body,dict):raise ValueError('Expected an object')
+                self.respond(200,app.action(self.path,body))
+            except (ValueError,TypeError,KeyError) as e:self.respond(400,{'error':str(e)})
+            except Exception:self.respond(500,{'error':'Action failed; inspect local configuration and restart if needed'})
+    return Handler
+
+def main():
+    parser=argparse.ArgumentParser();parser.add_argument('--port',type=int,default=8765);parser.add_argument('--no-browser',action='store_true')
+    args=parser.parse_args();app=App();http=ThreadingHTTPServer(('127.0.0.1',args.port),handler(app))
+    print(f'MNQ Pilot: http://127.0.0.1:{args.port} — local paper execution. Ctrl+C to stop.')
+    if not args.no_browser:webbrowser.open(f'http://127.0.0.1:{args.port}')
+    # A watchdog must run independently of the dashboard being open.
+    def watch():
+        while True:
+            time.sleep(1)
+            with app.lock:
+                if app.engine.source=='shadow':
+                    now=datetime.now(timezone.utc)
+                    app.check_feed()
+                    if app.engine.cfg.must_flatten(now) and app.engine.position and app.engine.market.last:
+                        app.engine.close_all(app.engine.market.last.price,now,'Scheduled paper flatten — last known price')
+    threading.Thread(target=watch,daemon=True).start()
+    try:http.serve_forever()
+    except KeyboardInterrupt:app.stop()
+    finally:http.server_close()
+
+if __name__=='__main__':main()
