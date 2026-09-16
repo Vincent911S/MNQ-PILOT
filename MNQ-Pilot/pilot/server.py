@@ -2,7 +2,7 @@ from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 from pathlib import Path
 from datetime import datetime,timezone,timedelta
 from dataclasses import asdict
-import argparse,json,threading,time,secrets,webbrowser,os,tempfile,csv,hashlib
+import argparse,json,threading,time,secrets,webbrowser,os,tempfile
 from urllib.parse import urlparse,parse_qs
 from .domain import Config,stamp
 from .engine import Engine
@@ -14,6 +14,8 @@ from .projectx import ProjectX,TradeStream
 from .research import train_candidate
 from .backtest_jobs import BacktestJobs
 from .adaptive import AdaptiveLab,apply_selection
+from .market_data import TradeEvent,observed_coverage
+from .history_cache import HistoryCache,load_history
 
 ROOT=Path(__file__).resolve().parent.parent
 
@@ -32,6 +34,7 @@ class App:
         self.lab=None
         self.adaptive_enabled=preferences.get('adaptive_enabled',True)
         self.bootstrap=False;self.history_status='History not loaded';self.history_buffer=[];self.history_thread=None;self.client=None
+        self.history_quality=None;self.last_market_event=None;self.connection_id=None
 
     def replace_engine(self,path,cfg,source):
         """Transfer journal ownership only after the replacement is ready."""
@@ -82,25 +85,24 @@ class App:
             from .backfill import prepare_history,seed_market
             try:
                 with tempfile.TemporaryDirectory(dir=self.root/'data') as folder:
-                    path=Path(folder)/'history.csv';tail=Path(folder)/'tail.csv'
+                    tail=Path(folder)/'tail.csv'
                     def progress(fraction,message):
                         with self.lock:
                             if not cancel.is_set() and self.stop_feed is cancel:self.history_status=message+' · startup context'
-                    download_bars(client,contract,cutoff-timedelta(days=14),cutoff,path,cancel,progress)
+                    start=cutoff-timedelta(days=14)
+                    cache=HistoryCache(self.root/'data'/'history',contract['id'])
+                    rows,reused=load_history(client,contract,start,cutoff,folder,cache,cancel,progress)
                     with self.lock:
                         if cancel.is_set() or self.stop_feed is not cancel:return
                         self.history_status='Finishing the first minute for a complete history/live handoff'
                     if cancel.wait(max(0,(seam-datetime.now(timezone.utc)).total_seconds())):return
                     download_bars(client,contract,cutoff,seam,tail,cancel,progress)
-                    rows=list(read_bars(path))+list(read_bars(tail));context=prepare_history(rows,seam)
+                    rows+=list(read_bars(tail));context=prepare_history(rows,seam)
                     if cancel.is_set():return
-                    cache=self.root/'data'/'history';cache.mkdir(exist_ok=True)
-                    output=cache/(hashlib.sha256(contract['id'].encode()).hexdigest()[:16]+'.csv')
-                    temporary=output.with_suffix('.tmp')
-                    with temporary.open('w',newline='') as f:
-                        writer=csv.writer(f);writer.writerow(['timestamp','open','high','low','close','volume'])
-                        for b in rows:writer.writerow([b.timestamp,b.open,b.high,b.low,b.close,b.volume])
-                    temporary.replace(output)
+                    quality=observed_coverage(rows,start,seam)
+                    quality.update(contract_id=contract['id'],cache_reused_bars=reused,cache_saved=False)
+                    try:quality['cache_saved']=cache.save(rows,start,seam,cancel)
+                    except OSError:pass  # Cache availability cannot invalidate valid downloaded history.
                     with self.lock:
                         if cancel.is_set() or self.stop_feed is not cancel:return
                         if self.history_gap or not self.history_buffer or self.history_buffer[0].timestamp>=seam:
@@ -114,11 +116,12 @@ class App:
                                 self.engine.on_print(p)
                                 if self.lab:self.lab.submit(p)
                         self.history_buffer=[];self.bootstrap=False
+                        self.history_quality=quality
                         self.history_status=f'Loaded {len(rows):,} bars · candle-based VWAP/profile approximation · live from {seam.isoformat()}'
             except Exception:
                 with self.lock:
                     if cancel.is_set() or self.stop_feed is not cancel:return
-                    self.bootstrap=False;self.history_status='Historical warmup unavailable; collecting live bars. Reconnect to retry.'
+                    self.bootstrap=False;self.history_quality=None;self.history_status='Historical warmup unavailable; collecting live bars. Reconnect to retry.'
                     # Missing history must not fabricate prices or order-flow evidence.
                     self.engine.market=Market(self.engine.cfg);self.start_lab()
                     for p in self.history_buffer:
@@ -136,10 +139,12 @@ class App:
         self.replace_engine(self.root/'data'/filename,paper_config(self.cfg,self.paper_session,self.paper_strategy) if source=='shadow' else self.cfg,source)
         self.feed_complete=False;self.stop_feed=threading.Event();self.last_received=None
         self.bootstrap=False;self.history_buffer=[];self.history_status='History not loaded'
+        self.history_quality=None;self.last_market_event=None;self.connection_id=None
         self.recovery_since=None;self.recovery_prints=0;self.data_note=None
 
     def pause_data(self,message):
         with self.lock:
+            self.history_quality=None
             if self.bootstrap:self.history_gap=True
             self.recovery_since=None;self.recovery_prints=0;self.data_note=message
             if not self.engine.data_paused:
@@ -192,6 +197,13 @@ class App:
                     else:apply_selection(self.engine,{'champion':None})
                     self.lab.submit(p)
             self.last_received=time.monotonic();self.engine.on_print(p)
+    def receive_event(self,event):
+        with self.lock:
+            if self.stop_feed.is_set() or not self.contract or event.contract_id!=self.contract['id'] or event.connection_id!=self.connection_id:
+                return
+            # Receipt metadata is diagnostic; normal freshness/order checks remain in receive.
+            self.last_market_event=event.metadata()
+            self.receive(event.to_print())
     def fault(self,message):
         with self.lock:self.connection=message;self.engine.halt_now(message)
     def status(self,message):
@@ -225,6 +237,11 @@ class App:
             return deliver
         def run():
             stream=None
+            sequence=0
+            def received(p):
+                nonlocal sequence
+                sequence+=1
+                self.receive_event(TradeEvent(contract['id'],connection_id,sequence,datetime.now(timezone.utc),p.timestamp,p.price,p.volume,p.side))
             try:
                 if cancel.is_set():return
                 client=ProjectX();contract=client.select_mnq()
@@ -232,7 +249,7 @@ class App:
                     if cancel.is_set() or self.stop_feed is not cancel:return
                     self.contract={'name':contract['name'],'id':contract['id']};self.client=client
                     self.begin_history(client,contract)
-                    stream=TradeStream(client,contract['id'],guarded(self.receive),guarded(self.status),guarded(self.fault),on_disconnect=guarded(self.pause_data))
+                    stream=TradeStream(client,contract['id'],guarded(received),guarded(self.status),guarded(self.fault),on_disconnect=guarded(self.pause_data))
                     self.stream=stream
                 # stop() can run here; TradeStream honours stop before/during run.
                 if not cancel.is_set():stream.run()
@@ -242,6 +259,7 @@ class App:
         with self.lock:
             self.change_source('shadow');self.connection='Connecting to TopstepX (market data only)'
             cancel=self.stop_feed;self.stream=None
+            connection_id=secrets.token_hex(16);self.connection_id=connection_id
             self.thread=threading.Thread(target=run,daemon=True);self.thread.start()
     def stop(self):
         with self.lock:
@@ -249,6 +267,7 @@ class App:
             if self.stream:self.stream.stop()
             self.close_lab()
             self.bootstrap=False;self.history_buffer=[]
+            self.history_quality=None
             self.engine.armed=False;self.engine.cancel_pending('Feed stopped');self.connection='Stopping feed'
     def snapshot(self):
         with self.lock:
@@ -256,6 +275,8 @@ class App:
             state=self.engine.snapshot();state.update(connection=self.connection,feed_complete=self.feed_complete,contract=self.contract,
                  adaptive={'enabled':self.adaptive_enabled,**(self.lab.snapshot() if self.lab else {'status':'Connect real data to run the research worker','champion':None})},
                  history_status=self.history_status,history_loading=self.bootstrap,
+                 market_data={'connection_id':self.connection_id,'last_received_event':self.last_market_event,
+                              'history_coverage':self.history_quality,'coverage_controls_trading':False},
                  eligible_trades=sum(t.get('source') in ('replay','shadow') for t in self.journal.trades()),
                  research=self.research_report,execution='Local paper only — no broker orders',version='0.7.0',paper_session=self.paper_session,
                  paper_strategy=self.paper_strategy,strategy_label=STRATEGIES[self.paper_strategy],data_note=self.data_note,

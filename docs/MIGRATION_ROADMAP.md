@@ -1,5 +1,12 @@
 # MNQ PILOT migration roadmap
 
+Implementation status (2026-09-16): the scoped M0 connection cancellation fix
+is documented in [CONNECTION-CANCELLATION.md](CONNECTION-CANCELLATION.md).
+The user subsequently approved continuing to M1. Its first increment is
+documented in [MARKET-DATA-FOUNDATION.md](MARKET-DATA-FOUNDATION.md); remaining
+M1 work and unverified gates are listed there. The proposal below remains the
+phase plan, not a claim that every phase or acceptance gate is implemented.
+
 Assessment date: 2026-09-16. Proposal only; no migration is implemented by this
 document. See [CURRENT_ARCHITECTURE.md](CURRENT_ARCHITECTURE.md) for observed
 behavior, module names, evidence and finding IDs. The source baseline examined

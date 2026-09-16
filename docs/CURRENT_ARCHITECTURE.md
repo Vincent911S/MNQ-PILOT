@@ -1,5 +1,10 @@
 # MNQ PILOT: current architecture and migration assessment
 
+Subsequent implementation records: [connection cancellation](CONNECTION-CANCELLATION.md)
+and [M1 first increment](MARKET-DATA-FOUNDATION.md). The audit below intentionally
+preserves its original inspected revision and findings; those records describe
+the later code changes and remaining limitations.
+
 Audit date: 2026-09-16. Inspected application revision: `b651e2e` on
 `dev/multi-agent-migration`; application version `0.7.0`. This document describes
 the existing implementation, not an implemented target architecture. Proposed

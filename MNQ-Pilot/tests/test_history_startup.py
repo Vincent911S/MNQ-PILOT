@@ -98,17 +98,51 @@ class StartupTests(unittest.TestCase):
         self.assertEqual(m.volume,2107);self.assertEqual(m.current.volume,7)
         self.assertFalse(self.app.bootstrap);self.assertFalse(self.app.engine.armed)
         self.assertEqual(self.app.journal.trades(),[]);self.assertEqual(self.app.journal.decisions(),[])
-        self.assertEqual(len(list((self.root/'data'/'history').glob('*.csv'))),1)
+        self.assertEqual(len(list((self.root/'data'/'history'/'v1').glob('*.json'))),1)
+        self.assertEqual(self.app.history_quality['session_coverage'],'unverified')
+        self.assertEqual(self.app.history_quality['contiguous_tail_minutes'],21)
     def test_late_subscription_or_gap_falls_back_to_observed_live_data(self):
         self.run_loader(late=True);self.assertFalse(self.app.engine.market.history_seeded)
         self.assertIn('unavailable',self.app.history_status)
         self.assertEqual(self.app.engine.market.volume,16)
+    def test_cached_startup_reuses_rows_and_preserves_handoff_features(self):
+        self.run_loader()
+        original=self.app.engine.market.snapshot()
+        self.app.stop();self.app.change_source('shadow')
+        cutoff=SEAM-timedelta(minutes=1);calls=[]
+        available=[bar(cutoff-timedelta(minutes=i)) for i in range(20,0,-1)]+[bar(cutoff)]
+        with patch('pilot.server.datetime') as clock,patch.object(self.app.stop_feed,'wait',return_value=False):
+            clock.now.return_value=cutoff+timedelta(seconds=10)
+            def download(client,contract,start,end,path,cancel,progress):
+                calls.append((start,end))
+                if end<=cutoff:
+                    self.app.receive(Print(cutoff+timedelta(seconds=10),23002,9))
+                else:
+                    clock.now.return_value=SEAM+timedelta(seconds=1)
+                    self.app.receive(Print(SEAM+timedelta(seconds=1),23010,7,1))
+                with path.open('w',newline='') as f:
+                    w=csv.writer(f);w.writerow(['timestamp','open','high','low','close','volume'])
+                    for b in available:
+                        if start<=stamp(b.timestamp)<end:w.writerow([b.timestamp,b.open,b.high,b.low,b.close,b.volume])
+            with patch('pilot.historical.download_bars',side_effect=download):
+                self.app.begin_history(object(),{'id':'MNQ'});self.app.history_thread.join(5)
+                self.assertFalse(self.app.history_thread.is_alive())
+        self.assertEqual(calls,[(cutoff-timedelta(days=14),cutoff-timedelta(minutes=20)),(cutoff,SEAM)])
+        self.assertEqual(self.app.history_quality['cache_reused_bars'],20)
+        self.assertEqual(self.app.engine.market.snapshot(),original)
+        self.assertEqual(self.app.journal.decisions(),[])
+        self.assertFalse(self.app.engine.armed)
     def test_disconnect_during_backfill_does_not_claim_complete_history(self):
         self.run_loader(gap=True);self.assertFalse(self.app.engine.market.history_seeded)
         self.assertTrue(self.app.engine.data_paused)
     def test_history_failure_falls_back_without_blocking_the_feed(self):
         self.run_loader(unavailable=True);self.assertFalse(self.app.bootstrap)
         self.assertFalse(self.app.engine.market.history_seeded);self.assertEqual(self.app.engine.market.volume,9)
+    def test_cache_write_failure_does_not_discard_valid_history(self):
+        with patch('pilot.server.HistoryCache.save',side_effect=PermissionError('test read-only cache')):
+            self.run_loader()
+        self.assertTrue(self.app.engine.market.history_seeded)
+        self.assertFalse(self.app.history_quality['cache_saved'])
     def test_arming_and_mode_changes_blocked_during_handoff(self):
         self.app.bootstrap=True
         for path,body in [('/api/arm',{}),('/api/session-mode',{'session':'ny'}),('/api/adaptive',{'enabled':True})]:
