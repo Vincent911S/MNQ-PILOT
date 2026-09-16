@@ -15,6 +15,10 @@ class Journal:
           CREATE TABLE IF NOT EXISTS decisions(id TEXT PRIMARY KEY, timestamp TEXT, strategy TEXT, status TEXT, reason TEXT, payload TEXT);
         ''')
         self.db.commit()
+    def close(self):
+        """Release the connection; transaction contexts do not close SQLite."""
+        with self.lock:self.db.close()
+
     def event(self,kind,payload,ts=None):
         with self.lock,self.db:
             self.db.execute('INSERT INTO events(timestamp,kind,payload) VALUES (?,?,?)',(ts or datetime.now(timezone.utc).isoformat(),kind,json.dumps(payload)))

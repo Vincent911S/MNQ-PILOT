@@ -64,9 +64,11 @@ class HistoryMathTests(unittest.TestCase):
 class StartupTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory();self.root=Path(self.temp.name)
+        self.addCleanup(self.temp.cleanup)
         shutil.copy(ROOT/'config.json',self.root/'config.json');self.app=App(self.root)
+        self.addCleanup(self.app.close)
+        self.addCleanup(self.app.stop)
         self.app.paper_session='all';self.app.adaptive_enabled=False;self.app.change_source('shadow')
-    def tearDown(self):self.app.stop();self.temp.cleanup()
     def run_loader(self,gap=False,late=False,unavailable=False):
         a=self.app;cutoff=SEAM-timedelta(minutes=1);calls=[]
         with patch('pilot.server.datetime') as clock,patch.object(a.stop_feed,'wait',return_value=False):

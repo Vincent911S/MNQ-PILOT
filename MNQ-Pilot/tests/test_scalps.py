@@ -165,10 +165,11 @@ class ScalpExecutionTests(unittest.TestCase):
 class DataRecoveryTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory();root=Path(self.temp.name)
+        self.addCleanup(self.temp.cleanup)
         shutil.copy(ROOT/'config.json',root/'config.json');self.app=App(root)
+        self.addCleanup(self.app.close)
         self.app.action('/api/session-mode',{'session':'all','strategy':'scalp'})
         self.app.change_source('shadow');self.app.engine.armed=True
-    def tearDown(self):self.temp.cleanup()
 
     def tick(self,clock,elapsed,price=23000):
         ts=BASE+timedelta(seconds=elapsed)
@@ -208,6 +209,7 @@ class DataRecoveryTests(unittest.TestCase):
         a=self.app;a.engine.armed=False
         a.action('/api/session-mode',{'session':'asia','strategy':'mixed'})
         loaded=App(a.root)
+        self.addCleanup(loaded.close)
         self.assertEqual((loaded.paper_session,loaded.paper_strategy),('asia','mixed'))
         self.assertNotIn('paper_strategy',Config.load(a.root/'config.json').__dict__)
 

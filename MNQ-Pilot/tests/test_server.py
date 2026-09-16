@@ -8,12 +8,15 @@ from pilot.server import App,handler,ROOT
 class ServerTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory();root=Path(self.temp.name)
+        self.addCleanup(self.temp.cleanup)
         shutil.copy(ROOT/'config.json',root/'config.json');shutil.copytree(ROOT/'dist',root/'dist')
-        self.app=App(root);self.server=ThreadingHTTPServer(('127.0.0.1',0),handler(self.app))
+        self.app=App(root);self.addCleanup(self.app.close)
+        self.server=ThreadingHTTPServer(('127.0.0.1',0),handler(self.app))
+        self.addCleanup(self.server.server_close)
         self.thread=threading.Thread(target=self.server.serve_forever,daemon=True);self.thread.start()
+        self.addCleanup(self.thread.join)
+        self.addCleanup(self.server.shutdown)
         self.url=f'http://127.0.0.1:{self.server.server_port}'
-    def tearDown(self):
-        self.server.shutdown();self.server.server_close();self.temp.cleanup()
     def test_workspace_and_assets_serve(self):
         for path in ['/','/app.js','/backtest.js','/style.css']:
             with urlopen(self.url+path) as r:self.assertEqual(r.status,200);self.assertGreater(len(r.read()),100)

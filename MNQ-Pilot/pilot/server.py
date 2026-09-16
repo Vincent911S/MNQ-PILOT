@@ -33,6 +33,32 @@ class App:
         self.adaptive_enabled=preferences.get('adaptive_enabled',True)
         self.bootstrap=False;self.history_status='History not loaded';self.history_buffer=[];self.history_thread=None;self.client=None
 
+    def replace_engine(self,path,cfg,source):
+        """Transfer journal ownership only after the replacement is ready."""
+        with self.lock:
+            journal=Journal(path)
+            try:engine=Engine(cfg,journal,source)
+            except BaseException:
+                journal.close()
+                raise
+            previous=self.journal
+            self.journal=journal;self.engine=engine
+            previous.close()
+
+    def close(self):
+        """Release a quiescent app's resources, without changing trading state.
+
+        Stop and join feed/history/backtest workers and stop serving HTTP before
+        calling this. Feed stop remains separate so the dashboard can still read
+        the journal after a feed is stopped. Do not call while a watchdog runs.
+        """
+        with self.lock:
+            workers=(self.thread,self.history_thread,self.backtests.thread)
+            if any(worker and worker.is_alive() for worker in workers):
+                raise RuntimeError('Stop and join application workers before closing journals')
+            self.close_lab()
+            self.journal.close()
+
     def close_lab(self):
         if self.lab:self.lab.close();self.lab=None
 
@@ -106,7 +132,7 @@ class App:
         if self.engine.position:raise ValueError('Flatten the current paper position before changing source')
         self.close_lab()
         filename='shadow-independent.sqlite' if source=='shadow' and self.paper_session=='all' else f'{source}.sqlite'
-        self.journal=Journal(self.root/'data'/filename);self.engine=Engine(paper_config(self.cfg,self.paper_session,self.paper_strategy) if source=='shadow' else self.cfg,self.journal,source)
+        self.replace_engine(self.root/'data'/filename,paper_config(self.cfg,self.paper_session,self.paper_strategy) if source=='shadow' else self.cfg,source)
         self.feed_complete=False;self.stop_feed=threading.Event();self.last_received=None
         self.bootstrap=False;self.history_buffer=[];self.history_status='History not loaded'
         self.recovery_since=None;self.recovery_prints=0;self.data_note=None
@@ -172,7 +198,7 @@ class App:
     def demo(self):
         self.change_source('demo')
         # Each demo is an isolated synthetic account, never a continuation of an earlier run.
-        self.journal=Journal(self.root/'data'/f'demo-{time.time_ns()}.sqlite');self.engine=Engine(self.cfg,self.journal,'demo')
+        self.replace_engine(self.root/'data'/f'demo-{time.time_ns()}.sqlite',self.cfg,'demo')
         self.engine.armed=True;self.engine.halt=None;self.connection='Synthetic replay'
         def run():
             try:
@@ -270,8 +296,7 @@ class App:
                 temp.write_text(json.dumps({'session':session,'strategy':strategy,'adaptive_enabled':self.adaptive_enabled},indent=2));temp.replace(self.root/'paper-settings.json')
                 if self.engine.source=='shadow':
                     if (old_session=='all')!=(session=='all'):
-                        self.journal=Journal(self.root/'data'/('shadow-independent.sqlite' if session=='all' else 'shadow.sqlite'))
-                        self.engine=Engine(cfg,self.journal,'shadow')
+                        self.replace_engine(self.root/'data'/('shadow-independent.sqlite' if session=='all' else 'shadow.sqlite'),cfg,'shadow')
                     self.engine.cfg=cfg;self.engine.market=Market(cfg)
                     self.engine.last_signal=None;self.engine.last_reason='Session changed; collecting fresh bars for warmup'
                     self.engine.adaptive_key=None;self.engine.allowed_strategies=None

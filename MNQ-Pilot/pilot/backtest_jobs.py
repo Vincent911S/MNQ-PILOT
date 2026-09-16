@@ -1,5 +1,6 @@
 """Background backtests, immutable dataset copies and saved reproducible reports."""
 import csv,json,os,re,sqlite3,threading,uuid
+from contextlib import closing
 from pathlib import Path
 from datetime import datetime,timezone
 from dataclasses import asdict
@@ -94,7 +95,7 @@ class BacktestJobs:
         def work():
             path=self.folder/f'{uuid.uuid4().hex}.importing'
             try:
-                with sqlite3.connect(source.resolve().as_uri()+'?mode=ro',uri=True) as db,open(path,'w',newline='') as f:
+                with closing(sqlite3.connect(source.resolve().as_uri()+'?mode=ro',uri=True)) as db,open(path,'w',newline='') as f:
                     w=csv.writer(f);w.writerow(['timestamp','price','volume','side'])
                     for i,row in enumerate(db.execute('SELECT timestamp,price,volume,side FROM prints ORDER BY id')):
                         if i>=MAX_ROWS:raise ValueError('Recording exceeds 2 million rows; export a smaller date range')

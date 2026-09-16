@@ -121,8 +121,8 @@ class HistoricalTests(unittest.TestCase):
 class JobTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory();self.root=Path(self.temp.name);self.jobs=BacktestJobs(self.root)
+        self.addCleanup(self.temp.cleanup)
         self.path=self.root/'input.csv';write_fixture(self.path)
-    def tearDown(self):self.temp.cleanup()
     def join(self):
         self.jobs.thread.join(10);self.assertFalse(self.jobs.thread.is_alive());self.assertEqual(self.jobs.job['status'],'complete',self.jobs.job)
     def imported(self):
@@ -145,6 +145,7 @@ class JobTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'Windows PC'):self.jobs.recorded()
     def test_active_feed_blocks_backtest_mutations(self):
         shutil.copy(ROOT/'config.json',self.root/'config.json');app=App(self.root);app.engine.armed=True
+        self.addCleanup(app.close)
         with self.assertRaisesRegex(ValueError,'stop the feed'):app.action('/api/backtest/recorded',{})
     def test_bars_cannot_train_candidate(self):
         identity=self.imported();self.jobs.run({'dataset':identity,'model':'ema','session':'all'},Config());self.join()

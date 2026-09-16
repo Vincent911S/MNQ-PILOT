@@ -1,4 +1,5 @@
 import shutil
+from contextlib import closing
 import tempfile
 import unittest
 from datetime import datetime, timedelta
@@ -57,39 +58,41 @@ class SessionTests(unittest.TestCase):
     def test_session_switch_preserves_risk_and_account(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp);shutil.copy(ROOT/'config.json',root/'config.json')
-            app=App(root);app.change_source('shadow')
-            app.engine.day_locked=True;app.engine.loss_count=2;app.engine.save()
-            app.action('/api/session-mode',{'session':'all'})
-            self.assertFalse(app.engine.day_locked)
-            self.assertEqual(app.engine.loss_count,0)
-            self.assertTrue(app.engine.independent_trials)
-            app.action('/api/session-mode',{'session':'ny'})
-            self.assertTrue(app.engine.day_locked)
-            self.assertEqual(app.engine.loss_count,2)
-            self.assertFalse(app.engine.independent_trials)
-            self.assertEqual(app.engine.cfg.max_trade_risk,200)
-            self.assertEqual(app.engine.cfg.bot_daily_loss,400)
-            self.assertNotIn('paper_session',Config.load(root/'config.json').__dict__)
-            app.engine.armed=True
-            with self.assertRaises(ValueError):app.action('/api/session-mode',{'session':'asia'})
-            app.engine.armed=False
-            with self.assertRaises(ValueError):app.action('/api/session-mode',{'session':'bad'})
-            app.engine.position={'remaining':2}
-            with self.assertRaises(ValueError):app.action('/api/session-mode',{'session':'ny'})
+            with closing(App(root)) as app:
+                app.change_source('shadow')
+                app.engine.day_locked=True;app.engine.loss_count=2;app.engine.save()
+                app.action('/api/session-mode',{'session':'all'})
+                self.assertFalse(app.engine.day_locked)
+                self.assertEqual(app.engine.loss_count,0)
+                self.assertTrue(app.engine.independent_trials)
+                app.action('/api/session-mode',{'session':'ny'})
+                self.assertTrue(app.engine.day_locked)
+                self.assertEqual(app.engine.loss_count,2)
+                self.assertFalse(app.engine.independent_trials)
+                self.assertEqual(app.engine.cfg.max_trade_risk,200)
+                self.assertEqual(app.engine.cfg.bot_daily_loss,400)
+                self.assertNotIn('paper_session',Config.load(root/'config.json').__dict__)
+                app.engine.armed=True
+                with self.assertRaises(ValueError):app.action('/api/session-mode',{'session':'asia'})
+                app.engine.armed=False
+                with self.assertRaises(ValueError):app.action('/api/session-mode',{'session':'bad'})
+                app.engine.position={'remaining':2}
+                with self.assertRaises(ValueError):app.action('/api/session-mode',{'session':'ny'})
 
     def test_live_ticks_reach_algorithm_overnight_without_broker_orders(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp);shutil.copy(ROOT/'config.json',root/'config.json')
-            app=App(root);app.action('/api/session-mode',{'session':'all','strategy':'continuation'});app.change_source('shadow')
-            app.engine.armed=True
-            start=stamp('2026-09-09T22:43:00-04:00')
-            with patch('pilot.server.datetime') as clock, patch.object(app.engine.market,'signal',return_value=None) as signal:
-                for i in range(12):
-                    ts=start+timedelta(minutes=i);clock.now.return_value=ts
-                    app.receive(Print(ts,20000+i*.25,2,1))
-                self.assertTrue(app.engine.market.snapshot()['ready'])
-                self.assertGreater(signal.call_count,0)
-                self.assertEqual(app.engine.last_reason,'Scanning completed bars for a qualified setup')
-                self.assertFalse(app.engine.cfg.must_flatten(ts))
+            with closing(App(root)) as app:
+                app.action('/api/session-mode',{'session':'all','strategy':'continuation'});app.change_source('shadow')
+                app.engine.armed=True
+                start=stamp('2026-09-09T22:43:00-04:00')
+                with patch('pilot.server.datetime') as clock, patch.object(app.engine.market,'signal',return_value=None) as signal:
+                    for i in range(12):
+                        ts=start+timedelta(minutes=i);clock.now.return_value=ts
+                        app.receive(Print(ts,20000+i*.25,2,1))
+                    self.assertTrue(app.engine.market.snapshot()['ready'])
+                    self.assertGreater(signal.call_count,0)
+                    self.assertEqual(app.engine.last_reason,'Scanning completed bars for a qualified setup')
+                    self.assertFalse(app.engine.cfg.must_flatten(ts))
 
 if __name__=='__main__':unittest.main()
