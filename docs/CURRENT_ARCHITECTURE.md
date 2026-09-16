@@ -1,0 +1,498 @@
+# MNQ PILOT: current architecture and migration assessment
+
+Audit date: 2026-09-16. Inspected application revision: `b651e2e` on
+`dev/multi-agent-migration`; application version `0.7.0`. This document describes
+the existing implementation, not an implemented target architecture. Proposed
+work is in [MIGRATION_ROADMAP.md](MIGRATION_ROADMAP.md).
+
+## Executive assessment
+
+MNQ PILOT is a Python local research application with a source-distributed
+JavaScript dashboard and a separate experimental broker Practice runner.
+It already has historical startup context, three scalp hypotheses, original
+continuation models, tick/candle backtesting, candidate diagnostics and a
+14-variant deterministic adaptive paper selector. It does not contain LLM
+trading agents, an order book, a unified feature store or funded/live execution.
+
+Preserve the useful components and migrate through verified boundaries. The
+highest risks are data provenance, lifecycle races, inconsistent live/replay
+state construction, and research/account-mode coupling. Passing the existing
+tests is a useful baseline, not certification of broker integration or returns.
+
+The previously observed 0.4.0 mismatch is absent from executable source in this
+checkout. Version literals now agree, but there is no central release/build
+manifest and old documentation contradicts current behavior. No trading logic
+was changed in this assessment.
+
+## Scope and evidence
+
+The audit inspected tracked application modules, launchers, config, UI assets,
+all 12 test modules and existing documentation; inventoried ignored runtime
+directories and Python cache headers; and traced storage through source schema
+and disposable databases. Existing market databases were not migrated, replayed
+or modified. Installed third-party environment internals are not application
+source. No authenticated market connection or broker order was attempted.
+
+Evidence levels below distinguish code facts, offline reproductions and
+unverified deployment/provider behavior. Offline probes used fake transport,
+fresh temporary databases and no credentials. Their local reproduction script
+is `.local-backups/architecture_audit_probes.py` (ignored, not a product test).
+The full suite at this revision contains 158 tests; see the verification section.
+
+## 1. Folder structure
+
+```text
+repository root/
+  .gitignore                       secrets/runtime exclusions
+  AGENTS.md                        permanent engineering guidance (this audit)
+  BASELINE-AUDIT.md                 original intake record
+  docs/
+    CURRENT_ARCHITECTURE.md         this audit
+    MIGRATION_ROADMAP.md            proposed work; approval required
+  MNQ-Pilot/                       application working directory
+    pilot/                         one Python package, 22 .py files
+    dist/                          index.html, app.js, backtest.js, style.css
+    tests/                         12 unittest modules
+    docs/                          existing product/research/build documents
+      TEST-STABILIZATION.md        explains previous 21 Windows cleanup errors
+      first-backtest/              ignored generated diagnostics
+    config.json                    tracked current risk/calendar configuration
+    paper-settings.json            tracked current paper preferences
+    requirements.txt               tzdata and websocket-client, pinned
+    Setup.cmd, Setup-macOS.sh
+    Start-Pilot.cmd, Start-Pilot.command
+    Connect-Topstep-Data.cmd, Connect-Topstep-Data.command
+    Start-Practice.cmd
+    data/                          ignored local journals/history/research state
+    .venv/                         ignored Windows environment
+    pilot/__pycache__/              ignored Python bytecode
+  .local-backups/                   ignored local audit tools/logs
+```
+
+There is no `pyproject.toml`, package installer, frontend source/build split,
+Node dependency manifest, CI workflow, container configuration, database migration
+framework or `.gitattributes`. `dist/` must remain tracked: the server directly
+serves these hand-maintained assets. There is no minification/bundling step.
+
+## 2. Entry points and module ownership
+
+All paths in this table are relative to `MNQ-Pilot/`.
+
+| File / entry point | Responsibilities and important symbols |
+| --- | --- |
+| `Start-Pilot.*` | Change to launcher directory, set up platform environment, run `pilot.server`; no credential requirement for offline work. |
+| `Connect-Topstep-Data.*` | Setup, then `pilot.launch data`; login/account discovery, then local server. Signing in does not itself start a feed. |
+| `Start-Practice.cmd` | Setup, then `pilot.launch practice`; separate explicit broker Practice opt-in. No supplied Mac Practice launcher. |
+| `pilot/launch.py:main` | Masked login, process environment, Windows keep-awake, reviewed Practice date/account/confirmation, dispatch. |
+| `pilot/credentials.py` | `validate_credentials`, `console_credentials`, `collect_credentials`: input validation; terminal on macOS, Tk with console fallback elsewhere. |
+| `pilot/server.py` | `App`, `handler`, `main`: local HTTP, source/session state, historical handoff, feed lifecycle, paper engine, research worker and watchdog orchestration. |
+| `pilot/projectx.py` | `ProjectX` REST auth/account/history/order transport; `TradeStream` hand-written SignalR-over-WebSocket trade subscription. |
+| `pilot/domain.py` | `Config`, `Print`, `Signal`, `stamp`, `trading_day`, `tick_round`, `plan_trade_checked`: schemas, calendar, constants and continuation sizing. |
+| `pilot/sessions.py` | `PaperConfig`, `paper_config`: NY/all/Asia/London paper windows and VWAP anchors. |
+| `pilot/market.py` | `Bar`, `Market.update`, `atr`, `value_area`, `levels`, `signal`, `signals`, `snapshot`: tick aggregation, features and original strategy rules. |
+| `pilot/scalps.py` | `ema`, `scalp_signals`, `quality_rejection`, `plan_scalp`, `PROFILES`: scalp signals, optional quality veto and sizing. |
+| `pilot/engine.py` | `Engine`: simulated account, risk gates, pending entries, fills, exits, state recovery and decisions. No broker endpoint calls. |
+| `pilot/practice.py` | `PracticeSession`, `main`: native Practice brackets, account polling, reconciliation, protective stop management. Not an `Engine` execution adapter. |
+| `pilot/journal.py` | `Journal`: SQLite WAL events, account/position state, recorded ticks, trades and decisions; explicit close. |
+| `pilot/feeds.py` | `read_csv`, `demo_prints`, `write_demo`: tick import and deterministic synthetic examples. |
+| `pilot/historical.py` | `read_bars`, `inspect_dataset`, `download_bars`: validation, dataset hashes and daily-window REST history downloads. |
+| `pilot/backfill.py` | `prepare_history`, `seed_market`, `area`, `historical_levels`: approximate candle startup state and day/week profile aggregation. |
+| `pilot/backtest.py` | `CandleMarket`, `CandleEngine`, `run_backtest`, `candidate_gate`, `summarize`: separate OHLC update/fill policy and tick replay. |
+| `pilot/backtest_jobs.py` | `BacktestJobs`: background import/download/export/replay/training, cancellation, dataset/report persistence. |
+| `pilot/adaptive.py` | `REGISTRY`, `AdaptiveLab`, `Selector`, `apply_selection`: 14 paper variants, forward-only candidate screening and paper-only switching. |
+| `pilot/research.py` | `train_candidate`, `fit`, `predict`, `metrics`, `strategy_summary`: local logistic-regression research and descriptive metrics. |
+| `pilot/diagnostics.py` | `outcome_metrics`, `trade_diagnostics`: payoff, R, confidence interval, session/exit groups and rejection summaries. |
+| `pilot/analyze_report.py` | `analyze`, `day_bootstrap`, CLI `main`: diagnostics from an existing report; cannot reconstruct alternative price paths. |
+| `pilot/cli.py:main` | `replay`, `train`, `demo-data`, `preflight`, `export-ticks`. Uses current-working-directory config/data. |
+| `pilot/__init__.py` | Package version literal; not yet the source used by every producer. |
+
+Dependencies: `tzdata==2025.2`, `websocket-client==1.8.0`; most code uses the
+standard library, including SQLite, HTTP, threads and logistic fitting. No
+Pydantic, pandas, LLM SDK or agent framework is currently required.
+
+## 3. Actual data flow
+
+```mermaid
+flowchart TD
+  UI["dist/app.js: /api/connect"] --> C["App.connect → ProjectX.select_mnq"]
+  C --> W["TradeStream.run: SubscribeContractTrades / GatewayTrade"]
+  W --> P["domain.Print: UTC, tick and value validation"]
+  P --> R["App.receive: freshness/order checks; Journal.record_print"]
+  C --> H["App.begin_history → historical.download_bars"]
+  H --> B["backfill.prepare_history → seed_market"]
+  R --> Q{"bootstrap?"}
+  Q -->|yes| BUF["history_buffer; retain raw recording"]
+  BUF --> S["handoff: only prints at/after seam"]
+  B --> S
+  Q -->|no| E["Engine.on_print"]
+  S --> E
+  E --> M["Market.update → closed bar → Engine.scan"]
+  M --> J["Journal: state / decisions / events / trades"]
+  R --> A["AdaptiveLab.submit → 14 separate Engines"]
+  S --> A
+  A --> SEL["Selector → apply_selection; local paper scalp only"]
+  SEL --> E
+  J --> SNAP["App.snapshot / Engine.snapshot"]
+  SNAP --> POLL["GET /api/state → render every 1.5 seconds"]
+```
+
+`App.connect` starts a feed thread. After REST contract discovery it starts
+the history worker, then creates the trade stream. `TradeStream.run` refreshes
+authentication, opens the market hub with an Authorization header, handshakes
+SignalR JSON with record separators, and subscribes to trades. It handles
+batched or single `GatewayTrade` events and maps trade type 0/1 to buy/sell,
+otherwise unknown. No quote, depth or user-hub subscription exists.
+
+`App.receive` rejects stale/future or decreasing timestamps before recording
+and paper processing. Equal timestamps remain valid because distinct trades
+can share a timestamp. There is no event ID or reconnect-duplicate detection.
+It writes a tick before checking some bootstrap-specific ordering conditions.
+The main path runs on the receiving thread under the App lock; disk commits,
+indicator calculations and paper decisions therefore affect receive latency.
+
+`TradeStream.run` reconnects after five seconds and resubscribes. `pause_data`
+cancels pending paper entries, marks an open trade as gap-affected, replaces
+market state and notifies research. Main entries resume only after at least
+ten seconds/five fresh observations, then feature warmup and other gates.
+Automatic socket reconnect does not invoke a new historical download; manual
+reconnect or certain configuration changes do. Stream heartbeat, trade
+freshness, feature readiness and history completeness are distinct concepts.
+
+### Historical startup, feature construction and divergence
+
+`App.begin_history` captures a whole-minute cutoff and the next-minute seam.
+It fetches 14 calendar days of completed one-minute candles ending at cutoff,
+waits until seam, fetches the cutoff-to-seam minute, and validates the result.
+Incoming live ticks are buffered concurrently (limit 200,000). History warms
+indicators only: it does not generate historical fills. Ticks summarized in
+history are omitted from feature updates; buffered ticks at/after seam are
+forwarded once. Late subscription, missing tail, disconnect or history error
+falls back to observed live warmup. A recovered main position skips seeding.
+
+| Feature / rule | Current live path | Startup / offline difference |
+| --- | --- | --- |
+| One-minute bars | `Market.update`: close current bar when a later bucket arrives; no empty bars generated. Up to 600 closed bars. | `read_bars` supplies OHLC; `CandleMarket.append_bar` updates its own state. `seed_market` loads a contiguous tail up to 600 bars. |
+| VWAP | Sum of received trade price × volume divided by volume since `cfg.vwap_anchor`. Three sampled closed-bar VWAPs needed by signals. | `seed_market` and `CandleMarket.append_bar` separately compute HLC3 × candle volume. Seeded live VWAP is a hybrid estimate, not exact tick VWAP. |
+| ATR | `Market.atr`: mean true range over up to 15 closed bars, floor 0.5; no bars returns 5.0. | Shared property, but seeded/candle/live bar populations and resets differ. |
+| EMA | `scalps.ema`: recomputed over stored closes, periods 5/9. | Shared function, but startup/gap/session populations differ. No explicit long EMA convergence criterion. |
+| POC / VAH / VAL | `Market.value_area`: 70% expansion from highest-volume price, left side wins ties. Pure live bins 0.25. | `backfill.area` duplicates expansion logic. Historical volume is spread uniformly across integer one-point bins; seeded live ticks retain one-point bins. |
+| Previous day / week | `Market.refresh_historical_levels` + `backfill.historical_levels`; profiles retained for about 21 days. | Previous day means latest earlier date with available volume, not verified prior scheduled session. Previous week is Monday-to-Monday trading-date aggregation; week-to-date includes current day. |
+| Structure | `Market.levels`: prior levels, current area, confirmed pivots, stored-bar extrema. | Seeded prior levels use previous-day/week POC/VAH/VAL; unseeded prior levels use prior session's selected structure. Candle backtests do not reconstruct profile or continuation signals. |
+| Order flow | Per-bar classified volume/delta; current-minute footprint by traded price. | Historical candles have zero classified flow. No L2, bid/ask book, OFI, cumulative-delta service, microprice or liquidity tracking. |
+| Gaps | App freshness/ordering watchdog and `pause_data`; research has its own queue/gap reset. | `run_backtest` resets on >60s candle gaps or configured tick gaps. CLI `replay` calls `Engine.on_print` directly without that gap-reset wrapper. |
+
+Signal readiness is currently at least ten closed bars and three VWAP samples;
+scalps also require ATR at least two points. Insufficient data produces no
+signal; the dashboard reports warmup. A newly anchored VWAP needs actual
+observations. `ready` does not certify a complete session, order-flow readiness,
+or adequate previous-week coverage. Missing data earlier in the anchor interval
+can leave a ready but partial VWAP. No dedicated overnight high/low feature exists.
+
+NY VWAP anchors at 09:30 America/New_York; all/Asia at 18:00 New York; London
+at 08:00 Europe/London. `trading_day` rolls at 17:00 America/Chicago, equivalent
+to 18:00 New York under current zone rules. UTC normalization uses `stamp` and
+`zoneinfo`. Paper availability retains a conservative 15:55–18:00 New York
+closure, weekends and manually configured holiday/blackout handling. This is
+application policy, not a complete exchange-calendar implementation.
+
+## 4. Strategy and simulation flow
+
+```mermaid
+flowchart TD
+  CB["Completed bar / completed-bar VWAP samples"] --> MS["Market.signals: scalp, continuation or mixed"]
+  MS --> SORT["Sort proposals by rule score"]
+  SORT --> FILTER["Engine.scan: selected strategies; entry_block"]
+  FILTER --> GATE["Quality rejection / optional candidate gate"]
+  GATE --> PLAN["Engine.plan_signal → plan_trade_checked / plan_scalp"]
+  PLAN --> D["Journal.decision: accepted / blocked / rejected"]
+  D -->|accepted| PEND["Pending plan and decision ID"]
+  PEND --> FILL["Later eligible print, or next candle open"]
+  FILL --> CHECK["Scalp fill-time sizing / validity recheck"]
+  CHECK --> POS["Paper position → manage / exit_qty / close_all"]
+  POS --> OUT["Trade, fills, fees, net, state and events"]
+```
+
+`Market.signal` implements original VWAP continuation (normalized VWAP slope,
+pullback and directional close), prior-profile break/retest, and footprint
+rejection near prior structure when classified coverage is sufficient. Opposing
+delta can veto continuation; scores are rule scores, not learned probabilities.
+Stops use the last three closed bars plus 0.5 points. Continuation sizing uses
+cost-inclusive risk and an even position for a half exit. TP1 is derived from
+configured whole-position gross, followed by structural runner levels; missing
+runner structure rejects entry. TP1 exits half, then remaining stops move to
+cost-adjusted breakeven and may tighten using ATR. $400 whole-position gross
+at TP1 is not $400 realized on the half exit.
+
+`scalp_signals` implements EMA(5/9) pullback, six-bar range breakout and flat-VWAP
+sweep/reclaim. It uses closed-bar body, EMA alignment, relative volume, ATR and
+optional classified-delta veto. Stops use the last two bars plus 0.5 points;
+distance must be 2 points through 2.5 ATR. EMA/breakout profiles target 1.3R,
+1.8R or 2.4R gross; reclaim targets observed VWAP. Quality profiles add explicit
+VWAP/trend/volume/close-location/stop-distance filters. Exact thresholds remain
+in `scalps.py`; none was tuned during this audit.
+
+`plan_scalp` caps planned risk at the lower of $50 and applicable configured
+budgets, may allow one contract, and requires at least 1:1 estimated net
+reward/risk. Tick scalp entries use a strictly later print within five seconds,
+adverse slippage and a fill-time risk/reward recheck. Continuation limits require
+trade-through by a tick and remain subject to expiry/invalidated-stop checks.
+Targets require trade-through; stops may fill beyond the stop with slippage.
+Scalps exit the full position; there is no current scalp time-exit timer.
+
+`Engine.entry_block`, `on_print`, `plan_signal` and the planners share risk
+responsibility. Account mode observes daily profit/trade/loss/account limits,
+session closure, freshness/manual gates and position exclusivity. There is no
+standalone risk-engine interface. Stored config currently has $100 base/$200 max
+risk, $400 bot stop, $1,000 platform loss setting, $150 winning-day entry stop,
+three trades/two losses per day, $1.50 round-trip fees and two slippage ticks.
+These are checked-in simulation assumptions, not certification of a user's
+current broker account rules. Calendars are currently empty.
+
+### Research mode today
+
+`Engine.independent_trials` is true only for supported paper/replay sources,
+`PaperConfig`, and `paper_session == 'all'`. It substitutes a fresh per-trade
+budget and bypasses aggregate profit/trade/loss/floor guards and the 60-second
+cooldown. Stops, size caps, sessions, stale-data and manual controls remain.
+NY/Asia/London retain account limits; synthetic demo and Practice do not gain
+this bypass. This is confirmed by the tests and an offline mode probe.
+
+One pending entry/position slot still exists per engine. Multiple valid signals
+can be logged but blocked by an earlier accepted signal. Pre-Signal filters and
+`allowed_strategies` can discard proposals before persistence. There are no
+counterfactual outcomes for every rejected/overlapping candidate, no MAE/MFE
+series and no complete feature store. Thus current fresh-budget trials do not
+fulfill the requested independent-candidate research model.
+
+`run_backtest` supports tick replay through `Engine`; OHLC uses `CandleEngine`
+with next-bar-open entries, adverse slippage, stop-first ambiguous bars and
+bar-close valuation. Candles reject continuation/mixed modes. Reports preserve
+gap flags, decisions, costs, source/dataset hashes and evaluation mode. Tick
+drawdown samples received ticks; candle drawdown can miss intrabar extremes.
+The extra-cost metric adjusts fixed outcomes and is not a fresh stressed replay.
+
+## 5. Broker execution is a separate path
+
+```mermaid
+flowchart TD
+  L["pilot.launch practice: explicit account/date/enable"] --> V["ProjectX.verify_practice"]
+  V --> PS["PracticeSession: empty account and journal preflight"]
+  W["TradeStream → PracticeSession.on_print"] --> M["Market.signal: original continuation only"]
+  M --> STEP["PracticeSession.step: account/orders/positions polling"]
+  PS --> STEP
+  STEP --> R["plan_trade + local deterministic guards"]
+  R --> SUB["submit: persist intent; one native OCO bracket per target leg"]
+  SUB --> PX["ProjectX.bracket / call → Practice broker API"]
+  PX --> REC["Poll status and native protection; reconcile actual fills"]
+  REC --> EXIT["tighten_stop or cancel_and_flatten; persist session"]
+  UI["Dashboard paper controls"] -. no broker control .-> LOCAL["Engine paper positions only"]
+```
+
+`verify_practice` requires the explicit local enable flag, intended account ID,
+simulated/tradeable metadata and a Practice name, and rejects XFA/Express/Combine/
+Live/Funded names. `PracticeSession` requires no current exposure or same-day
+activity and refuses an existing session journal. It uses native attached
+brackets, no uncertain-placement retry, partial-basket aborts, protection-quantity
+checks and one-shot cleanup. Flat confirmation precedes protection removal.
+It polls REST rather than subscribing to the user hub. It has no historical
+warm-start and initializes `Market()` independently of the dashboard pipeline.
+
+Native bracket behavior, entitlement, fill timing, cancellation races, actual
+fees and account policy remain unverified against a real account in this audit.
+Do not infer real execution safety from fake-API tests. Dashboard “flatten” cannot
+flatten this separate process's broker positions. Funded/live routing is absent.
+
+## 6. Persistence, state and UI
+
+| Location | Content / ownership |
+| --- | --- |
+| `data/demo.sqlite`, `demo-<time_ns>.sqlite` | Local synthetic engine; fresh demo run creates a separate ledger. |
+| `data/shadow.sqlite` | Main account-limited paper sessions, sharing one ledger across NY/Asia/London. |
+| `data/shadow-independent.sqlite` | Main all-hours fresh-budget research ledger. |
+| `data/adaptive/<digest>/` | Per-variant SQLite journals, `definition.json`, `selection.json`; identity includes contract, settings, registry, selected source hashes and warmup type. |
+| `data/history/<contract-hash>.csv` | Latest startup candle snapshot; written after download, not loaded as an incremental startup cache. |
+| `data/backtests/` | UUID CSVs, dataset metadata, report/summary JSON, transient import/download/training files. |
+| `data/candidate-model.json` | Optional logistic research artifact; offline filter, not automatically deployed. |
+| `data/practice-session.json` | Broker Practice intent/exposure/session record; existing file blocks a fresh session. |
+| `config.json`, `paper-settings.json` | Tracked mutable risk/calendar settings and paper preferences; HTTP settings writes atomically replace JSON. Credentials are not here. |
+
+`Journal` tables: `events(timestamp,kind,payload)`, `state(key,payload)`,
+`prints(timestamp,price,volume,side)`, `trades(id,timestamp,source,net,payload)`,
+`decisions(id,timestamp,strategy,status,reason,payload)`. SQLite uses WAL,
+`synchronous=NORMAL`, `check_same_thread=False` and an RLock. Decisions contain
+Signal features/context but their status/reason is updated through execution;
+they are not an immutable decision-event history. Account and position are
+separate transactions. There is no explicit storage schema-version protocol.
+
+The initial runtime inventory contained 45 SQLite files and WAL/SHM companions,
+downloaded history, adaptive JSON and generated diagnostics. These remain local
+and ignored. There is no dedicated rotating log service: HTTP access logs are
+suppressed, application events live in SQLite, Practice writes console messages
+and session JSON, and many transport errors are generalized. Git is not a
+backup for excluded runtime state.
+
+Frontend state lives in JS globals (`state`, `token`, `settingsLoaded`, and
+`btState`/`btReport`); there is no frontend framework or localStorage store.
+`app.js` fetches `/api/state` every 1.5 seconds and draws bars with canvas;
+`backtest.js` polls jobs and draws report equity with SVG. UI uses backend
+features; it does not independently calculate trading signals. An optional
+browser `modelContext` tool exposes read-only paper status.
+
+`handler` serves four fixed static paths and GET state/session/export/backtest
+resources. POST actions include demo/connect/arm/pause/flatten/stop, settings,
+session mode, adaptive toggle, candidate training and backtest commands. It
+binds loopback, validates Host/Origin, requires a per-process POST token, bounds
+bodies and uses CSP/no-store headers. There is no multi-user authentication.
+POST token caching in the browser means a server restart can require reload.
+`snapshot()` also checks feed staleness, so it is not a purely passive read.
+
+## 7. Version/build mismatch investigation
+
+| Identifier location | Current value / use |
+| --- | --- |
+| `pilot/__init__.py:__version__` | `0.7.0`; package metadata. |
+| `pilot/server.py:App.snapshot` | Literal `0.7.0` emitted through `/api/state`. |
+| `pilot/server.py:handler.do_GET` | Separate literal `0.7.0` in `/api/export`. |
+| `pilot/backtest_jobs.py:BacktestJobs.run` | Separate report-version literal `0.7.0`. |
+| `dist/app.js:render` | Checks `s.version !== '0.7.0'`; mismatch message's “Expected” is the frontend expectation. |
+| `dist/index.html` | Initial sidebar label `v0.7.0`, overwritten by state rendering. |
+| `dist/backtest.js:renderBacktest` | Displays saved report version; does not negotiate compatibility. |
+| `tests/test_adaptive.py:WorkerTests.test_frontend_and_server_versions_match` | Checks package/frontend/state literal agreement and absence of “Expected 0.4.0”; does not cover all report/export/HTML literals. |
+| `scalps.VERSION`, adaptive identity | `scalp-2-no-timer`, `adaptive-1-no-timer`: strategy/research identity, not app version. |
+| SignalR handshake | Protocol version 1; unrelated to release version. |
+| README/build/research history | README/BUILD-STATUS still describe 0.4; older scalp docs mention timers/account policies no longer universally applicable; UPDATE describes 0.7. |
+
+**Root cause established from code:** the visible warning is emitted by frontend
+JavaScript comparing backend-reported version with its own literal. The backend
+does not check a frontend version. An “Expected 0.4.0” warning therefore came
+from older frontend code (or an older message implementation), not the current
+`app.js`. `README-UPDATE.md` records an earlier dashboard packaging defect.
+Manual replacement can leave mixed Python/static releases, and an already-running
+Python process keeps imported code while serving newly replaced assets from disk.
+
+**What cannot be established retrospectively:** the exact files, process and
+browser cache present during the earlier incident are unavailable. A stale page,
+an old process serving another directory, and mixed file copies remain plausible
+incident mechanisms. There is one application source/static tree in this
+workspace and only this MNQ-named sibling directory in the immediate Desktop
+scan; this is not a whole-computer duplicate-installation search.
+
+The current server sends `Cache-Control: no-store` for all responses, and there
+is no service worker/cache manifest. An already-open page can still execute its
+previously loaded script; historical cache behavior is unknown. Nineteen local
+Python cache files exist; three (`server`, `journal`, `backtest_jobs`) had stale
+timestamp headers after stabilization. Matching source files exist, so normal
+Python cache validation invalidates them. They are ignored/untracked and are
+not evidence of an obsolete executable build taking precedence.
+
+There is no build pipeline that generates shared version metadata or an atomic
+release package. Repeated literals and manual folder replacement are the systemic
+weakness. No version string was patched during this audit.
+
+## 8. Findings, technical debt and migration risk
+
+| ID / priority | Evidence and consequence | Proposed treatment |
+| --- | --- | --- |
+| F1 High, reproduced | `App.connect` can finish contract lookup and start a new `TradeStream` after `App.stop` ran while `self.stream` was still None. Offline probe: App stop event true, new stream stopped false, stream run invoked. Main paper engine stays disarmed; no broker orders were involved. | Lifecycle state machine/generation token; cancellation checked after blocking operations; regression before refactor. |
+| F2 High, confirmed schema gap | Main raw ticks lack contract ID, event/receive ID/time, connection epoch and gap metadata. Source-mode filenames are reused when active contracts change; recorder export cannot establish one-contract provenance. | Versioned event envelope and per-contract datasets; do not guess identity for legacy rows. |
+| F3 High, confirmed capability gap | Independent research is tied to `session='all'`, still serial per engine, and omits outcomes for blocked candidates. NY research cannot independently bypass account limits. | Separate evaluation policy, session policy and candidate observation engine; retain realistic account simulation. |
+| F4 High, confirmed semantic divergence | Tick `Market`, historical `seed_market`, candle `CandleMarket`, App gaps, adaptive gaps and CLI replay construct/reset state differently. Seeded profiles use different bins from pure tick profiles. | Characterization fixtures first; shared feature state with explicit input basis, not silent numeric replacement. |
+| F5 High, design/coverage gap | `ready` measures local warmup only; startup cache is write-only; reconnect drops history and performs no delta backfill; session/profile coverage is not certified. | Separate feature readiness/completeness/freshness and verified incremental bootstrap. |
+| F6 High for future broker work | Paper and Practice implement different execution/account models; Practice uses polling, limited reconciliation and a one-session floor. User-hub events/native broker behavior have no real integration validation here. | Preserve restrictions; fault-injection and supervised Practice certification before any extension. |
+| F7 Medium, confirmed | Multiple app version literals, no release manifest, old docs/UI copy; version guard only returns from rendering and does not disable existing action handlers. | Single release identity and compatibility smoke checks; atomic deployment, not a cosmetic string patch. |
+| F8 Medium, reproduced | `Market.update` clears `current` on trading-day change before minute rollover can clear `footprint`. The first new-session tick leaves the old price's footprint until the next bar transition. Profile itself resets correctly. | Session-reset regression and narrowly scoped fix; current strategy uses bar delta, so do not claim this changes entry signals. |
+| F9 High for reproducible research | Legacy CLI replay lacks job-runner gap resets; `/api/train` and CLI training can pool different strategies/periods with less scope metadata than report training. No full walk-forward runner, feature store, MAE/MFE or immutable promotion manifest. | Consolidate research entry paths behind explicit experiment and schema identities. |
+| F10 Medium, architectural | Journal queries scan all trades during frequent snapshots; synchronous per-print recording and 14 worker journals add I/O. Backtests accumulate rows/results in memory. No measured latency budget. | Measure throughput/queue age, then batch/paginate without losing event order. |
+| F11 Medium, inspected lifecycle debt | `App.close` exists after stabilization but `main` still relies on process exit and a daemon watchdog; stop does not join all workers. `AdaptiveLab` construction and exceptions during its final save can leave partially opened journals. | Explicit process/resource owners and failure-path coverage; do not close DBs under active callbacks. |
+| F12 Medium, provider-limit risk | REST call spacing is per client at 0.15s; this alone does not enforce the documented non-history quota. History has its own delay, but clients do not share a limiter and no 429 backoff policy exists. | Shared category-aware quota handling; read retries only under a defined policy, never blind order retries. |
+| F13 Medium, persistence risk | Tracked settings are modified at runtime; code-only rollbacks may revert intended settings. Account/position state lacks one transaction boundary, and trades/events/state are not crash-atomic. | Explicit config provenance and versioned transactional persistence plan with rollback backups. |
+
+F1 reproduction: block a fake `select_mnq`, call `app.stop()`, release the
+lookup, then observe fake `TradeStream.run` executing. F8 reproduction: feed
+23000/10 buy at 19:00 UTC and 24000/1 sell at the next 22:00 UTC session boundary;
+the footprint contains both prices while the session profile contains only 24000.
+These probes confirm narrow defects; they were not added as production changes.
+
+Duplicate logic includes `Market.value_area`/`backfill.area`, HLC3 accumulation
+in seeding/candle replay, three gap-reset paths, and metrics in `research`,
+`diagnostics`, `backtest`, and `adaptive` with differing inclusion policies.
+Some differences are intentional; extraction must preserve those policies.
+
+Likely dead/legacy code includes unused `Market.rth_day`, unused imports, and
+the retained `max_hold_seconds` field despite all current profiles setting it
+to zero and no executor consuming it. Diagnostics for old timed exits remain
+useful for historical reports. Do not delete compatibility fields or old report
+readers solely because current production paths do not populate them.
+
+Research selection already changes future local-paper scalp strategy/profile
+when flat, after discovery and forward gates; it is not an LLM and never changes
+broker policy. It requires 100 trades/20 days for discovery, then 50 new trades/
+10 days for a forward trial; profitability/cost/drawdown/concentration gates
+apply. Demotion monitors post-promotion outcomes. These are screening rules,
+not statistical proof. The optional logistic model is a separate 60/20/20
+chronological experiment on filled, non-gap trades, not full walk-forward work.
+
+## 9. Verification and platform boundaries
+
+| Test module | Tests | Main coverage |
+| --- | ---: | --- |
+| `test_core.py` | 37 | Risk/plans, paper execution, calendar, broker transport guards, candidate fitting. |
+| `test_scalps.py` | 22 | Signals, fills, costs, recovery and preferences. |
+| `test_backtest.py` | 22 | OHLC ordering, datasets, history windows, jobs and candidate gates. |
+| `test_history_startup.py` | 14 | Seed arithmetic, handoff, gaps, profiles and independent variant warmup. |
+| `test_diagnostics.py` | 10 | Metrics, experiment profiles, Mac login path. |
+| `test_adaptive.py` | 9 | Discovery/validation/demotion, queue/persistence, version agreement. |
+| `test_login.py` | 9 | Credential validation and sanitized errors. |
+| `test_practice.py` | 8 | Fake broker baskets, protective orders and uncertain cleanup. |
+| `test_resources.py` | 8 | Explicit connection close and export failure paths. |
+| `test_server.py` | 7 | Local HTTP/static/API guards and config persistence. |
+| `test_sessions.py` | 7 | Sessions, DST, risk/account switching and overnight ticks. |
+| `test_independent_trials.py` | 5 | Fresh budgets, aggregate-limit bypass and retained per-trade protection. |
+
+The full Windows suite was rerun for this audit on 2026-09-16: 158 passed,
+zero failed, zero errored, zero skipped (6.893 seconds). The ignored local log
+is `.local-backups/architecture-audit-tests.log`.
+Tests exercise synthetic fixtures and mocked integration. Gaps include the
+real WebSocket protocol/reconnect state machine, stop/connect races, contract
+roll provenance, complete startup coverage, cross-path golden feature parity,
+crash/restart atomicity and native broker acceptance. No coverage percentage is
+claimed. macOS runtime validation and browser visual testing were not performed.
+
+Python 3.11+ is required. The existing environment is Windows Python 3.12.10.
+Use separate `.venv` / `.venv-macos`; shell launchers relocate to their own
+directory, but direct CLI and Practice module invocations depend on cwd.
+`server.ROOT` uses the source path. The tracked Mac scripts are mode 100644;
+invoke with `bash`. Shell contents are LF; no `.gitattributes` enforces that on
+future clones. Code hashes use raw file bytes, so line-ending changes can alter
+experiment identities without semantic changes. No case collisions or invalid
+cross-platform tracked filenames were found. OneDrive is a deployment-location
+concern for active SQLite/WAL files; no corruption is inferred or diagnosed.
+
+## 10. Git and external integration evidence
+
+`main` and annotated `pre-migration-v0.7` preserve `c2f2db9`; the development
+branch preserves stabilization at `b651e2e`. `origin` is the private
+[Vincent911S/MNQ-PILOT repository](https://github.com/Vincent911S/MNQ-PILOT).
+No branch was renamed, no tag moved, no history rewritten and no automatic
+merge to main occurred. This audit does not equate original main with the
+newer test-stabilized development revision.
+
+The current ProjectX documentation confirms a historical OHLCV endpoint with
+a 20,000-bar per-request cap and a partial-bar flag. It does not establish exact
+historical trade-at-price or depth reconstruction from those candles.
+[ProjectX Retrieve Bars](https://gateway.docs.projectx.com/docs/api-reference/market-data/retrieve-bars/).
+
+The market hub documents separate quote, trade and depth subscriptions, and
+the user hub account/order/position/trade events. The current app subscribes
+only to market trades. Documentation alone does not prove the user's depth
+entitlement, complete depth bootstrap semantics or historical depth availability.
+[ProjectX real-time documentation](https://gateway.docs.projectx.com/docs/realtime/).
+
+Documented quotas are 50 history requests/30 seconds and 200 other requests/60
+seconds; exceeding them can return HTTP 429. These inform the proposed limiter,
+not a change to execution in this audit.
+[ProjectX rate limits](https://gateway.docs.projectx.com/docs/getting-started/rate-limits/).
+
+Root project guidance uses `AGENTS.md`, which Codex reads as project instructions;
+this is engineering guidance, not an application runtime component.
+[OpenAI AGENTS.md documentation](https://learn.chatgpt.com/docs/agent-configuration/agents-md).
