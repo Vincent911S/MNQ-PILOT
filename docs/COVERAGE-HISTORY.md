@@ -93,9 +93,11 @@ overrides are supported by the existing calendar but require verified source
 data. The existing downloader rejects an entirely empty requested dataset; an
 unknown closure can therefore still cause observed-live fallback. No provider
 credentials, network market-data calls, runtime SQLite migrations or original
-runtime/backup changes were needed. macOS offline CI results for this exact
-increment will be recorded in the handoff; desktop/authenticated flows remain
-untested.
+runtime/backup changes were needed. [CI run 35219158386](https://github.com/Vincent911S/MNQ-PILOT/actions/runs/35219158386)
+tested `9b1cc6121fd38e972b6ec028605f02700b453672`: all four Windows/macOS jobs on
+Python 3.11.9 and 3.12.10 passed. Each job log confirms **297 passed, 0 failed,
+0 errored, 0 skipped**. Desktop/authenticated flows remain untested. The verification
+follow-up edits only this document and the handoff, leaving tested code unchanged.
 
 Files changed: `MNQ-Pilot/pilot/history_plan.py`, `history_cache.py`, `server.py`,
 `replay_bundle.py`; `MNQ-Pilot/tests/test_history_plan.py`, `test_history_startup.py`;

@@ -1,13 +1,14 @@
 # MNQ PILOT session handoff — bounded coverage-driven history
 
-Updated **2026-09-17 02:05 HST / 12:05 UTC**. The user approved this discrete M1
-increment. Implementation and local verification are complete; remote checkpoint
-and exact-revision CI results are recorded below when verified. Stop afterward.
+Updated **2026-09-17 02:08 HST / 12:08 UTC**. The user approved this discrete M1
+increment. Implementation, local verification, remote checkpoint and exact-revision
+CI verification are complete. Stop before another increment.
 
 - Branch: `codex/coverage-history`, from clean local/remote checkpoint
   `0abd74c933d242a49974efb4150a3739e2705803` on `codex/m1-acceptance-ci`.
-- Phase HEAD is the commit containing this implementation. The final response
-  records exact local/remote SHA and upstream state after publishing.
+- Implementation/tested SHA: `9b1cc6121fd38e972b6ec028605f02700b453672`.
+  The CI verification follow-up changes only this handoff and COVERAGE-HISTORY.md;
+  the final response records its exact local/remote SHA and upstream state.
 - Origin: private `https://github.com/Vincent911S/MNQ-PILOT.git`. Push only this
   feature branch. No merges, history rewrites, force pushes or deleted refs.
 - Latest completed feature: typed calendar/feature retrieval plans, bounded
@@ -22,17 +23,21 @@ and exact-revision CI results are recorded below when verified. Stop afterward.
 - Runtime databases and the verified pre-provenance backup remain untouched;
   preserve paths and precautions in [RUNTIME-MIGRATION-VERIFICATION.md](RUNTIME-MIGRATION-VERIFICATION.md).
   No schema/version migration is introduced by this increment.
-- Working tree was clean at resume. Commit/push checks must verify clean status,
-  no tracked secrets/runtime artifacts, upstream tracking and equal local/remote
-  HEAD. The existing baseline and other branches/tags remain intact.
+- Working tree was clean at resume and after the implementation commit/push.
+  Local/remote HEAD matched; upstream had zero ahead/behind. History scanning
+  checked 154 blobs: no forbidden paths, secret-pattern candidates or tracked
+  ignored files. Repeat clean-state/remote checks after this docs-only follow-up.
+  The existing baseline and other branches/tags remain intact.
 - Known limits: unverified real holiday/expiry schedules, prior-session search
   capped at 31 days, no authenticated provider evidence, per-contract cache limit
   rather than a total disk quota, no streaming HTTP byte limit. OHLCV history is
   still approximate and cannot create trade-level order flow. Unknown empty
   downloads can still cause observed-live fallback.
-- macOS offline CI passed for the previous increment; this increment's exact
-  matrix results are pending verification below. Desktop/authenticated workflows
-  remain untested on macOS.
+- [CI run 35219158386](https://github.com/Vincent911S/MNQ-PILOT/actions/runs/35219158386)
+  passed all four Windows/macOS × Python 3.11.9/3.12.10 jobs at the tested SHA.
+  Job logs confirm **297 passed, 0 failed, 0 errored, 0 skipped** in every job.
+  This verifies the macOS offline suite; desktop/authenticated workflows remain
+  untested. Documentation-only follow-ups do not rerun unchanged tested code.
 
 **Next recommended increment: source-verified calendar policy and remaining M1
 coverage acceptance.** Provider evidence requires separate explicit authorization.
