@@ -70,10 +70,29 @@ workflow YAML LF; executable bits and Python source line endings are unchanged.
 
 ## Remote verification
 
-At the initial implementation commit, GitHub matrix execution is pending the
-authorized feature-branch push. A subsequent verification entry will record the
-tested SHA, run URL and each matrix result. Until then, macOS remains untested;
-having a workflow file alone is not a passing macOS result.
+Verified **2026-09-17 01:46 HST / 11:46 UTC** against implementation commit
+`31397ceea1f67acb85c70a221f453f6979744f7a`.
+[GitHub run 35175658046](https://github.com/Vincent911S/MNQ-PILOT/actions/runs/35175658046)
+completed successfully. Exact totals below were read from each job's test log,
+not inferred from the workflow file or a green aggregate status.
+
+| Hosted platform | Python | Passed | Failed | Errored | Skipped |
+| --- | --- | --- | --- | --- | --- |
+| Windows | 3.11.9 | 280 | 0 | 0 | 0 |
+| Windows | 3.12.10 | 280 | 0 | 0 | 0 |
+| macOS (Darwin) | 3.11.9 | 280 | 0 | 0 | 0 |
+| macOS (Darwin) | 3.12.10 | 280 | 0 | 0 | 0 |
+
+The offline suite is now tested on both platforms. This does not certify macOS
+desktop launcher behavior, authenticated provider connectivity, real reconnects
+or broker execution. The pinned time-zone policy and synthetic inputs apply.
+The verification follow-up changes documentation only; application, tests and
+workflow remain exactly those exercised at the implementation commit.
+
+The initial attempt to inspect remote CI was interrupted by an automatic-review
+usage-limit rejection after the push had succeeded. On the user's explicit
+resume, read-only status and log retrieval succeeded; no CI workaround or rerun
+was needed. No application changes were required to make the matrix pass.
 
 ## Remaining scope and next recommendation
 

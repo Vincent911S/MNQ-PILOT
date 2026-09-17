@@ -1,25 +1,31 @@
 # MNQ PILOT session handoff — M1 acceptance and CI
 
-Updated **2026-09-16 16:43 HST / 2026-09-17 02:43 UTC**. The user approved
+Updated **2026-09-17 01:46 HST / 11:46 UTC**. The user approved
 calendar/session/DST/adaptive acceptance tests and offline Windows/macOS CI.
-Implementation and local verification are complete; remote CI will be verified
-after the authorized feature-branch push. Do not begin another increment.
+Implementation, local verification and remote CI verification are complete.
+Do not begin another increment.
 
 - Branch: `codex/m1-acceptance-ci`, from verified local/remote
   `be97af4c05be5e9cb68954af9aec6b968e93eeea` (`codex/replay-bundles`).
-- The implementation commit contains this handoff revision; final session output
-  records exact local/remote SHA and upstream status after pushing.
+- Implementation/tested commit: `31397ceea1f67acb85c70a221f453f6979744f7a`.
+  The verification follow-up changes only this handoff and the acceptance record;
+  final session output records its exact local/remote SHA and upstream status.
 - Origin: private `https://github.com/Vincent911S/MNQ-PILOT.git`. Only this feature
   branch is authorized for this push. No merges, force pushes or history rewrites.
 - Local suite: **280 passed, 0 failed, 0 errored, 0 skipped**, Windows Python
   3.12.10, 10.215 s. The new offline runner blocks non-loopback socket traffic and
   clears broker environment variables. No provider credentials or orders used.
-- CI matrix: Windows/macOS × Python 3.11/3.12, pinned existing dependencies,
-  pinned Action revisions and read-only Git permissions. Actual remote results
-  are pending; do not call macOS tested until the verification entry is recorded.
+- CI matrix: all four Windows/macOS × Python 3.11.9/3.12.10 jobs passed, each
+  with **280 passed, 0 failed, 0 errored, 0 skipped**. Verified from job logs for
+  [run 35175658046](https://github.com/Vincent911S/MNQ-PILOT/actions/runs/35175658046).
+  Dependencies/Action revisions are pinned and Git permissions read-only.
+  macOS offline testing is now verified; macOS launchers and authenticated
+  provider/broker behavior remain untested. Documentation-only follow-up commits
+  do not rerun the unchanged tested code.
 - Application source, trading logic, strategy/risk settings and runtime databases
   are unchanged. Only tests, CI infrastructure, attributes and docs were added.
-- The initial tree was clean. Commit/push verification must confirm clean local
+- The tree was clean on resume and matched the tested implementation commit.
+  Commit/push verification of this documentation update must confirm clean local
   state, upstream tracking and matching local/remote HEAD.
 
 Read [M1-ACCEPTANCE.md](M1-ACCEPTANCE.md) for exact cases, changed files and CI
