@@ -69,28 +69,44 @@ class StartupTests(unittest.TestCase):
         self.addCleanup(self.app.close)
         self.addCleanup(self.app.stop)
         self.app.paper_session='all';self.app.adaptive_enabled=False;self.app.change_source('shadow')
-    def run_loader(self,gap=False,late=False,unavailable=False):
-        a=self.app;cutoff=SEAM-timedelta(minutes=1);calls=[]
-        with patch('pilot.server.datetime') as clock,patch.object(a.stop_feed,'wait',return_value=False):
+    def run_loader(self,gap=False,late=False,unavailable=False,seam=SEAM,epoch=False):
+        a=self.app;cutoff=seam-timedelta(minutes=1);calls=[]
+        with patch('pilot.server.datetime') as clock,patch('pilot.server.HistoryCancellation.wait',return_value=False):
             clock.now.return_value=cutoff+timedelta(seconds=10)
             def download(client,contract,start,end,path,cancel,progress):
                 calls.append((start,end))
-                if len(calls)==1:
-                    ts=SEAM if late else cutoff+timedelta(seconds=10);clock.now.return_value=ts
+                if end<=cutoff:
+                    ts=seam if late else cutoff+timedelta(seconds=10);clock.now.return_value=ts
                     a.receive(Print(ts,23002,9))
                     if gap:a.pause_data('Test disconnect')
                     if unavailable:raise ValueError('History unavailable')
                     rows=[bar(cutoff-timedelta(minutes=i)) for i in range(20,0,-1)]
                 else:
-                    clock.now.return_value=SEAM+timedelta(seconds=1)
-                    a.receive(Print(SEAM+timedelta(seconds=1),23010,7,1));rows=[bar(cutoff)]
+                    clock.now.return_value=seam+timedelta(seconds=1)
+                    a.receive(Print(seam+timedelta(seconds=1),23010,7,1));rows=[bar(cutoff)]
                 with path.open('w',newline='') as f:
                     w=csv.writer(f);w.writerow(['timestamp','open','high','low','close','volume'])
-                    for b in rows:w.writerow([b.timestamp,b.open,b.high,b.low,b.close,b.volume])
+                    for b in rows:
+                        if start<=stamp(b.timestamp)<end:w.writerow([b.timestamp,b.open,b.high,b.low,b.close,b.volume])
             with patch('pilot.historical.download_bars',side_effect=download):
-                a.begin_history(object(),{'id':'MNQ'});a.history_thread.join(5)
+                if epoch:
+                    a.client=object();a.contract={'id':'MNQ'}
+                    a.transport_epoch(a.client,a.contract)
+                else:a.begin_history(object(),{'id':'MNQ'})
+                a.history_thread.join(5)
                 self.assertFalse(a.history_thread.is_alive())
         return calls
+    def test_reconnect_reseeds_flat_market_and_preserves_existing_recovery_gate(self):
+        self.run_loader(epoch=True);a=self.app;old=a.connection_id
+        a.transport_disconnected('socket lost')
+        self.run_loader(seam=SEAM+timedelta(minutes=2),epoch=True)
+        self.assertNotEqual(a.connection_id,old)
+        self.assertTrue(a.engine.market.history_seeded)
+        self.assertFalse(a.bootstrap);self.assertFalse(a.history_retry)
+        self.assertFalse(a.engine.armed);self.assertTrue(a.engine.data_paused)
+        self.assertEqual(a.engine.market.current.volume,7)
+        self.assertEqual(a.journal.trades(),[])
+        self.assertEqual(a.history_quality['requested_end_exclusive'],(SEAM+timedelta(minutes=2)).isoformat())
     def test_bootstrap_deduplicates_overlap_and_never_trades_past_candles(self):
         calls=self.run_loader();m=self.app.engine.market
         self.assertEqual(calls[0][1]-calls[0][0],timedelta(days=14))
@@ -111,7 +127,7 @@ class StartupTests(unittest.TestCase):
         self.app.stop();self.app.change_source('shadow')
         cutoff=SEAM-timedelta(minutes=1);calls=[]
         available=[bar(cutoff-timedelta(minutes=i)) for i in range(20,0,-1)]+[bar(cutoff)]
-        with patch('pilot.server.datetime') as clock,patch.object(self.app.stop_feed,'wait',return_value=False):
+        with patch('pilot.server.datetime') as clock,patch('pilot.server.HistoryCancellation.wait',return_value=False):
             clock.now.return_value=cutoff+timedelta(seconds=10)
             def download(client,contract,start,end,path,cancel,progress):
                 calls.append((start,end))

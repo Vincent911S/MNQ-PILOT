@@ -16,6 +16,7 @@ from .backtest_jobs import BacktestJobs
 from .adaptive import AdaptiveLab,apply_selection
 from .market_data import TradeEvent,observed_coverage
 from .history_cache import HistoryCache,load_history
+from .market_state import HistoryCancellation,StreamEvidence,historical_handoff,reset_market
 
 ROOT=Path(__file__).resolve().parent.parent
 
@@ -35,6 +36,7 @@ class App:
         self.adaptive_enabled=preferences.get('adaptive_enabled',True)
         self.bootstrap=False;self.history_status='History not loaded';self.history_buffer=[];self.history_thread=None;self.client=None
         self.history_quality=None;self.last_market_event=None;self.connection_id=None
+        self.history_cancel=None;self.history_retry=False;self.receipt_sequence=0;self.gap_open=False;self.last_stream_evidence=None
 
     def replace_engine(self,path,cfg,source):
         """Transfer journal ownership only after the replacement is ready."""
@@ -71,29 +73,37 @@ class App:
             self.lab=AdaptiveLab(self.root,self.cfg,self.paper_session,self.contract['id'],history)
 
     def begin_history(self,client,contract):
+        if not self.engine.position:
+            self.engine.armed=False;self.engine.cancel_pending('Historical warmup')
+        if self.history_thread and self.history_thread.is_alive():
+            self.history_retry=True
+            self.history_status='Waiting for the obsolete history request to finish before recovery'
+            return
         if self.engine.position:
             self.history_status='Recovered position: managing live prices; flatten before historical warmup'
-            self.start_lab();return
+            self.history_retry=True;self.start_lab();return
+        self.history_retry=False
         self.close_lab();self.bootstrap=True;self.history_buffer=[];self.history_gap=False
-        self.engine.armed=False;self.engine.cancel_pending('Historical warmup')
         self.history_status='Loading prior-week history and buffering live trades'
-        cancel=self.stop_feed
+        feed=self.stop_feed;cancel=HistoryCancellation();self.history_cancel=cancel
+        def current():
+            return not cancel.is_set() and not feed.is_set() and self.stop_feed is feed and self.history_cancel is cancel
         cutoff=datetime.now(timezone.utc).replace(second=0,microsecond=0)
         seam=cutoff+timedelta(minutes=1)
         def run():
             from .historical import download_bars,read_bars
-            from .backfill import prepare_history,seed_market
+            from .backfill import prepare_history
             try:
                 with tempfile.TemporaryDirectory(dir=self.root/'data') as folder:
                     tail=Path(folder)/'tail.csv'
                     def progress(fraction,message):
                         with self.lock:
-                            if not cancel.is_set() and self.stop_feed is cancel:self.history_status=message+' · startup context'
+                            if current():self.history_status=message+' · startup context'
                     start=cutoff-timedelta(days=14)
                     cache=HistoryCache(self.root/'data'/'history',contract['id'])
                     rows,reused=load_history(client,contract,start,cutoff,folder,cache,cancel,progress)
                     with self.lock:
-                        if cancel.is_set() or self.stop_feed is not cancel:return
+                        if not current():return
                         self.history_status='Finishing the first minute for a complete history/live handoff'
                     if cancel.wait(max(0,(seam-datetime.now(timezone.utc)).total_seconds())):return
                     download_bars(client,contract,cutoff,seam,tail,cancel,progress)
@@ -104,23 +114,23 @@ class App:
                     try:quality['cache_saved']=cache.save(rows,start,seam,cancel)
                     except OSError:pass  # Cache availability cannot invalidate valid downloaded history.
                     with self.lock:
-                        if cancel.is_set() or self.stop_feed is not cancel:return
-                        if self.history_gap or not self.history_buffer or self.history_buffer[0].timestamp>=seam:
+                        if not current():return
+                        if self.history_gap:
                             raise ValueError('Live subscription did not cover the history handoff')
-                        market=Market(self.engine.cfg);seed_market(market,context);self.engine.market=market
+                        market,buffered=historical_handoff(self.engine.cfg,context,self.history_buffer,seam)
+                        self.engine.market=market
                         self.start_lab(context)
                         # All prints before seam are already summarized in the historical bars.
-                        buffered=self.history_buffer;self.history_buffer=[]
+                        self.history_buffer=[]
                         for p in buffered:
-                            if p.timestamp>=seam:
-                                self.engine.on_print(p)
-                                if self.lab:self.lab.submit(p)
+                            self.engine.on_print(p)
+                            if self.lab:self.lab.submit(p)
                         self.history_buffer=[];self.bootstrap=False
                         self.history_quality=quality
                         self.history_status=f'Loaded {len(rows):,} bars · candle-based VWAP/profile approximation · live from {seam.isoformat()}'
             except Exception:
                 with self.lock:
-                    if cancel.is_set() or self.stop_feed is not cancel:return
+                    if not current():return
                     self.bootstrap=False;self.history_quality=None;self.history_status='Historical warmup unavailable; collecting live bars. Reconnect to retry.'
                     # Missing history must not fabricate prices or order-flow evidence.
                     self.engine.market=Market(self.engine.cfg);self.start_lab()
@@ -140,11 +150,39 @@ class App:
         self.feed_complete=False;self.stop_feed=threading.Event();self.last_received=None
         self.bootstrap=False;self.history_buffer=[];self.history_status='History not loaded'
         self.history_quality=None;self.last_market_event=None;self.connection_id=None
+        self.history_cancel=None;self.history_retry=False;self.receipt_sequence=0;self.gap_open=False;self.last_stream_evidence=None
         self.recovery_since=None;self.recovery_prints=0;self.data_note=None
+        self.client=None;self.contract=None
+
+    def stream_evidence(self,kind,reason):
+        if not self.contract or not self.connection_id:return
+        evidence=StreamEvidence(self.contract['id'],self.connection_id,kind,datetime.now(timezone.utc),self.receipt_sequence,reason)
+        self.last_stream_evidence=evidence.metadata()
+        self.journal.event('market_stream',self.last_stream_evidence,evidence.observed_at.isoformat())
+
+    def invalidate_history(self):
+        if self.history_cancel:self.history_cancel.set()
+        self.bootstrap=False;self.history_buffer=[];self.history_quality=None
+
+    def transport_disconnected(self,message):
+        with self.lock:
+            self.invalidate_history()
+            self.pause_data(message)
+
+    def transport_epoch(self,client,contract):
+        with self.lock:
+            self.invalidate_history()
+            self.connection_id=secrets.token_hex(16);self.receipt_sequence=0;self.gap_open=False
+            self.last_market_event=None;self.last_received=None
+            self.stream_evidence('epoch_started','Trade subscription requested; acknowledgement/continuity not asserted')
+            self.begin_history(client,contract)
 
     def pause_data(self,message):
         with self.lock:
             self.history_quality=None
+            if not self.gap_open:
+                self.stream_evidence('gap',message);self.gap_open=True
+            if self.client and self.contract:self.history_retry=True
             if self.bootstrap:self.history_gap=True
             self.recovery_since=None;self.recovery_prints=0;self.data_note=message
             if not self.engine.data_paused:
@@ -154,8 +192,7 @@ class App:
                 if self.engine.position:self.engine.position['data_gap']=True
                 # Rewarm from an explicitly new observed segment; missing trades
                 # must not silently contaminate full-session VWAP/price levels.
-                previous=self.engine.market.last
-                self.engine.market=Market(self.engine.cfg);self.engine.market.last=previous
+                reset_market(self.engine)
                 self.engine.event('data_pause',message+'; waiting for 10 seconds of fresh prints, then indicator warmup')
                 self.engine.save()
 
@@ -173,6 +210,8 @@ class App:
                     self.pause_data('Stale or future-dated market print rejected');return
                 if self.engine.last_timestamp and p.timestamp<self.engine.last_timestamp:
                     self.pause_data('Out-of-order market print rejected');return
+                if self.history_retry and not self.bootstrap and not self.engine.position and not (self.history_thread and self.history_thread.is_alive()):
+                    self.begin_history(self.client,self.contract)
                 self.journal.record_print(p,event)
                 if self.bootstrap:
                     if self.history_buffer and p.timestamp<self.history_buffer[-1].timestamp:
@@ -187,6 +226,7 @@ class App:
                     self.recovery_prints+=1
                     if time.monotonic()-self.recovery_since>=10 and self.recovery_prints>=5:
                         self.engine.data_paused=False;self.data_note=None
+                        self.gap_open=False
                         self.engine.event('data_resume','Fresh feed restored; entries still require warm indicators and all risk checks')
                 self.connection='Receiving TopstepX trade prints'
                 if self.lab:
@@ -237,11 +277,9 @@ class App:
             return deliver
         def run():
             stream=None
-            sequence=0
             def received(p):
-                nonlocal sequence
-                sequence+=1
-                self.receive_event(TradeEvent(contract['id'],connection_id,sequence,datetime.now(timezone.utc),p.timestamp,p.price,p.volume,p.side))
+                self.receipt_sequence+=1
+                self.receive_event(TradeEvent(contract['id'],self.connection_id,self.receipt_sequence,datetime.now(timezone.utc),p.timestamp,p.price,p.volume,p.side))
             try:
                 if cancel.is_set():return
                 with self.lock:
@@ -251,8 +289,8 @@ class App:
                 with self.lock:
                     if cancel.is_set() or self.stop_feed is not cancel:return
                     self.contract={'name':contract['name'],'id':contract['id']};self.client=client
-                    self.begin_history(client,contract)
-                    stream=TradeStream(client,contract['id'],guarded(received),guarded(self.status),guarded(self.fault),on_disconnect=guarded(self.pause_data))
+                    stream=TradeStream(client,contract['id'],guarded(received),guarded(self.status),guarded(self.fault),
+                        on_disconnect=guarded(self.transport_disconnected),on_epoch=guarded(lambda:self.transport_epoch(client,contract)))
                     self.stream=stream
                 # stop() can run here; TradeStream honours stop before/during run.
                 if not cancel.is_set():stream.run()
@@ -267,11 +305,15 @@ class App:
     def stop(self):
         with self.lock:
             self.stop_feed.set()
+            record_stop=self.engine.source=='shadow' and not self.gap_open
+            self.gap_open=True;self.history_retry=False
+            self.invalidate_history()
             if self.stream:self.stream.stop()
             self.close_lab()
             self.bootstrap=False;self.history_buffer=[]
             self.history_quality=None
             self.engine.armed=False;self.engine.cancel_pending('Feed stopped');self.connection='Stopping feed'
+            if record_stop:self.stream_evidence('stopped','Feed stopped locally')
     def snapshot(self):
         with self.lock:
             self.check_feed()
@@ -279,6 +321,7 @@ class App:
                  adaptive={'enabled':self.adaptive_enabled,**(self.lab.snapshot() if self.lab else {'status':'Connect real data to run the research worker','champion':None})},
                  history_status=self.history_status,history_loading=self.bootstrap,
                  market_data={'connection_id':self.connection_id,'last_received_event':self.last_market_event,
+                              'stream_evidence':self.last_stream_evidence,'history_recovery_pending':self.history_retry,
                               'history_coverage':self.history_quality,'coverage_controls_trading':False,
                               'feature_readiness':self.engine.market.feature_readiness(
                                   as_of=datetime.now(timezone.utc) if self.engine.source=='shadow' else None,
@@ -317,7 +360,7 @@ class App:
             elif path=='/api/connect':self.connect()
             elif path=='/api/pause':self.engine.armed=False;self.engine.cancel_pending('Entries paused by user')
             elif path=='/api/arm':
-                if self.bootstrap:raise ValueError('Historical startup context is still loading; wait for the handoff to finish')
+                if self.bootstrap or self.history_retry:raise ValueError('Historical startup/recovery is pending; wait for the handoff to finish')
                 if not self.thread or not self.thread.is_alive():raise ValueError('Start a feed first')
                 if self.engine.position and self.engine.halt:raise ValueError('Flatten the recovered position first')
                 if self.engine.source=='shadow' and (not self.last_received or time.monotonic()-self.last_received>self.cfg.stale_seconds):raise ValueError('Fresh market data is required')

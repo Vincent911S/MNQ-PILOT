@@ -13,9 +13,9 @@ def recording_event(row,p):
                       row['received_at'],p.timestamp,p.price,p.volume,p.side,
                       provider=row['provider'],schema_version=int(row['schema_version']))
 
-def read_csv(path):
+def read_events(path):
     """Real trade prints only. No invented bid/ask delta from candles."""
-    previous=None;identity=None;seen=False;sequences={}
+    previous=None;identity=None;seen=False;sequences={};connection=None
     with open(path,newline='',encoding='utf-8-sig') as f:
         reader=csv.DictReader(f)
         if not {'timestamp','price','volume'}.issubset(reader.fieldnames or []):
@@ -29,10 +29,19 @@ def read_csv(path):
             if seen and contract!=identity:raise ValueError('Mixed or unknown contract identities; split the recording before replay')
             identity=contract;seen=True
             if event:
+                if event.connection_id!=connection and event.connection_id in sequences:
+                    raise ValueError('Obsolete recording connection epoch reappeared')
                 if event.sequence<=sequences.get(event.connection_id,0):raise ValueError('Duplicate or out-of-order recording receipt sequence')
                 sequences[event.connection_id]=event.sequence
+                connection=event.connection_id
             if previous and p.timestamp<previous:raise ValueError(f'CSV is not chronological at row {i}')
-            previous=p.timestamp;yield p
+            previous=p.timestamp;yield event or p
+
+
+def read_csv(path):
+    """Compatibility reader for consumers that only need validated prints."""
+    for row in read_events(path):
+        yield row.to_print() if isinstance(row,TradeEvent) else row
 
 def demo_prints():
     """Deterministic SYNTHETIC prints. Never eligible for model training."""

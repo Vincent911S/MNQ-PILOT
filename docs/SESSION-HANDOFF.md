@@ -1,4 +1,49 @@
-# MNQ PILOT session handoff — readiness phase complete
+# MNQ PILOT session handoff — reconnect recovery complete
+
+Updated **2026-09-16 16:01 HST / 2026-09-17 02:01 UTC**. The user approved
+continuing the roadmap's next M1 increment. Implementation and offline validation
+are complete; stop before beginning another major increment.
+
+- Branch: `codex/reconnect-recovery`, based on verified local/remote
+  `1de41fe6117a6fd395d87a099049efda7f595d59` (`feat/feature-readiness`).
+- Phase HEAD: the commit containing this handoff; resolve with
+  `git log -1 --format=%H -- docs/SESSION-HANDOFF.md`. The final response records
+  the exact commit and verified remote state after publication.
+- Origin: private `https://github.com/Vincent911S/MNQ-PILOT.git`. Publish only
+  this feature branch and configure its upstream. No merges, force pushes,
+  history rewrites or branch deletions; baseline and earlier checkpoints retained.
+- Test result: **245 passed, 0 failed, 0 errored, 0 skipped** (Windows, 7.652 s).
+  macOS remains untested. No broker credentials or authenticated connection used.
+- Working tree before implementation was clean. After the phase commit, verify
+  it is clean and local/remote/upstream agree; report any deviation explicitly.
+
+Completed: unique receipt identity per socket epoch; typed journal gap evidence;
+independently cancellable history attempts; flat-account historical recovery;
+open-position delivery while deferring reseeding; shared market reset/handoff;
+and epoch-aware dashboard tick backtests. Recovery extends the existing warmup
+disarm guard to reconnects. Signal formulas, strategy parameters, risk rules and
+order code are unchanged. See [RECONNECT-RECOVERY.md](RECONNECT-RECOVERY.md) for
+semantics, exact changed files, tests and known limitations.
+
+The migrated all-hours runtime database and its pre-migration backup were verified
+read-only again: integrity OK and all original row hashes/counts unchanged
+(735,026 prints, 27 trades, 2 state rows, 138 events, 80 decisions). No runtime
+migration was repeated, and no runtime data was committed or pushed. Preserve
+both files. The exact paths and first-Connect precautions remain in the archived
+handoff below and [RUNTIME-MIGRATION-VERIFICATION.md](RUNTIME-MIGRATION-VERIFICATION.md).
+Other unmigrated journals still require their own verified backup on first use.
+
+**Next recommended phase: versioned replay bundles containing historical context,
+contract/epoch/gap evidence and recovery boundaries, with golden live/offline
+feature and decision parity fixtures.** Remain in M1. The current CSV path does
+not reconstruct all live lifecycle state; legacy CLI replay/export still consumes
+the Print-only compatibility adapter. Full decision parity is not yet certified.
+No L2, agent orchestration, readiness trading gates or live execution activation
+has begun. Do not start the next increment without approval.
+
+---
+
+## Archived readiness handoff (superseded by the checkpoint above)
 
 Updated **2026-09-16 10:52 HST / 20:52 UTC**. The user authorized offline
 migration verification and then calendar-aware feature readiness. Both are

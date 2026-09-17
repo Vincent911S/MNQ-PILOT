@@ -13,7 +13,9 @@ from .scalps import NAMES, PROFILES
 from .diagnostics import trade_diagnostics
 from .research import FEATURES,predict
 from .historical import read_bars
-from .feeds import read_csv
+from .feeds import read_csv,read_events
+from .market_data import TradeEvent
+from .market_state import ReplayContinuity,reset_market
 
 MODELS={'ema':NAMES[0],'breakout':NAMES[1],'reclaim':NAMES[2],
         'scalps':'All scalp models','continuation':'Original continuation','mixed':'Scalps + continuation'}
@@ -138,16 +140,19 @@ def run_backtest(path,metadata,cfg,model_key,cancel,progress,candidate=None,prof
         e.signal_gate=lambda signal: ('Quality filter: '+signal.setup_context['quality_rejection']) if signal.setup_context.get('quality_rejection') else None
     e.armed=True;curve=[];previous=None;count=0;gap_resets=0;last_sample=None
     observed_peak=selected.starting_balance;observed_dd=0
+    continuity=ReplayContinuity(selected.stale_seconds)
     try:
-        for row in (read_bars(path) if kind=='bars' else read_csv(path)):
+        for row in (read_bars(path) if kind=='bars' else read_events(path)):
             if count%250==0:
                 if cancel.is_set():raise InterruptedError('Cancelled')
                 progress(count/max(1,metadata['rows']),f'{MODELS[model_key]}: {count:,} / {metadata["rows"]:,} rows')
             ts=stamp(row.timestamp)
-            if previous and (ts-previous).total_seconds()>(60 if kind=='bars' else selected.stale_seconds):
+            gap=(previous is not None and (ts-previous).total_seconds()>60) if kind=='bars' else continuity.observe(row)
+            if isinstance(row,TradeEvent):row=row.to_print()
+            if gap:
                 gap_resets+=1;e.cancel_pending('Recording gap; rewarming indicators')
                 if e.position:e.position['data_gap']=True
-                old=e.market.last;e.market=CandleMarket(selected) if kind=='bars' else Market(selected);e.market.last=old
+                reset_market(e,CandleMarket if kind=='bars' else Market)
             if kind=='bars':e.on_bar(row)
             else:e.on_print(row)
             price=row.close if kind=='bars' else row.price
@@ -165,7 +170,7 @@ def run_backtest(path,metadata,cfg,model_key,cancel,progress,candidate=None,prof
         metrics=summarize(trades,curve,decisions,selected.starting_balance)
         metrics['max_sampled_equity_drawdown']=round(max(observed_dd,observed_peak-e.balance),2)
         step=max(1,len(curve)//1500)
-        source_files=['backtest.py','scalps.py','engine.py','market.py','domain.py','sessions.py','diagnostics.py','readiness.py','coverage_calendar.py']
+        source_files=['backtest.py','scalps.py','engine.py','market.py','market_state.py','feeds.py','domain.py','sessions.py','diagnostics.py','readiness.py','coverage_calendar.py']
         source_hash=hashlib.sha256(b''.join((Path(__file__).parent/name).read_bytes() for name in source_files)).hexdigest()
         return {'model':model_key,'label':MODELS[model_key]+' / '+PROFILES[profile]['label'],
                 'profile':profile,'profile_spec':PROFILES[profile],'engine_sha256':source_hash,

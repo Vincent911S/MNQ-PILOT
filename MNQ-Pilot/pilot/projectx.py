@@ -105,10 +105,11 @@ class ProjectX:
 
 class TradeStream:
     """SignalR JSON protocol over TLS WebSocket. Connection loss invokes a fail-closed callback."""
-    def __init__(self,client,contract,on_print,on_status,on_fault,on_disconnect=None):
+    def __init__(self,client,contract,on_print,on_status,on_fault,on_disconnect=None,on_epoch=None):
         self.client=client;self.contract=contract;self.on_print=on_print;self.on_status=on_status;self.on_fault=on_fault
         self.stop_event=threading.Event();self.ws=None
         self.on_disconnect=on_disconnect or on_fault
+        self.on_epoch=on_epoch or (lambda: None)
     def stop(self):
         self.stop_event.set()
         if self.ws:self.ws.close()
@@ -143,6 +144,8 @@ class TradeStream:
                             if msg.get('error'):raise ProjectXError('Market stream handshake rejected')
                             handshaken=True
                             self.ws.send(json.dumps({'type':1,'invocationId':'trades','target':'SubscribeContractTrades','arguments':[self.contract]})+'\x1e')
+                            # A local transport epoch, not proof of subscription acknowledgement.
+                            self.on_epoch()
                             self.on_status('Connected; waiting for trade prints')
                             continue
                         if msg.get('type')==3 and msg.get('error'):raise ProjectXError('Trade subscription rejected')

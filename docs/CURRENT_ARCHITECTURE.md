@@ -1,6 +1,7 @@
 # MNQ PILOT: current architecture and migration assessment
 
-Latest implementation: [calendar-aware feature readiness](FEATURE-READINESS.md).
+Latest implementation: [M1 reconnect recovery and epoch evidence](RECONNECT-RECOVERY.md),
+following [calendar-aware feature readiness](FEATURE-READINESS.md).
 The first real runtime migration is now [verified offline](RUNTIME-MIGRATION-VERIFICATION.md).
 Original audit statements about unmigrated runtime data are superseded by that record.
 

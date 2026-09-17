@@ -81,7 +81,7 @@ class ConnectionTests(unittest.TestCase):
 
     def test_old_stream_callbacks_are_ignored_after_stop_and_replacement(self):
         streams = []
-        def make_stream(client, contract, receive, status, fault, on_disconnect):
+        def make_stream(client, contract, receive, status, fault, on_disconnect, on_epoch):
             stream = Mock()
             stream.callbacks = (receive, status, fault, on_disconnect)
             streams.append(stream)
@@ -107,7 +107,7 @@ class ConnectionTests(unittest.TestCase):
             self.assertEqual((self.app.connection, engine.halt, engine.data_paused), before)
 
     def test_active_callbacks_and_errors_still_reach_app(self):
-        def make_stream(client, contract, receive, status, fault, on_disconnect):
+        def make_stream(client, contract, receive, status, fault, on_disconnect, on_epoch):
             stream = Mock()
             def run():
                 status('active status')
@@ -123,7 +123,7 @@ class ConnectionTests(unittest.TestCase):
 
     def test_repeated_stop_releases_running_stream_without_callback_deadlock(self):
         entered = threading.Event()
-        def make_stream(client, contract, receive, status, fault, on_disconnect):
+        def make_stream(client, contract, receive, status, fault, on_disconnect, on_epoch):
             stopped = threading.Event()
             self.releases.append(stopped)
             stream = Mock()

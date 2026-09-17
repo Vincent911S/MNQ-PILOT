@@ -3,7 +3,10 @@
 Latest status: [calendar-aware feature readiness](FEATURE-READINESS.md) is
 implemented as diagnostics, without trading gates. The selected runtime database
 has passed [offline migration verification](RUNTIME-MIGRATION-VERIFICATION.md).
-Reconnect gap/epoch recovery remains a future phase requiring approval.
+The subsequently authorized [reconnect gap/epoch recovery increment](RECONNECT-RECOVERY.md)
+is implemented. M1 still requires a versioned context/gap replay bundle and golden
+live/offline decision parity evidence; this is the next recommended bounded
+increment, requiring approval. No M2/order-flow or agent phase has begun.
 
 Implementation status (2026-09-16): the scoped M0 connection cancellation fix
 is documented in [CONNECTION-CANCELLATION.md](CONNECTION-CANCELLATION.md).
