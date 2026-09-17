@@ -1,0 +1,4 @@
+# Portable shell launchers must stay LF. Executable permissions are unchanged.
+*.sh text eol=lf
+*.command text eol=lf
+.github/workflows/*.yml text eol=lf

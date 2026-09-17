@@ -1,6 +1,7 @@
 # MNQ PILOT: current architecture and migration assessment
 
-Latest implementation: [M1 versioned replay bundles and golden parity](REPLAY-BUNDLES.md),
+Latest evidence increment: [M1 acceptance matrix and offline CI](M1-ACCEPTANCE.md).
+Latest application implementation: [versioned replay bundles and golden parity](REPLAY-BUNDLES.md),
 following [reconnect recovery and epoch evidence](RECONNECT-RECOVERY.md) and
 [calendar-aware feature readiness](FEATURE-READINESS.md).
 The first real runtime migration is now [verified offline](RUNTIME-MIGRATION-VERIFICATION.md).

@@ -5,10 +5,12 @@ implemented as diagnostics, without trading gates. The selected runtime database
 has passed [offline migration verification](RUNTIME-MIGRATION-VERIFICATION.md).
 The subsequently authorized [reconnect gap/epoch recovery increment](RECONNECT-RECOVERY.md)
 is implemented, followed by [versioned applied-input replay bundles](REPLAY-BUNDLES.md)
-and a pre-change golden decision/feature parity fixture. M1 still requires broader
-calendar/DST/adaptive-transition parity evidence and offline Windows/macOS CI;
-this is the next recommended bounded increment, requiring approval. No M2/order-flow
-or agent phase has begun. These increments do not certify all M1 acceptance gates.
+and a pre-change golden decision/feature parity fixture. The approved
+[calendar/DST/adaptive acceptance matrix and offline CI](M1-ACCEPTANCE.md) adds
+broader evidence; see that record for actual platform run results. Coverage-driven
+historical retrieval within explicit budgets is the next recommended M1 increment,
+requiring approval. No M2/order-flow or agent phase has begun. These increments do
+not certify all M1 acceptance gates or provider delivery completeness.
 
 Implementation status (2026-09-16): the scoped M0 connection cancellation fix
 is documented in [CONNECTION-CANCELLATION.md](CONNECTION-CANCELLATION.md).

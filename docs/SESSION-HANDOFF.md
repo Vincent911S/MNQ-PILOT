@@ -1,4 +1,45 @@
-# MNQ PILOT session handoff — replay bundles complete
+# MNQ PILOT session handoff — M1 acceptance and CI
+
+Updated **2026-09-16 16:43 HST / 2026-09-17 02:43 UTC**. The user approved
+calendar/session/DST/adaptive acceptance tests and offline Windows/macOS CI.
+Implementation and local verification are complete; remote CI will be verified
+after the authorized feature-branch push. Do not begin another increment.
+
+- Branch: `codex/m1-acceptance-ci`, from verified local/remote
+  `be97af4c05be5e9cb68954af9aec6b968e93eeea` (`codex/replay-bundles`).
+- The implementation commit contains this handoff revision; final session output
+  records exact local/remote SHA and upstream status after pushing.
+- Origin: private `https://github.com/Vincent911S/MNQ-PILOT.git`. Only this feature
+  branch is authorized for this push. No merges, force pushes or history rewrites.
+- Local suite: **280 passed, 0 failed, 0 errored, 0 skipped**, Windows Python
+  3.12.10, 10.215 s. The new offline runner blocks non-loopback socket traffic and
+  clears broker environment variables. No provider credentials or orders used.
+- CI matrix: Windows/macOS × Python 3.11/3.12, pinned existing dependencies,
+  pinned Action revisions and read-only Git permissions. Actual remote results
+  are pending; do not call macOS tested until the verification entry is recorded.
+- Application source, trading logic, strategy/risk settings and runtime databases
+  are unchanged. Only tests, CI infrastructure, attributes and docs were added.
+- The initial tree was clean. Commit/push verification must confirm clean local
+  state, upstream tracking and matching local/remote HEAD.
+
+Read [M1-ACCEPTANCE.md](M1-ACCEPTANCE.md) for exact cases, changed files and CI
+limits. The original golden fixture remains pinned; no strategy expectations
+were regenerated. Tests assert real session anchors, missing/unknown coverage,
+and effective adaptive-control transitions as well as live/offline parity.
+
+Retain the runtime database and pre-migration backup listed in
+[RUNTIME-MIGRATION-VERIFICATION.md](RUNTIME-MIGRATION-VERIFICATION.md). No schema
+change or migration was performed during this test/CI increment. Runtime data,
+logs, captures and credentials remain excluded from Git.
+
+**Next recommended increment: coverage-driven historical retrieval within
+explicit request/storage budgets.** Calendar/provider evidence gaps still prevent
+claiming all of M1 complete. No L2, agent orchestration, readiness trading gates,
+AI automation or live activation has begun. Await approval before further work.
+
+---
+
+## Archived replay-bundle handoff (superseded by the checkpoint above)
 
 Updated **2026-09-16 16:28 HST / 2026-09-17 02:28 UTC**. The approved next M1
 increment is complete. Stop before starting another implementation increment.
