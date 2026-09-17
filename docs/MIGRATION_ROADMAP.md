@@ -7,8 +7,10 @@ The subsequently authorized [reconnect gap/epoch recovery increment](RECONNECT-R
 is implemented, followed by [versioned applied-input replay bundles](REPLAY-BUNDLES.md)
 and a pre-change golden decision/feature parity fixture. The approved
 [calendar/DST/adaptive acceptance matrix and offline CI](M1-ACCEPTANCE.md) adds
-broader evidence; see that record for actual platform run results. Coverage-driven
-historical retrieval within explicit budgets is the next recommended M1 increment,
+broader evidence; see that record for actual platform run results. The subsequently
+approved [coverage-driven historical retrieval](COVERAGE-HISTORY.md) now implements
+typed plans and explicit lookback/request/row/cache budgets. Source-verified
+calendar policy and remaining M1 coverage acceptance are recommended next,
 requiring approval. No M2/order-flow or agent phase has begun. These increments do
 not certify all M1 acceptance gates or provider delivery completeness.
 

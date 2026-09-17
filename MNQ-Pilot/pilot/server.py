@@ -16,6 +16,8 @@ from .backtest_jobs import BacktestJobs
 from .adaptive import AdaptiveLab,apply_selection
 from .market_data import TradeEvent,observed_coverage
 from .history_cache import HistoryCache,load_history
+from .history_plan import plan_history,BudgetedHistoryClient,HistoryBudgetExceeded
+from .coverage_calendar import default_calendar
 from .market_state import HistoryCancellation,StreamEvidence,historical_handoff,reset_market
 from .replay_bundle import BundleCapture
 
@@ -117,24 +119,32 @@ class App:
         def run():
             from .historical import download_bars,read_bars
             from .backfill import prepare_history
+            plan=budget=None
             try:
+                calendar=default_calendar()
+                plan=plan_history(self.engine.cfg,contract['id'],cutoff,calendar)
+                budget=BudgetedHistoryClient(client,contract['id'],plan.limits,cancel)
                 with tempfile.TemporaryDirectory(dir=self.root/'data') as folder:
                     tail=Path(folder)/'tail.csv'
                     def progress(fraction,message):
                         with self.lock:
                             if current():self.history_status=message+' · startup context'
-                    start=cutoff-timedelta(days=14)
-                    cache=HistoryCache(self.root/'data'/'history',contract['id'])
-                    rows,reused=load_history(client,contract,start,cutoff,folder,cache,cancel,progress)
+                    start=plan.start
+                    cache=HistoryCache(self.root/'data'/'history',contract['id'],plan.limits.cache_bytes)
+                    rows,reused=load_history(budget,contract,start,cutoff,folder,cache,cancel,progress,
+                                            calendar=calendar,budget=budget)
                     with self.lock:
                         if not current():return
                         self.history_status='Finishing the first minute for a complete history/live handoff'
                     if cancel.wait(max(0,(seam-datetime.now(timezone.utc)).total_seconds())):return
-                    download_bars(client,contract,cutoff,seam,tail,cancel,progress)
-                    rows+=list(read_bars(tail));context=prepare_history(rows,seam)
+                    budget.tail=True
+                    download_bars(budget,contract,cutoff,seam,tail,cancel,progress)
+                    rows+=list(read_bars(tail));budget.check_rows(len(rows))
+                    context=prepare_history(rows,seam)
                     if cancel.is_set():return
                     quality=observed_coverage(rows,start,seam)
                     quality.update(contract_id=contract['id'],cache_reused_bars=reused,cache_saved=False)
+                    quality.update(retrieval_plan=plan.report(rows,calendar),budget_used=budget.report())
                     try:quality['cache_saved']=cache.save(rows,start,seam,cancel)
                     except OSError:pass  # Cache availability cannot invalidate valid downloaded history.
                     with self.lock:
@@ -155,10 +165,13 @@ class App:
                         self.history_buffer=[];self.bootstrap=False
                         self.history_quality=quality
                         self.history_status=f'Loaded {len(rows):,} bars · candle-based VWAP/profile approximation · live from {seam.isoformat()}'
-            except Exception:
+            except Exception as error:
                 with self.lock:
                     if not current():return
                     self.bootstrap=False;self.history_quality=None;self.history_status='Historical warmup unavailable; collecting live bars. Reconnect to retry.'
+                    if isinstance(error,HistoryBudgetExceeded):
+                        self.history_quality=dict(contract_id=contract['id'],retrieval_status='budget_exhausted',
+                            reason=str(error),retrieval_plan=plan.report([],calendar),budget_used=budget.report())
                     # Missing history must not fabricate prices or order-flow evidence.
                     self.trace('reset');self.engine.market=Market(self.engine.cfg);self.start_lab()
                     for p in self.history_buffer:

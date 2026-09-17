@@ -45,7 +45,7 @@ def code_digest():
     names = ('replay_bundle.py', 'server.py', 'engine.py', 'market.py', 'market_state.py',
              'backfill.py', 'domain.py', 'sessions.py', 'scalps.py', 'diagnostics.py',
              'readiness.py', 'coverage_calendar.py', 'historical.py', 'journal.py',
-             'market_data.py', 'feeds.py', 'recording.py')
+             'market_data.py', 'feeds.py', 'recording.py', 'history_plan.py', 'history_cache.py')
     return hashlib.sha256(b''.join(name.encode()+b'\0'+(Path(__file__).parent/name).read_bytes().replace(b'\r\n', b'\n') for name in names)).hexdigest()
 
 

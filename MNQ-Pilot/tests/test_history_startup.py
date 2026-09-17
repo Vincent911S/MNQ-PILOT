@@ -117,6 +117,20 @@ class StartupTests(unittest.TestCase):
         self.assertEqual(len(list((self.root/'data'/'history'/'v1').glob('*.json'))),1)
         self.assertEqual(self.app.history_quality['session_coverage'],'unverified')
         self.assertEqual(self.app.history_quality['contiguous_tail_minutes'],21)
+        self.assertEqual(self.app.history_quality['retrieval_plan']['policy'],'coverage-history-v1')
+        self.assertFalse(self.app.history_quality['retrieval_plan']['controls_trading'])
+    def test_row_budget_failure_preserves_diagnostic_evidence_and_disarms(self):
+        from pilot.history_plan import plan_history,HistoryLimits
+        def limited(cfg,contract,cutoff,calendar):
+            return plan_history(cfg,contract,cutoff,calendar,HistoryLimits(rows=10))
+        with patch('pilot.server.plan_history',side_effect=limited):self.run_loader()
+        self.assertFalse(self.app.engine.armed)
+        self.assertFalse(self.app.engine.market.history_seeded)
+        self.assertFalse(self.app.bootstrap)
+        self.assertEqual(self.app.history_quality['retrieval_status'],'budget_exhausted')
+        self.assertEqual(self.app.history_quality['reason'],'ROW_BUDGET')
+        self.assertFalse(list((self.root/'data'/'history').rglob('*.json')))
+        self.assertEqual(self.app.journal.trades(),[])
     def test_late_subscription_or_gap_falls_back_to_observed_live_data(self):
         self.run_loader(late=True);self.assertFalse(self.app.engine.market.history_seeded)
         self.assertIn('unavailable',self.app.history_status)

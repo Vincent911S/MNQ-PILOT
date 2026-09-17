@@ -1,4 +1,48 @@
-# MNQ PILOT session handoff — M1 acceptance and CI
+# MNQ PILOT session handoff — bounded coverage-driven history
+
+Updated **2026-09-17 02:05 HST / 12:05 UTC**. The user approved this discrete M1
+increment. Implementation and local verification are complete; remote checkpoint
+and exact-revision CI results are recorded below when verified. Stop afterward.
+
+- Branch: `codex/coverage-history`, from clean local/remote checkpoint
+  `0abd74c933d242a49974efb4150a3739e2705803` on `codex/m1-acceptance-ci`.
+- Phase HEAD is the commit containing this implementation. The final response
+  records exact local/remote SHA and upstream state after publishing.
+- Origin: private `https://github.com/Vincent911S/MNQ-PILOT.git`. Push only this
+  feature branch. No merges, history rewrites, force pushes or deleted refs.
+- Latest completed feature: typed calendar/feature retrieval plans, bounded
+  history request/row/cache budgets and verified-closure cache reuse. Ordinary
+  14-day history is preserved and can extend to 28 days for older requirements.
+  See [COVERAGE-HISTORY.md](COVERAGE-HISTORY.md) for behavior and exact files.
+- Local tests: **297 passed, 0 failed, 0 errored, 0 skipped**, Windows Python
+  3.12.10, 11.374 s. Offline network guard active; synthetic/mock data only.
+- Trading formulas, risk settings and execution rules are unchanged. More
+  complete history can affect feature values when the old lookback was deficient.
+  No readiness trading gates, broker activity or live activation was added.
+- Runtime databases and the verified pre-provenance backup remain untouched;
+  preserve paths and precautions in [RUNTIME-MIGRATION-VERIFICATION.md](RUNTIME-MIGRATION-VERIFICATION.md).
+  No schema/version migration is introduced by this increment.
+- Working tree was clean at resume. Commit/push checks must verify clean status,
+  no tracked secrets/runtime artifacts, upstream tracking and equal local/remote
+  HEAD. The existing baseline and other branches/tags remain intact.
+- Known limits: unverified real holiday/expiry schedules, prior-session search
+  capped at 31 days, no authenticated provider evidence, per-contract cache limit
+  rather than a total disk quota, no streaming HTTP byte limit. OHLCV history is
+  still approximate and cannot create trade-level order flow. Unknown empty
+  downloads can still cause observed-live fallback.
+- macOS offline CI passed for the previous increment; this increment's exact
+  matrix results are pending verification below. Desktop/authenticated workflows
+  remain untested on macOS.
+
+**Next recommended increment: source-verified calendar policy and remaining M1
+coverage acceptance.** Provider evidence requires separate explicit authorization.
+Do not start M2/order flow, agents, readiness trading gates or another increment
+without approval. Retain the original database backup before any future schema
+work and avoid syncing open SQLite/WAL files across hosts.
+
+---
+
+## Archived M1 acceptance and CI handoff
 
 Updated **2026-09-17 01:46 HST / 11:46 UTC**. The user approved
 calendar/session/DST/adaptive acceptance tests and offline Windows/macOS CI.
