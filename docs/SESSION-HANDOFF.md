@@ -1,4 +1,59 @@
-# MNQ PILOT session handoff — reconnect recovery complete
+# MNQ PILOT session handoff — replay bundles complete
+
+Updated **2026-09-16 16:28 HST / 2026-09-17 02:28 UTC**. The approved next M1
+increment is complete. Stop before starting another implementation increment.
+
+- Branch: `codex/replay-bundles`, based on verified local/remote checkpoint
+  `6d1a7b2bc7a2bbac0c5819441d3f883c44ba684a` (`codex/reconnect-recovery`).
+- Phase HEAD is the commit containing this handoff; resolve with
+  `git log -1 --format=%H -- docs/SESSION-HANDOFF.md`. The final session response
+  records the exact local/remote commit after the authorized feature-branch push.
+- Origin remains private `https://github.com/Vincent911S/MNQ-PILOT.git`.
+  Push only this branch and configure its upstream. No merges, history rewrites,
+  force pushes or branch deletions; all earlier checkpoints stay intact.
+- Final suite: **266 passed, 0 failed, 0 errored, 0 skipped**, Windows Python
+  3.12.10, 8.459 s. `git diff --check` passes. **macOS remains untested.**
+- Initial working tree was clean. Commit the phase and verify a clean tree,
+  matching local/remote HEAD and zero ahead/behind; final response reports these.
+
+Implemented opt-in bounded capture of applied paper-engine inputs, versioned
+self-contained bundles with historical/contract/epoch/gap/control evidence,
+offline replay and a full normalized-outcome comparison. Capture remains off
+by default, memory-only and limited to fresh flat engine starts. It is controlled
+through local API endpoints, with credential-free CLI replay. Incomplete captures
+are refused; export before the next Connect/source change/restart. Legacy CLI
+CSV export now retains identities and refuses mixed exports, and CSV replay
+resets across epoch/time gaps. Details and all changed files:
+[REPLAY-BUNDLES.md](REPLAY-BUNDLES.md).
+
+The instrumented App and offline replay match an independently generated golden
+from prior commit `6d1a7b2`, including one fill, three blocked decisions and full
+feature/readiness/account/trade state after UUID/source normalization. Tests also
+cover history success/fallback, stale receipts, same-socket gaps, reconnects with
+an open position, malformed input, capture limits and API authorization. Signals,
+strategy parameters, risk rules and live execution behavior remain unchanged.
+Legacy CLI results across previously ignored gaps can intentionally differ.
+
+No authenticated market connection, broker order, new runtime migration or runtime
+rewrite occurred. The existing migrated all-hours database and its retained
+pre-migration backup were rechecked read-only: integrity OK, original counts and
+hashes unchanged (735,026 prints, 27 trades, 2 state, 138 events, 80 decisions),
+SQLite user_version 0. Preserve the source and backup at the exact paths in
+[RUNTIME-MIGRATION-VERIFICATION.md](RUNTIME-MIGRATION-VERIFICATION.md). Other
+unmigrated journals still require their own verified backup on first use.
+Bundles ending `.mnq-replay.json` are excluded by Git; keep reports under `data/`
+or `reports/`. The committed golden fixture contains only synthetic regression data.
+
+**Next recommended increment: M1 acceptance hardening — calendar/session/DST and
+adaptive-transition replay fixtures, plus offline Windows/macOS CI.** Provider
+delivery completeness, product-specific holiday coverage and longer-lookback
+budgets remain unresolved. Applied-input parity does not certify every live
+lifecycle or strategy performance. No M2/order flow, agents, AI automation,
+readiness trading gates or live activation have started. Await approval.
+
+---
+
+## Archived reconnect handoff (superseded by the checkpoint above)
 
 Updated **2026-09-16 16:01 HST / 2026-09-17 02:01 UTC**. The user approved
 continuing the roadmap's next M1 increment. Implementation and offline validation

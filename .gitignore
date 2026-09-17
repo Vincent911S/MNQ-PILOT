@@ -53,6 +53,7 @@ MNQ-Pilot/docs/first-backtest/
 *.db-*
 *.log
 *.log.*
+*.mnq-replay.json
 *.pid
 *.tmp
 *.bak

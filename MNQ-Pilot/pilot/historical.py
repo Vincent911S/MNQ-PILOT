@@ -8,22 +8,27 @@ from .feeds import read_csv
 
 MAX_ROWS=2_000_000
 
-def read_bars(path):
+def validated_bars(rows):
+    """Shared OHLCV validation for CSV and versioned replay contexts."""
     previous=None
+    for i,row in enumerate(rows,2):
+        ts=stamp(row['timestamp'])
+        if ts.second or ts.microsecond:raise ValueError(f'Bar {i}: timestamps must be one-minute bar OPEN times')
+        if previous and ts<=previous:raise ValueError(f'Bar {i}: duplicate or out-of-order timestamp')
+        values=[float(row[k]) for k in ('open','high','low','close')]
+        if any(not math.isfinite(x) or x<=0 or abs(x/TICK-round(x/TICK))>1e-6 for x in values):
+            raise ValueError(f'Bar {i}: prices must be positive finite MNQ tick prices')
+        o,h,l,c=values;v=int(row['volume'])
+        if v<0 or l>min(o,c) or h<max(o,c) or h<l:raise ValueError(f'Bar {i}: invalid OHLC/volume')
+        previous=ts;yield Bar(ts.isoformat(),o,h,l,c,v)
+
+
+def read_bars(path):
     with open(path,newline='',encoding='utf-8-sig') as f:
         reader=csv.DictReader(f)
         if not {'timestamp','open','high','low','close','volume'}<=set(reader.fieldnames or []):
             raise ValueError('Bar CSV needs timestamp,open,high,low,close,volume')
-        for i,row in enumerate(reader,2):
-            ts=stamp(row['timestamp'])
-            if ts.second or ts.microsecond:raise ValueError(f'Bar {i}: timestamps must be one-minute bar OPEN times')
-            if previous and ts<=previous:raise ValueError(f'Bar {i}: duplicate or out-of-order timestamp')
-            values=[float(row[k]) for k in ('open','high','low','close')]
-            if any(not math.isfinite(x) or x<=0 or abs(x/TICK-round(x/TICK))>1e-6 for x in values):
-                raise ValueError(f'Bar {i}: prices must be positive finite MNQ tick prices')
-            o,h,l,c=values;v=int(row['volume'])
-            if v<0 or l>min(o,c) or h<max(o,c) or h<l:raise ValueError(f'Bar {i}: invalid OHLC/volume')
-            previous=ts;yield Bar(ts.isoformat(),o,h,l,c,v)
+        yield from validated_bars(reader)
 
 def inspect_dataset(path,kind):
     count=0;first=last=None;gaps=0;largest=0

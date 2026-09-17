@@ -4,9 +4,11 @@ Latest status: [calendar-aware feature readiness](FEATURE-READINESS.md) is
 implemented as diagnostics, without trading gates. The selected runtime database
 has passed [offline migration verification](RUNTIME-MIGRATION-VERIFICATION.md).
 The subsequently authorized [reconnect gap/epoch recovery increment](RECONNECT-RECOVERY.md)
-is implemented. M1 still requires a versioned context/gap replay bundle and golden
-live/offline decision parity evidence; this is the next recommended bounded
-increment, requiring approval. No M2/order-flow or agent phase has begun.
+is implemented, followed by [versioned applied-input replay bundles](REPLAY-BUNDLES.md)
+and a pre-change golden decision/feature parity fixture. M1 still requires broader
+calendar/DST/adaptive-transition parity evidence and offline Windows/macOS CI;
+this is the next recommended bounded increment, requiring approval. No M2/order-flow
+or agent phase has begun. These increments do not certify all M1 acceptance gates.
 
 Implementation status (2026-09-16): the scoped M0 connection cancellation fix
 is documented in [CONNECTION-CANCELLATION.md](CONNECTION-CANCELLATION.md).

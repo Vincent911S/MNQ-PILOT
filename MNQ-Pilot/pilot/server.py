@@ -17,6 +17,7 @@ from .adaptive import AdaptiveLab,apply_selection
 from .market_data import TradeEvent,observed_coverage
 from .history_cache import HistoryCache,load_history
 from .market_state import HistoryCancellation,StreamEvidence,historical_handoff,reset_market
+from .replay_bundle import BundleCapture
 
 ROOT=Path(__file__).resolve().parent.parent
 
@@ -37,6 +38,28 @@ class App:
         self.bootstrap=False;self.history_status='History not loaded';self.history_buffer=[];self.history_thread=None;self.client=None
         self.history_quality=None;self.last_market_event=None;self.connection_id=None
         self.history_cancel=None;self.history_retry=False;self.receipt_sequence=0;self.gap_open=False;self.last_stream_evidence=None
+        self.capture_requested=False;self.replay_capture=None;self.capture_error=None
+
+    def trace(self,kind,**payload):
+        if self.replay_capture:self.replay_capture.append(kind,**payload)
+
+    def apply_print(self,p):
+        if self.replay_capture:self.replay_capture.printed(p)
+        try:self.engine.on_print(p)
+        except Exception:
+            if self.replay_capture:self.replay_capture.invalidate('Engine input failed during capture')
+            raise
+
+    def paper_flatten(self,price,ts,reason='Manual flatten'):
+        self.trace('flatten',price=price,timestamp=ts.isoformat(),reason=reason)
+        self.engine.close_all(price,ts,reason)
+
+    def replay_document(self):
+        with self.lock:
+            if any(w and w.is_alive() for w in (self.thread,self.history_thread)):
+                raise ValueError('Stop the feed and wait for its workers before exporting')
+            if not self.replay_capture:raise ValueError(self.capture_error or 'No replay capture; enable it before Connect')
+            return self.replay_capture.export()
 
     def replace_engine(self,path,cfg,source):
         """Transfer journal ownership only after the replacement is ready."""
@@ -74,6 +97,7 @@ class App:
 
     def begin_history(self,client,contract):
         if not self.engine.position:
+            self.trace('warmup')
             self.engine.armed=False;self.engine.cancel_pending('Historical warmup')
         if self.history_thread and self.history_thread.is_alive():
             self.history_retry=True
@@ -118,12 +142,15 @@ class App:
                         if self.history_gap:
                             raise ValueError('Live subscription did not cover the history handoff')
                         market,buffered=historical_handoff(self.engine.cfg,context,self.history_buffer,seam)
+                        if self.replay_capture:
+                            self.trace('history',seam=seam.isoformat(),applied_at=datetime.now(timezone.utc).isoformat(),
+                                       contract_id=contract['id'],connection_id=self.connection_id,rows=[asdict(b) for b in rows])
                         self.engine.market=market
                         self.start_lab(context)
                         # All prints before seam are already summarized in the historical bars.
                         self.history_buffer=[]
                         for p in buffered:
-                            self.engine.on_print(p)
+                            self.apply_print(p)
                             if self.lab:self.lab.submit(p)
                         self.history_buffer=[];self.bootstrap=False
                         self.history_quality=quality
@@ -133,9 +160,9 @@ class App:
                     if not current():return
                     self.bootstrap=False;self.history_quality=None;self.history_status='Historical warmup unavailable; collecting live bars. Reconnect to retry.'
                     # Missing history must not fabricate prices or order-flow evidence.
-                    self.engine.market=Market(self.engine.cfg);self.start_lab()
+                    self.trace('reset');self.engine.market=Market(self.engine.cfg);self.start_lab()
                     for p in self.history_buffer:
-                        self.engine.on_print(p)
+                        self.apply_print(p)
                         if self.lab:self.lab.submit(p)
                     self.history_buffer=[]
         self.history_thread=threading.Thread(target=run,daemon=True);self.history_thread.start()
@@ -144,6 +171,7 @@ class App:
         if self.thread and self.thread.is_alive():raise ValueError('Stop the current feed before changing source')
         if self.history_thread and self.history_thread.is_alive():raise ValueError('Wait for the history worker to stop before changing source')
         if self.engine.position:raise ValueError('Flatten the current paper position before changing source')
+        self.replay_capture=None;self.capture_error=None
         self.close_lab()
         filename='shadow-independent.sqlite' if source=='shadow' and self.paper_session=='all' else f'{source}.sqlite'
         self.replace_engine(self.root/'data'/filename,paper_config(self.cfg,self.paper_session,self.paper_strategy) if source=='shadow' else self.cfg,source)
@@ -158,6 +186,7 @@ class App:
         if not self.contract or not self.connection_id:return
         evidence=StreamEvidence(self.contract['id'],self.connection_id,kind,datetime.now(timezone.utc),self.receipt_sequence,reason)
         self.last_stream_evidence=evidence.metadata()
+        self.trace('stream',evidence=self.last_stream_evidence)
         self.journal.event('market_stream',self.last_stream_evidence,evidence.observed_at.isoformat())
 
     def invalidate_history(self):
@@ -186,6 +215,7 @@ class App:
             if self.bootstrap:self.history_gap=True
             self.recovery_since=None;self.recovery_prints=0;self.data_note=message
             if not self.engine.data_paused:
+                self.trace('gap_reset')
                 self.engine.cancel_pending('Data gap cancelled the pending entry')
                 self.engine.data_paused=True
                 if self.lab:self.lab.gap.set()
@@ -219,6 +249,7 @@ class App:
                     if len(self.history_buffer)>=200000:
                         self.stop_feed.set();self.bootstrap=False;self.history_buffer=[]
                         self.history_status='History buffer limit reached; stop and reconnect the feed'
+                        self.trace('halt',message=self.history_status)
                         self.engine.halt_now(self.history_status);return
                     self.history_buffer.append(p);self.last_received=time.monotonic();return
                 if self.engine.data_paused:
@@ -236,16 +267,20 @@ class App:
                         apply_selection(self.engine,selection)
                     else:apply_selection(self.engine,{'champion':None})
                     self.lab.submit(p)
-            self.last_received=time.monotonic();self.engine.on_print(p)
+            self.last_received=time.monotonic();self.apply_print(p)
     def receive_event(self,event):
         with self.lock:
             if self.stop_feed.is_set() or not self.contract or event.contract_id!=self.contract['id'] or event.connection_id!=self.connection_id:
                 return
             # Receipt metadata is diagnostic; normal freshness/order checks remain in receive.
             self.last_market_event=event.metadata()
-            self.receive(event.to_print(),event=event)
+            p=event.to_print()
+            if self.replay_capture:self.replay_capture.receipt(event,p)
+            self.receive(p,event=event)
     def fault(self,message):
-        with self.lock:self.connection=message;self.engine.halt_now(message)
+        with self.lock:
+            self.trace('halt',message=message)
+            self.connection=message;self.engine.halt_now(message)
     def status(self,message):
         with self.lock:self.connection=message
     def demo(self):
@@ -289,6 +324,9 @@ class App:
                 with self.lock:
                     if cancel.is_set() or self.stop_feed is not cancel:return
                     self.contract={'name':contract['name'],'id':contract['id']};self.client=client
+                    if self.capture_requested:
+                        try:self.replay_capture=BundleCapture(self.engine,contract['id'])
+                        except Exception:self.capture_error='Replay capture unavailable: a fresh flat engine is required'
                     stream=TradeStream(client,contract['id'],guarded(received),guarded(self.status),guarded(self.fault),
                         on_disconnect=guarded(self.transport_disconnected),on_epoch=guarded(lambda:self.transport_epoch(client,contract)))
                     self.stream=stream
@@ -312,8 +350,10 @@ class App:
             self.close_lab()
             self.bootstrap=False;self.history_buffer=[]
             self.history_quality=None
+            if self.replay_capture and not any(r['kind']=='stop' for r in self.replay_capture.records):self.trace('stop')
             self.engine.armed=False;self.engine.cancel_pending('Feed stopped');self.connection='Stopping feed'
             if record_stop:self.stream_evidence('stopped','Feed stopped locally')
+            if self.replay_capture:self.replay_capture.finish()
     def snapshot(self):
         with self.lock:
             self.check_feed()
@@ -321,6 +361,9 @@ class App:
                  adaptive={'enabled':self.adaptive_enabled,**(self.lab.snapshot() if self.lab else {'status':'Connect real data to run the research worker','champion':None})},
                  history_status=self.history_status,history_loading=self.bootstrap,
                  market_data={'connection_id':self.connection_id,'last_received_event':self.last_market_event,
+                              'replay_capture':{'enabled_for_next_connect':self.capture_requested,
+                                                'records':len(self.replay_capture.records) if self.replay_capture else 0,
+                                                'error':self.replay_capture.error if self.replay_capture else self.capture_error},
                               'stream_evidence':self.last_stream_evidence,'history_recovery_pending':self.history_retry,
                               'history_coverage':self.history_quality,'coverage_controls_trading':False,
                               'feature_readiness':self.engine.market.feature_readiness(
@@ -346,7 +389,11 @@ class App:
                 elif path=='/api/backtest/train':self.backtests.train(body)
                 else:raise ValueError('Unknown backtest action')
                 return {'ok':True}
-            if path=='/api/demo':self.demo()
+            if path=='/api/replay-capture':
+                if any(w and w.is_alive() for w in (self.thread,self.history_thread)):raise ValueError('Stop the feed before configuring replay capture')
+                if type(body.get('enabled')) is not bool:raise ValueError('Enabled must be true or false')
+                self.capture_requested=body['enabled']
+            elif path=='/api/demo':self.demo()
             elif path=='/api/adaptive':
                 if self.bootstrap:raise ValueError('Wait for historical startup context before changing research settings')
                 enabled=body.get('enabled')
@@ -358,20 +405,23 @@ class App:
                 self.start_lab()
                 if not enabled:apply_selection(self.engine,{'champion':None})
             elif path=='/api/connect':self.connect()
-            elif path=='/api/pause':self.engine.armed=False;self.engine.cancel_pending('Entries paused by user')
+            elif path=='/api/pause':
+                self.trace('pause');self.engine.armed=False;self.engine.cancel_pending('Entries paused by user')
             elif path=='/api/arm':
                 if self.bootstrap or self.history_retry:raise ValueError('Historical startup/recovery is pending; wait for the handoff to finish')
                 if not self.thread or not self.thread.is_alive():raise ValueError('Start a feed first')
                 if self.engine.position and self.engine.halt:raise ValueError('Flatten the recovered position first')
                 if self.engine.source=='shadow' and (not self.last_received or time.monotonic()-self.last_received>self.cfg.stale_seconds):raise ValueError('Fresh market data is required')
-                self.engine.halt=None;self.engine.armed=True
+                self.trace('arm');self.engine.halt=None;self.engine.armed=True
             elif path=='/api/flatten':
                 if not self.engine.market.last:raise ValueError('A market price is required; replay data to mark the recovered paper position')
-                p=self.engine.market.last;self.engine.close_all(p.price,p.timestamp);self.engine.armed=False
+                p=self.engine.market.last;self.paper_flatten(p.price,p.timestamp);self.engine.armed=False
+                self.trace('pause')
             elif path=='/api/stop':
                 if self.engine.position:raise ValueError('Flatten before stopping the feed')
                 self.stop()
             elif path=='/api/session-mode':
+                if self.replay_capture:self.replay_capture.invalidate('Session configuration changed during capture')
                 if self.bootstrap:raise ValueError('Wait for historical loading to finish before changing session')
                 if self.engine.armed or self.engine.position or self.engine.pending:
                     raise ValueError('Pause entries and flatten before changing the paper session')
@@ -393,6 +443,7 @@ class App:
                     else:self.start_lab()
                 self.engine.event('session',f'Paper session: {PRESETS[session]}; models: {STRATEGIES[strategy]}')
             elif path=='/api/settings':
+                if self.replay_capture:self.replay_capture.invalidate('Risk configuration changed during capture')
                 if self.bootstrap:raise ValueError('Wait for historical loading to finish before changing settings')
                 if self.engine.armed or self.engine.position or self.engine.pending:raise ValueError('Pause and flatten before changing settings')
                 allowed={'base_trade_risk','max_trade_risk','bot_daily_loss','tp1_position_gross','runner_targets','commission_rt','max_contracts','entry_start','entry_end','flatten_time','max_trades_per_day','slippage_ticks'}
@@ -422,6 +473,10 @@ def handler(app):
         def do_GET(self):
             if not self.valid_host():self.respond(403,{'error':'Local access only'});return
             parsed=urlparse(self.path)
+            if parsed.path=='/api/replay-bundle':
+                try:self.respond(200,app.replay_document())
+                except ValueError as e:self.respond(400,{'error':str(e)})
+                return
             if parsed.path=='/api/backtest/state':self.respond(200,app.backtests.snapshot());return
             if parsed.path=='/api/backtest/report':
                 try:self.respond(200,app.backtests.report(parse_qs(parsed.query).get('id',[''])[0]))
@@ -470,7 +525,7 @@ def main():
                     now=datetime.now(timezone.utc)
                     app.check_feed()
                     if app.engine.cfg.must_flatten(now) and app.engine.position and app.engine.market.last:
-                        app.engine.close_all(app.engine.market.last.price,now,'Scheduled paper flatten — last known price')
+                        app.paper_flatten(app.engine.market.last.price,now,'Scheduled paper flatten — last known price')
     threading.Thread(target=watch,daemon=True).start()
     try:http.serve_forever()
     except KeyboardInterrupt:app.stop()

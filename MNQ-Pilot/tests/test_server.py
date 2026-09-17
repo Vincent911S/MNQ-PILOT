@@ -48,5 +48,14 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(s['job']['status'],'idle');self.assertEqual(s['datasets'],[])
         with self.assertRaises(HTTPError) as cm:urlopen(self.url+'/api/backtest/report?id=invalid')
         self.assertEqual(cm.exception.code,400)
+    def test_replay_capture_requires_explicit_local_opt_in_and_complete_capture(self):
+        self.assertFalse(self.app.capture_requested)
+        with self.assertRaises(HTTPError) as cm:urlopen(Request(self.url+'/api/replay-capture',b'{"enabled":true}',method='POST'))
+        self.assertEqual(cm.exception.code,403)
+        req=Request(self.url+'/api/replay-capture',b'{"enabled":true}',{'X-Pilot-Token':self.app.token},method='POST')
+        with urlopen(req) as response:self.assertTrue(json.load(response)['ok'])
+        self.assertTrue(self.app.capture_requested);self.assertIsNone(self.app.replay_capture)
+        with self.assertRaises(HTTPError) as cm:urlopen(self.url+'/api/replay-bundle')
+        self.assertEqual(cm.exception.code,400)
 
 if __name__=='__main__':unittest.main()
