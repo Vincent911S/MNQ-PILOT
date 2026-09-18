@@ -12,6 +12,30 @@
   phase or production-sensitive trading change only when the user approves its
   concrete scope. Continue already-authorized work without repeated permission.
 
+## Reasoning-level assessment before each increment
+
+- Before beginning any new increment, evaluate its expected reasoning complexity
+  and tell the user whether Astra Low is sufficient or Astra Medium or higher
+  is recommended. Make this assessment before implementation or delegation.
+- Astra Low is sufficient for routine acceptance reviews, scoped implementation
+  planning, straightforward architecture continuity, and normal integration checks.
+  State this explicitly and proceed normally within the authorized scope.
+- Recommend Astra Medium for major architecture changes, concurrency/state
+  integrity, replay/live parity, difficult provider behavior, order-flow engine
+  design, database integrity, execution/risk boundaries, or hard debugging.
+- Recommend higher than Medium only when Medium is clearly insufficient.
+- Do not silently proceed with a higher-complexity increment under Astra Low.
+  If Medium or higher would materially improve reliability, stop before that
+  work and notify the user of: (1) why the increment is more complex,
+  (2) the risks that justify escalation, and (3) the minimum recommended reasoning
+  level. Wait for the user to resolve the escalation before proceeding.
+- A recommendation does not change the active model or reasoning setting; do
+  not claim a setting was changed unless it was actually changed and verified.
+- Preserve the user's credit-efficiency policy: prefer Sol directly for normal
+  implementation, tests, documentation and Git; use cheaper models for mechanical
+  work. This assessment does not require Astra orchestration or additional agents
+  for every task. Reserve Astra design/review for work that benefits from it.
+
 ## Safety
 
 - Never expose API keys, tokens or secrets in output, code, commits, logs or URLs.
