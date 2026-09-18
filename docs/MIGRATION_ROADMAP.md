@@ -1,6 +1,10 @@
 # MNQ PILOT migration roadmap
 
-Latest status: [source-evidence-bound calendar policy](CALENDAR-POLICY.md) is
+Latest status: the approved [offline recording evidence audit](RECORDING-EVIDENCE-AUDIT.md)
+adds bounded, explicit-source, read-only inspection of persisted prints and
+provenance. It enables later controlled provider review but does not collect data,
+verify provider completeness, or certify engine/replay parity. The preceding
+[source-evidence-bound calendar policy](CALENDAR-POLICY.md) is
 implemented with strict source/version/date validation and fail-closed handling;
 it reviews CME regular hours, holiday-affected ranges and quarterly expiry, but
 adds no real holiday interval overrides and does not enable trading gates. The
@@ -12,9 +16,10 @@ and a pre-change golden decision/feature parity fixture. The approved
 [calendar/DST/adaptive acceptance matrix and offline CI](M1-ACCEPTANCE.md) adds
 broader evidence; see that record for actual platform run results. The subsequently
 approved [coverage-driven historical retrieval](COVERAGE-HISTORY.md) now implements
-typed plans and explicit lookback/request/row/cache budgets. Source-verified
-calendar policy and remaining M1 coverage acceptance are recommended next,
-requiring approval. No M2/order-flow or agent phase has begun. These increments do
+typed plans and explicit lookback/request/row/cache budgets. Remaining M1 work
+includes controlled provider evidence and exact holiday interval
+evidence, each requiring separate authorization where credentials or collection
+are involved. No M2/order-flow or agent phase has begun. These increments do
 not certify all M1 acceptance gates or provider delivery completeness.
 
 Implementation status (2026-09-16): the scoped M0 connection cancellation fix

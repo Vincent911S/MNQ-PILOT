@@ -1,6 +1,10 @@
 # MNQ PILOT: current architecture and migration assessment
 
-Latest application implementation: [source-evidence-bound calendar policy](CALENDAR-POLICY.md),
+Latest bounded M1 increment: [offline recording evidence audit](RECORDING-EVIDENCE-AUDIT.md),
+which inspects an explicitly selected SQLite journal through a bounded read-only
+snapshot. It reports persisted structural evidence and does not verify provider
+delivery, engine application, replay parity, readiness, or session completeness.
+Prior application implementation: [source-evidence-bound calendar policy](CALENDAR-POLICY.md),
 with strict source/version/date binding and fail-closed validation for the shipped
 calendar. The policy reviews CME regular hours, holiday-affected ranges and the
 quarterly expiry rule, but adds no real holiday interval overrides.

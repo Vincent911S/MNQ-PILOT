@@ -1,4 +1,37 @@
-# MNQ PILOT session handoff — source-verified calendar policy
+# MNQ PILOT session handoff — recording evidence audit pending review
+
+Updated **2026-09-18 HST**. This uncommitted checkpoint records the approved
+bounded M1 offline recording-evidence auditor. Lead source review, commit, push,
+and CI are pending.
+
+- Branch: `codex/recording-evidence-audit`, based on verified calendar-policy
+  checkpoint `ffa8920b360ea40ccef44fded3c8d8724dbbd1a1`.
+- The new `audit-recording` CLI requires `--database`; optional JSON output is
+  exclusive-create. The audit uses a read-only SQLite snapshot, bounded streaming,
+  typed validation, exact contract/connection groups, and sanitized reason codes.
+- Scope is `persisted_prints`. Journaled rows are not necessarily engine-applied
+  inputs. Provider delivery, session completeness, replay parity, readiness, and
+  strategy performance remain unverified.
+- Forward local receipt holes and negative receive/event skew are diagnostic
+  observations, not proof of provider loss or structural invalidity. Legacy rows,
+  malformed evidence, scan truncation, and exact status semantics are documented
+  in [RECORDING-EVIDENCE-AUDIT.md](RECORDING-EVIDENCE-AUDIT.md).
+- No runtime database or recording was opened. Tests use synthetic temporary
+  fixtures only. No credentials, network/provider connection, broker action,
+  trading logic, strategy setting, risk rule, schema migration, or default data
+  directory change is included.
+- Local Windows Python 3.12.10 offline verification passed **321 tests, 0 failed,
+  0 errored, 0 skipped** in 11.536 seconds. The 14 focused synthetic auditor
+  tests include a held-open WAL snapshot case. No commit or push has been made;
+  cross-platform CI remains pending.
+
+**Next step: lead architecture/safety review, then the existing reviewed
+commit/push/CI process. Controlled provider collection and
+exact holiday evidence remain separate authorization boundaries.**
+
+---
+
+# Archived checkpoint — source-verified calendar policy
 
 Updated **2026-09-17 23:04 HST / 2026-09-18 09:04 UTC**. This checkpoint records
 the current bounded M1 calendar policy increment. Sol handled research and

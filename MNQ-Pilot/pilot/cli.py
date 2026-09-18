@@ -9,6 +9,7 @@ from .market_data import TradeEvent
 from .market_state import ReplayContinuity,reset_market
 from .replay_bundle import read_bundle,replay_bundle
 from .recording import FIELDS,recording_groups,recording_rows
+from .recording_audit import AuditLimits,RecordingAuditError,audit_recording
 from .projectx import ProjectX
 from .research import train_candidate
 from .sessions import paper_config,PRESETS,STRATEGIES
@@ -24,7 +25,19 @@ def main():
     x=sub.add_parser('export-ticks');x.add_argument('--database',default='data/shadow.sqlite');x.add_argument('--output',default='data/recorded-ticks.csv')
     x.add_argument('--contract',help='Exact recorded contract ID; required for journals containing multiple identities')
     b=sub.add_parser('replay-bundle');b.add_argument('bundle');b.add_argument('--output',help='New report JSON path; existing files are never overwritten')
-    args=p.parse_args();Path('data').mkdir(exist_ok=True)
+    a=sub.add_parser('audit-recording');a.add_argument('--database',required=True);a.add_argument('--output',help='New report JSON path; existing files are never overwritten')
+    a.add_argument('--max-rows',type=int,default=2_000_000)
+    args=p.parse_args()
+    if args.command=='audit-recording':
+        try:result=audit_recording(args.database,AuditLimits(max_rows=args.max_rows))
+        except (RecordingAuditError,ValueError) as exc:raise SystemExit(str(exc)) from None
+        if args.output:
+            try:
+                with Path(args.output).open('x',encoding='utf-8') as f:json.dump(result,f,indent=2,allow_nan=False)
+            except FileExistsError:raise SystemExit('Output path already exists') from None
+        print(json.dumps(result,indent=2,allow_nan=False))
+        return
+    Path('data').mkdir(exist_ok=True)
     if args.command=='replay-bundle':
         result=replay_bundle(read_bundle(args.bundle))
         if args.output:
