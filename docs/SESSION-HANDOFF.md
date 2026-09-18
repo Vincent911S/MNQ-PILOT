@@ -1,11 +1,12 @@
-# MNQ PILOT session handoff — recording evidence audit pending review
+# MNQ PILOT session handoff — verified recording evidence audit
 
-Updated **2026-09-18 HST**. This uncommitted checkpoint records the approved
-bounded M1 offline recording-evidence auditor. Lead source review, commit, push,
-and CI are pending.
+Updated **2026-09-18 HST**. This checkpoint records the completed bounded M1
+offline recording-evidence auditor.
 
 - Branch: `codex/recording-evidence-audit`, based on verified calendar-policy
   checkpoint `ffa8920b360ea40ccef44fded3c8d8724dbbd1a1`.
+- Tested implementation commit: `2deed997c503c7b9e6a5b17d051963b6d1a8437a`.
+  The documentation-only follow-up leaves that tested code unchanged.
 - The new `audit-recording` CLI requires `--database`; optional JSON output is
   exclusive-create. The audit uses a read-only SQLite snapshot, bounded streaming,
   typed validation, exact contract/connection groups, and sanitized reason codes.
@@ -22,12 +23,17 @@ and CI are pending.
   directory change is included.
 - Local Windows Python 3.12.10 offline verification passed **321 tests, 0 failed,
   0 errored, 0 skipped** in 11.536 seconds. The 14 focused synthetic auditor
-  tests include a held-open WAL snapshot case. No commit or push has been made;
-  cross-platform CI remains pending.
+  tests include a held-open WAL snapshot case.
+- [CI run 35390225734](https://github.com/Vincent911S/MNQ-PILOT/actions/runs/35390225734)
+  passed all four jobs with **321 passed, 0 failed, 0 errored, 0 skipped** each:
+  macOS 3.11.9 (`105746599440`), macOS 3.12.10 (`105746599645`), Windows 3.11.9
+  (`105746599654`), and Windows 3.12.10 (`105746599743`).
+- Authenticated repository metadata confirmed `Vincent911S/MNQ-PILOT` is private.
+  Pre-commit review scanned 175 blobs with no forbidden paths, secret-pattern
+  candidates, or tracked ignored files.
 
-**Next step: lead architecture/safety review, then the existing reviewed
-commit/push/CI process. Controlled provider collection and
-exact holiday evidence remain separate authorization boundaries.**
+**Controlled provider collection and exact holiday evidence remain separate
+authorization boundaries. No further increment is authorized by this handoff.**
 
 ---
 
