@@ -10,6 +10,14 @@ pending; see [M1-CLOSEOUT.md](M1-CLOSEOUT.md) for precise evidence and blockers.
 - Final local offline suite: **328 passed, 0 failed, 0 errored, 0 skipped**,
   Windows Python 3.12.10, 10.779 seconds. The original golden artifact remains
   unchanged; only exact intended calendar diagnostics differ under the new policy.
+- Tested/pushed implementation: `3bf4ed74b31887eb0ba8a5a3a0688a5da6d1bf76`.
+  [CI run 35394334872](https://github.com/Vincent911S/MNQ-PILOT/actions/runs/35394334872)
+  passed Windows/macOS on Python 3.11.9 and 3.12.10, each **328/0/0/0**.
+  This verification follow-up changes documentation only; final response records
+  its final HEAD. Authenticated desktop/provider workflows remain untested.
+- Origin remains private `https://github.com/Vincent911S/MNQ-PILOT.git`.
+  The implementation checkpoint is clean and tracks `origin/codex/m1-closeout`;
+  staged/history review found no runtime artifacts or secret candidates.
 - No strategy/risk/order-rule change, live activation, schema migration, merge
   or M2 work. Shared transport startup timing changes, including for Practice;
   no Practice runner or authenticated provider test was executed.

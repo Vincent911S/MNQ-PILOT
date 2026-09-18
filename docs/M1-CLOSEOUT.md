@@ -40,7 +40,23 @@ tests now use still-unknown Sep 8. The golden artifact is unchanged; the current
 policy comparison permits only version/hash and the exact additional 1,140
 required/missing minutes for the previous-week profile plus removal of Sep 7's
 unknown-calendar reason. All other readiness and decision/trade outcomes must
-match. Fresh CI for this implementation is verified separately below when available.
+match.
+
+Implementation commit: `3bf4ed74b31887eb0ba8a5a3a0688a5da6d1bf76`.
+[CI run 35394334872](https://github.com/Vincent911S/MNQ-PILOT/actions/runs/35394334872)
+passed all four jobs; exact summaries were verified from job logs:
+
+| Platform | Python | Passed | Failed | Errored | Skipped |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Windows | 3.11.9 | 328 | 0 | 0 | 0 |
+| Windows | 3.12.10 | 328 | 0 | 0 | 0 |
+| macOS | 3.11.9 | 328 | 0 | 0 | 0 |
+| macOS | 3.12.10 | 328 | 0 | 0 | 0 |
+
+The CI-record follow-up changes documentation only. No authenticated desktop or
+provider behavior was tested. Pre-commit staged/history scanning checked 191
+blobs with zero forbidden paths, secret-pattern candidates or tracked ignored
+files. The private origin and implementation branch were verified before push.
 
 ## Concrete gaps addressed
 
