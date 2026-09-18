@@ -44,8 +44,18 @@ prior-day 18:00 through analytical-day 18:00 New York boundary.
 Local Windows Python 3.12.10 verification completed with **307 passed, 0 failed,
 0 errored, 0 skipped** in 10.433 seconds. The sole early failure was a
 metadata-hash assertion; the final run was clean and showed no trading
-regression. CI, including the new macOS run, and commit/push verification remain
-pending.
+regression. Implementation commit `953574ed278b033b5f4d00c6da261d4f5539dd34`
+matches the clean remote branch.
+
+CI run [35295583902](https://github.com/Vincent911S/MNQ-PILOT/actions/runs/35295583902)
+passed all four Windows/macOS jobs, each with **307 passed, 0 failed, 0 errored,
+0 skipped**: macOS 3.12.10 (`105447338998`), macOS 3.11.9 (`105447339213`),
+Windows 3.11.9 (`105447339220`) and Windows 3.12.10 (`105447339221`). The
+docs-only follow-up did not alter the tested code.
+
+No authenticated provider tests or broker/runtime actions were performed;
+existing runtime databases and recordings remain untouched. The repository audit scanned 166 objects and
+found 0 secret candidates, 0 forbidden paths and 0 tracked ignored files.
 
 The original golden output is unchanged. Its original policy input remains pinned
 to baseline `7141a5d1b8f8f52bc91acc2f1b43695d48299780`; replay with the current

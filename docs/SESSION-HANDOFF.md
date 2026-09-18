@@ -1,6 +1,6 @@
 # MNQ PILOT session handoff — source-verified calendar policy
 
-Updated **2026-09-17 15:20 HST / 2026-09-18 01:20 UTC**. This checkpoint records
+Updated **2026-09-17 23:04 HST / 2026-09-18 09:04 UTC**. This checkpoint records
 the current bounded M1 calendar policy increment. Sol handled research and
 implementation; Luna updated documentation; Astra reviewed architecture and
 integration.
@@ -8,7 +8,9 @@ integration.
 - Branch: `codex/calendar-policy`, based on full baseline
   `7141a5d1b8f8f52bc91acc2f1b43695d48299780`.
 - Origin: private `https://github.com/Vincent911S/MNQ-PILOT.git`. No merges,
-  history rewrites or force pushes; commit/push verification follows review.
+  history rewrites or force pushes. The implementation commit is
+  `953574ed278b033b5f4d00c6da261d4f5539dd34`; local and remote HEAD match on
+  `codex/calendar-policy` and the upstream origin is clean.
 - Latest increment: strict source-evidence binding and validation in
   `CoverageCalendar` and the shipped calendar policy. CME regular hours,
   holiday-affected ranges and the quarterly expiry rule were reviewed, but no
@@ -22,16 +24,28 @@ integration.
   gates are enabled.
 - Local verification: **307 passed, 0 failed, 0 errored, 0 skipped**, Windows
   Python 3.12.10, 10.433 s. The sole early failure was a metadata-hash assertion,
-  not a trading regression; the final local run is clean. CI and commit/push
-  verification remain pending, and new macOS CI is not claimed as tested.
-- Commit/push verification is pending. No broker or runtime action was performed.
+  not a trading regression; the final local run is clean.
+- CI run [35295583902](https://github.com/Vincent911S/MNQ-PILOT/actions/runs/35295583902)
+  passed all four jobs, each with **307 passed, 0 failed, 0 errored, 0 skipped**:
+  macOS 3.12.10 (`105447338998`), macOS 3.11.9 (`105447339213`), Windows 3.11.9
+  (`105447339220`) and Windows 3.12.10 (`105447339221`).
+- The final docs-only follow-up leaves the CI-tested code unchanged. No
+  authenticated provider tests were run; existing runtime databases and recordings remain untouched
+  and no runtime data was pushed.
+- The docs-only follow-up final HEAD is recorded in the final user response; the
+  implementation SHA above is the tested revision.
+- Commit/push verification is complete for the implementation commit above. No
+  broker or runtime action was performed.
+- Repository audit scanned 166 objects: 0 secret candidates, 0 forbidden paths,
+  and 0 tracked ignored files.
 - The verified database backup remains preserved; see
   [RUNTIME-MIGRATION-VERIFICATION.md](RUNTIME-MIGRATION-VERIFICATION.md) for its
   exact path and precautions.
 
-**Next recommended increment: controlled provider market-data evidence collection
-and actual MNQ holiday interval evidence.** Provider credentials require explicit
-authorization. This remains M1 work; M2/order-flow work has not begun.
+**Next scope requires explicit approval: controlled provider market-data evidence
+collection and actual MNQ holiday interval evidence.** Provider credentials
+require explicit authorization. This remains M1 work; M2/order-flow work has not
+begun.
 
 ---
 
