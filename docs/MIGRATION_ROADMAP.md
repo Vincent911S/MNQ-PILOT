@@ -1,7 +1,10 @@
 # MNQ PILOT migration roadmap
 
-Latest status: [calendar-aware feature readiness](FEATURE-READINESS.md) is
-implemented as diagnostics, without trading gates. The selected runtime database
+Latest status: [source-evidence-bound calendar policy](CALENDAR-POLICY.md) is
+implemented with strict source/version/date validation and fail-closed handling;
+it reviews CME regular hours, holiday-affected ranges and quarterly expiry, but
+adds no real holiday interval overrides and does not enable trading gates. The
+selected runtime database
 has passed [offline migration verification](RUNTIME-MIGRATION-VERIFICATION.md).
 The subsequently authorized [reconnect gap/epoch recovery increment](RECONNECT-RECOVERY.md)
 is implemented, followed by [versioned applied-input replay bundles](REPLAY-BUNDLES.md)

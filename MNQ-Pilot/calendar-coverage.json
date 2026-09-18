@@ -1,5 +1,6 @@
 {
-  "version": "mnq-regular-2026-review-2026-09-16",
+  "version": "mnq-regular-2026-evidence-2026-09-18",
+  "evidence_policy": {"schema_version": 1, "required": true},
   "timezone": "America/New_York",
   "valid_from": "2026-01-01",
   "valid_through": "2026-12-31",
@@ -14,8 +15,47 @@
   ],
   "unverified_expiry_fridays": true,
   "overrides": {},
+  "override_evidence": {},
   "sources": [
-    "https://www.cmegroup.com/articles/faqs/micro-e-mini-equity-index-futures-frequently-asked-questions.html",
-    "https://www.cmegroup.com/trading-hours.html"
-  ]
+    {
+      "id": "cme-micro-e-mini-faq",
+      "official_url": "https://www.cmegroup.com/articles/faqs/micro-e-mini-equity-index-futures-frequently-asked-questions.html",
+      "reviewed_on": "2026-09-18",
+      "claim_scope": ["regular_intervals", "contract_expiry_rule"]
+    },
+    {
+      "id": "cme-trading-hours-calendar",
+      "official_url": "https://www.cmegroup.com/trading-hours.html",
+      "reviewed_on": "2026-09-18",
+      "claim_scope": ["holiday_affected_ranges"]
+    }
+  ],
+  "regular_evidence": {
+    "claim": "regular_intervals",
+    "intervals": [["-1 18:00", "0 16:15"], ["0 16:30", "0 17:00"]],
+    "applicable_from": "2026-01-01",
+    "applicable_through": "2026-12-31",
+    "source_ids": ["cme-micro-e-mini-faq"]
+  },
+  "holiday_ranges_evidence": {
+    "claim": "holiday_affected_ranges",
+    "ranges": [
+      ["2026-01-01", "2026-01-02"], ["2026-01-18", "2026-01-20"],
+      ["2026-02-15", "2026-02-17"], ["2026-04-02", "2026-04-04"],
+      ["2026-05-24", "2026-05-26"], ["2026-06-18", "2026-06-19"],
+      ["2026-07-03", "2026-07-05"], ["2026-09-06", "2026-09-08"],
+      ["2026-11-26", "2026-11-28"], ["2026-12-24", "2026-12-26"],
+      ["2026-12-31", "2026-12-31"]
+    ],
+    "applicable_from": "2026-01-01",
+    "applicable_through": "2026-12-31",
+    "source_ids": ["cme-trading-hours-calendar"]
+  },
+  "expiry_evidence": {
+    "claim": "contract_expiry_rule",
+    "rule": "quarterly_third_friday",
+    "applicable_from": "2026-01-01",
+    "applicable_through": "2026-12-31",
+    "source_ids": ["cme-micro-e-mini-faq"]
+  }
 }

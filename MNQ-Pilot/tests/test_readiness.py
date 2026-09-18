@@ -82,7 +82,7 @@ class CalendarTests(unittest.TestCase):
     def test_missing_calendar_returns_unavailable_without_breaking_snapshot(self):
         default_calendar.cache_clear()
         try:
-            with patch('pilot.coverage_calendar.Path.read_text',side_effect=FileNotFoundError):
+            with patch('pilot.coverage_calendar.Path.open',side_effect=FileNotFoundError):
                 result=market().feature_readiness()
             self.assertEqual(result['calendar_version'],'unavailable-calendar')
             self.assertEqual(result['features']['session_vwap']['status'],'unavailable')

@@ -1,4 +1,41 @@
-# MNQ PILOT session handoff — bounded coverage-driven history
+# MNQ PILOT session handoff — source-verified calendar policy
+
+Updated **2026-09-17 15:20 HST / 2026-09-18 01:20 UTC**. This checkpoint records
+the current bounded M1 calendar policy increment. Sol handled research and
+implementation; Luna updated documentation; Astra reviewed architecture and
+integration.
+
+- Branch: `codex/calendar-policy`, based on full baseline
+  `7141a5d1b8f8f52bc91acc2f1b43695d48299780`.
+- Origin: private `https://github.com/Vincent911S/MNQ-PILOT.git`. No merges,
+  history rewrites or force pushes; commit/push verification follows review.
+- Latest increment: strict source-evidence binding and validation in
+  `CoverageCalendar` and the shipped calendar policy. CME regular hours,
+  holiday-affected ranges and the quarterly expiry rule were reviewed, but no
+  real holiday interval overrides were added.
+- Exact interval/date binding is enforced; missing or malformed shipped policy
+  fails closed. Legacy synthetic and replay specifications remain compatible.
+- `previous_session` skips explicitly verified closed dates, but never skips an
+  unknown date. This preserves the required session identity and fail-closed
+  behavior.
+- Trading, risk, execution and runtime state are unchanged. No readiness trading
+  gates are enabled.
+- Local verification: **307 passed, 0 failed, 0 errored, 0 skipped**, Windows
+  Python 3.12.10, 10.433 s. The sole early failure was a metadata-hash assertion,
+  not a trading regression; the final local run is clean. CI and commit/push
+  verification remain pending, and new macOS CI is not claimed as tested.
+- Commit/push verification is pending. No broker or runtime action was performed.
+- The verified database backup remains preserved; see
+  [RUNTIME-MIGRATION-VERIFICATION.md](RUNTIME-MIGRATION-VERIFICATION.md) for its
+  exact path and precautions.
+
+**Next recommended increment: controlled provider market-data evidence collection
+and actual MNQ holiday interval evidence.** Provider credentials require explicit
+authorization. This remains M1 work; M2/order-flow work has not begun.
+
+---
+
+## Archived prior checkpoint — bounded coverage-driven history
 
 Updated **2026-09-17 02:08 HST / 12:08 UTC**. The user approved this discrete M1
 increment. Implementation, local verification, remote checkpoint and exact-revision

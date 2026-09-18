@@ -12,6 +12,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from pilot.cli import main
+from pilot.coverage_calendar import CoverageCalendar, default_calendar
 from pilot.domain import Print, stamp, tick_round
 from pilot.market import Bar
 from pilot.market_data import TradeEvent
@@ -62,6 +63,9 @@ class BundleTests(unittest.TestCase):
         self.epoch();self.deliver(START);return self.finish()
 
     def test_real_signals_fills_and_rejections_match_golden(self):
+        frozen=json.loads((Path(__file__).parent/'fixtures'/'replay-golden-calendar.json').read_text())
+        with patch('pilot.replay_bundle.default_calendar',return_value=CoverageCalendar(frozen)):
+            self.app.replay_capture=BundleCapture(self.app.engine,'MNQ-fixture')
         self.epoch();self.deliver(START-timedelta(seconds=1))
         for i,(o,h,l,c,v) in enumerate(FIXTURES['pullback']+[(111,125,110.75,122,100)]*4):
             knots=[o,h,l,c]
@@ -84,6 +88,12 @@ class BundleTests(unittest.TestCase):
                 'outcome_sha256':digest(outcomes)}
         self.assertEqual(actual,fixture)
         self.assertEqual(replay_bundle(document)['outcome'],outcomes)
+        current=default_calendar();updated=deepcopy(document)
+        updated['payload']['header']['calendar']=current.spec
+        updated['payload']['expected']['readiness']['calendar_version']=current.version
+        updated['payload']['expected']['readiness']['calendar_sha256']=current.digest
+        updated['sha256']=digest(updated['payload'])
+        self.assertTrue(replay_bundle(updated)['parity'])
 
     def test_same_epoch_gap_is_replayed_without_inventing_a_socket_change(self):
         self.epoch();self.deliver(START)
@@ -200,6 +210,8 @@ class BundleTests(unittest.TestCase):
 
     def test_calendar_is_embedded_and_outcome_mismatch_is_reported(self):
         value=self.simple()
+        self.assertEqual(value['payload']['header']['calendar']['evidence_policy'],
+                         {'schema_version':1,'required':True})
         with patch('pilot.replay_bundle.default_calendar',side_effect=AssertionError('Do not load current calendar')):
             self.assertTrue(replay_bundle(value)['parity'])
         value['payload']['expected']['account']['balance']+=1

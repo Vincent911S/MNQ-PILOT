@@ -1,0 +1,21 @@
+{
+  "version": "mnq-regular-2026-review-2026-09-16",
+  "timezone": "America/New_York",
+  "valid_from": "2026-01-01",
+  "valid_through": "2026-12-31",
+  "regular_intervals": [["-1 18:00", "0 16:15"], ["0 16:30", "0 17:00"]],
+  "unverified_ranges": [
+    ["2026-01-01", "2026-01-02"], ["2026-01-18", "2026-01-20"],
+    ["2026-02-15", "2026-02-17"], ["2026-04-02", "2026-04-04"],
+    ["2026-05-24", "2026-05-26"], ["2026-06-18", "2026-06-19"],
+    ["2026-07-03", "2026-07-05"], ["2026-09-06", "2026-09-08"],
+    ["2026-11-26", "2026-11-28"], ["2026-12-24", "2026-12-26"],
+    ["2026-12-31", "2026-12-31"]
+  ],
+  "unverified_expiry_fridays": true,
+  "overrides": {},
+  "sources": [
+    "https://www.cmegroup.com/articles/faqs/micro-e-mini-equity-index-futures-frequently-asked-questions.html",
+    "https://www.cmegroup.com/trading-hours.html"
+  ]
+}

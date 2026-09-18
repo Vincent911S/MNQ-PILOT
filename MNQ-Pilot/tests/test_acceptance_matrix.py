@@ -15,6 +15,7 @@ from pilot.market_data import TradeEvent
 from pilot.replay_bundle import BundleCapture, replay_bundle
 from pilot.server import App, ROOT
 from test_scalps import FIXTURES
+from test_calendar_policy import policy
 
 
 @contextmanager
@@ -50,6 +51,18 @@ def window(deliver,start):
 
 
 class CalendarReplayAcceptance(unittest.TestCase):
+    def test_evidence_backed_synthetic_early_close_replays_with_calendar_identity(self):
+        calendar=CoverageCalendar(policy({'2026-09-15':[['-1 18:00','0 13:00']]}))
+        with captured(calendar=calendar) as (app,deliver):
+            start=stamp('2026-09-15T12:59:00-04:00');window(deliver,start)
+            document,state=finish(self,app)
+            self.assertTrue(calendar.evidence_required)
+            self.assertEqual(document['payload']['header']['calendar'],calendar.spec)
+            self.assertEqual(state['readiness']['calendar_sha256'],calendar.digest)
+            feature=state['readiness']['features']['session_vwap']
+            self.assertEqual(feature['status'],'invalid')
+            self.assertIn('OBSERVATION_OUTSIDE_SCHEDULE',feature['reasons'])
+
     def test_us_spring_dst_preserves_session_open_in_utc_and_ready_coverage(self):
         for local,expected in [('2026-03-05T18:00:00-05:00','2026-03-05T23:00:00+00:00'),
                                ('2026-03-08T18:00:00-04:00','2026-03-08T22:00:00+00:00')]:
