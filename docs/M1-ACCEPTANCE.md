@@ -1,5 +1,9 @@
 # M1 acceptance hardening and offline CI
 
+Current gate status and real-recording evidence are consolidated in
+[M1-CLOSEOUT.md](M1-CLOSEOUT.md). Counts and remaining-scope recommendations
+below describe the original acceptance/CI increment, not the latest checkout.
+
 Approved increment from `be97af4c05be5e9cb68954af9aec6b968e93eeea`, implemented
 on `codex/m1-acceptance-ci`. This adds acceptance evidence and CI infrastructure;
 no file under `MNQ-Pilot/pilot/`, risk configuration or strategy formula changes.

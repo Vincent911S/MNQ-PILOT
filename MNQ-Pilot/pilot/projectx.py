@@ -105,6 +105,9 @@ class ProjectX:
 
 class TradeStream:
     """SignalR JSON protocol over TLS WebSocket. Connection loss invokes a fail-closed callback."""
+    SUBSCRIPTION_TIMEOUT=15
+    PRE_ACK_MAX_PRINTS=1000
+    PRE_ACK_MAX_BYTES=1024*1024
     def __init__(self,client,contract,on_print,on_status,on_fault,on_disconnect=None,on_epoch=None):
         self.client=client;self.contract=contract;self.on_print=on_print;self.on_status=on_status;self.on_fault=on_fault
         self.stop_event=threading.Event();self.ws=None
@@ -126,13 +129,22 @@ class TradeStream:
                 # The finally block owns closing that late-created socket.
                 if self.stop_event.is_set():break
                 self.ws.send('{"protocol":"json","version":1}\x1e')
-                buffer='';handshaken=False;last_ping=time.monotonic();last_frame=time.monotonic()
+                buffer='';handshaken=False;subscribed=False;subscription_deadline=None
+                pre_ack=[];pre_ack_bytes=0
+                last_ping=time.monotonic();last_frame=time.monotonic()
                 while not self.stop_event.is_set():
                     if time.monotonic()-self.client.token_time>23*3600:raise ProjectXError('Refreshing market-data session')
+                    if subscription_deadline is not None and not subscribed and time.monotonic()>=subscription_deadline:
+                        raise ProjectXError('Trade subscription acknowledgement timeout')
                     try:raw=self.ws.recv()
                     except websocket.WebSocketTimeoutException:
+                        if subscription_deadline is not None and not subscribed and time.monotonic()>=subscription_deadline:
+                            raise ProjectXError('Trade subscription acknowledgement timeout')
                         if time.monotonic()-last_frame>30:raise ProjectXError('Market stream heartbeat timeout')
                         self.ws.send('{"type":6}\x1e');continue
+                    if self.stop_event.is_set():break
+                    if subscription_deadline is not None and not subscribed and time.monotonic()>=subscription_deadline:
+                        raise ProjectXError('Trade subscription acknowledgement timeout')
                     if not raw:raise ProjectXError('Market stream closed')
                     last_frame=time.monotonic()
                     buffer+=raw.decode() if isinstance(raw,bytes) else raw
@@ -144,17 +156,35 @@ class TradeStream:
                             if msg.get('error'):raise ProjectXError('Market stream handshake rejected')
                             handshaken=True
                             self.ws.send(json.dumps({'type':1,'invocationId':'trades','target':'SubscribeContractTrades','arguments':[self.contract]})+'\x1e')
-                            # A local transport epoch, not proof of subscription acknowledgement.
-                            self.on_epoch()
-                            self.on_status('Connected; waiting for trade prints')
+                            subscription_deadline=time.monotonic()+self.SUBSCRIPTION_TIMEOUT
                             continue
-                        if msg.get('type')==3 and msg.get('error'):raise ProjectXError('Trade subscription rejected')
+                        if msg.get('type')==3 and msg.get('invocationId')=='trades':
+                            if 'error' in msg:raise ProjectXError('Trade subscription rejected')
+                            if not subscribed:
+                                subscribed=True
+                                if self.stop_event.is_set():break
+                                self.on_epoch()
+                                if self.stop_event.is_set():break
+                                self.on_status('Connected; waiting for trade prints')
+                                for trade in pre_ack:
+                                    if self.stop_event.is_set():break
+                                    self.on_print(trade)
+                                pre_ack.clear();pre_ack_bytes=0
+                            continue
                         if msg.get('type')==7:raise ProjectXError('Server closed market stream')
                         if msg.get('type')==1 and msg.get('target')=='GatewayTrade':
                             args=msg.get('arguments',[])
                             if len(args)!=2 or args[0]!=self.contract:continue
                             events=args[1] if isinstance(args[1],list) else [args[1]]
+                            if not subscribed:
+                                pre_ack_bytes+=len(item.encode('utf-8'))
+                                if len(pre_ack)+len(events)>self.PRE_ACK_MAX_PRINTS or pre_ack_bytes>self.PRE_ACK_MAX_BYTES:
+                                    raise ProjectXError('Trade subscription pre-ack buffer overflow')
+                                for x in events:
+                                    pre_ack.append(Print(x['timestamp'],float(x['price']),int(x['volume']),1 if x.get('type')==0 else -1 if x.get('type')==1 else 0))
+                                continue
                             for x in events:
+                                if self.stop_event.is_set():break
                                 self.on_print(Print(x['timestamp'],float(x['price']),int(x['volume']),1 if x.get('type')==0 else -1 if x.get('type')==1 else 0))
                     if time.monotonic()-last_ping>=10:self.ws.send('{"type":6}\x1e');last_ping=time.monotonic()
             except Exception:

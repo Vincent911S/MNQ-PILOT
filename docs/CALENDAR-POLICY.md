@@ -1,5 +1,11 @@
 # Calendar policy evidence
 
+Follow-up: [M1 closeout](M1-CLOSEOUT.md) adds one source-bound real override for
+analytical 2026-09-07 (MNQ Labor Day, previous 18:00 through 13:00 New York).
+Its source was verified in CME's interactive product calendar. Other unknown
+dates and contract-expiry exclusions remain. The no-overrides description
+below is the historical state of the original policy increment.
+
 The coverage calendar is diagnostic acquisition metadata. It does not change
 strategy hours, paper-account rules, risk limits, order behavior, or the existing
 18:00 New York analytical `trading_day` convention.

@@ -1,5 +1,5 @@
 {
-  "version": "mnq-regular-2026-evidence-2026-09-18",
+  "version": "mnq-2026-labor-day-2026-09-18",
   "evidence_policy": {"schema_version": 1, "required": true},
   "timezone": "America/New_York",
   "valid_from": "2026-01-01",
@@ -14,8 +14,18 @@
     ["2026-12-31", "2026-12-31"]
   ],
   "unverified_expiry_fridays": true,
-  "overrides": {},
-  "override_evidence": {},
+  "overrides": {
+    "2026-09-07": [["-1 18:00", "0 13:00"]]
+  },
+  "override_evidence": {
+    "2026-09-07": {
+      "claim": "override_intervals",
+      "intervals": [["-1 18:00", "0 13:00"]],
+      "applicable_from": "2026-09-07",
+      "applicable_through": "2026-09-07",
+      "source_ids": ["cme-mnq-labor-day-2026"]
+    }
+  },
   "sources": [
     {
       "id": "cme-micro-e-mini-faq",
@@ -28,6 +38,12 @@
       "official_url": "https://www.cmegroup.com/trading-hours.html",
       "reviewed_on": "2026-09-18",
       "claim_scope": ["holiday_affected_ranges"]
+    },
+    {
+      "id": "cme-mnq-labor-day-2026",
+      "official_url": "https://www.cmegroup.com/trading-hours.html",
+      "reviewed_on": "2026-09-18",
+      "claim_scope": ["override_intervals"]
     }
   ],
   "regular_evidence": {

@@ -1,4 +1,35 @@
-# MNQ PILOT session handoff — verified recording evidence audit
+# MNQ PILOT session handoff — M1 closeout
+
+Updated **2026-09-18 HST**. User requested finishing M1. Full sign-off is still
+pending; see [M1-CLOSEOUT.md](M1-CLOSEOUT.md) for precise evidence and blockers.
+
+- Branch: `codex/m1-closeout`, from clean local/remote
+  `be94d7ef3c8b6ba55d9c73de9293e2f5dc88a60a`.
+- Scope: bounded subscription acknowledgement handling, source-bound MNQ Labor
+  Day override, acceptance review and read-only runtime inspection.
+- Final local offline suite: **328 passed, 0 failed, 0 errored, 0 skipped**,
+  Windows Python 3.12.10, 10.779 seconds. The original golden artifact remains
+  unchanged; only exact intended calendar diagnostics differ under the new policy.
+- No strategy/risk/order-rule change, live activation, schema migration, merge
+  or M2 work. Shared transport startup timing changes, including for Practice;
+  no Practice runner or authenticated provider test was executed.
+- The selected `shadow-independent.sqlite` and original backup pass integrity;
+  all five original table hashes match. All 735,026 prints remain legacy unknown,
+  so the real recording cannot certify the new provenance or reconnect path.
+  Source/backup database and WAL hashes were unchanged by read-only inspection.
+- Keep the original backup in its existing location. Other journals can still
+  require their own backup-before-migration on Connect. Avoid concurrent writers
+  or OneDrive synchronization of active SQLite/WAL files.
+- Remaining: controlled data-only provider/reconnect capture and offline parity;
+  remaining calendar evidence or explicit acceptance of unavailable dates;
+  disposition of provider cache revisions/shared quota coordination. Readiness
+  stays diagnostic. No implied waiver or automatic advance to M2.
+- The user has been asked whether they can operate the existing dashboard for
+  controlled data-only validation. No credentials should be sent in conversation.
+
+---
+
+# Archived checkpoint — verified recording evidence audit
 
 Updated **2026-09-18 HST**. This checkpoint records the completed bounded M1
 offline recording-evidence auditor.

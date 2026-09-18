@@ -121,11 +121,11 @@ class CalendarReplayAcceptance(unittest.TestCase):
 
     def test_unverified_holiday_stays_unavailable(self):
         with captured() as (app,deliver):
-            window(deliver,stamp('2026-09-06T18:00:00-04:00'))
+            window(deliver,stamp('2026-09-07T18:00:00-04:00'))
             _,state=finish(self,app)
             feature=state['readiness']['features']['session_vwap']
             self.assertEqual(feature['status'],'unavailable')
-            self.assertIn('HOLIDAY_SCHEDULE_UNVERIFIED:2026-09-07',feature['reasons'])
+            self.assertIn('HOLIDAY_SCHEDULE_UNVERIFIED:2026-09-08',feature['reasons'])
 
     def test_synthetic_shortened_session_calendar_is_retained_without_changing_risk_hours(self):
         calendar=CoverageCalendar({'version':'synthetic-short-session','timezone':'America/New_York',

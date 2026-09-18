@@ -240,8 +240,9 @@ class SocketEpochTests(unittest.TestCase):
         client = Mock(token='fixture', token_time=time.monotonic())
         first, second = Mock(), Mock()
         trade = json.dumps({'type': 1, 'target': 'GatewayTrade', 'arguments': ['MNQ', {'timestamp': T.isoformat(), 'price': 23000, 'volume': 1}]})+'\x1e'
-        first.recv.side_effect = ['{}\x1e'+trade, '']
-        second.recv.side_effect = ['{}\x1e'+trade]
+        ack = json.dumps({'type': 3, 'invocationId': 'trades'})+'\x1e'
+        first.recv.side_effect = ['{}\x1e'+ack+trade, '']
+        second.recv.side_effect = ['{}\x1e'+ack+trade]
         observed = []
         def receive(p):
             observed.append('print')
@@ -253,6 +254,101 @@ class SocketEpochTests(unittest.TestCase):
             stream.run()
         self.assertEqual(observed, ['epoch', 'print', 'gap', 'epoch', 'print'])
         first.close.assert_called();second.close.assert_called()
+
+    def test_pre_ack_trades_are_bounded_and_released_in_order_after_matching_success(self):
+        client = Mock(token='fixture', token_time=time.monotonic())
+        socket = Mock()
+        first = {'timestamp': T.isoformat(), 'price': 23000, 'volume': 1}
+        second = {'timestamp': T.isoformat(), 'price': 23000.25, 'volume': 2}
+        frames = [
+            {},
+            {'type': 3, 'invocationId': 'other'},
+            {'type': 1, 'target': 'GatewayTrade', 'arguments': ['MNQ', [first, second]]},
+            {'type': 3, 'invocationId': 'trades'},
+        ]
+        observed = [];pre_ack_snapshots=[]
+        def recv():
+            frame=frames.pop(0)
+            if frame.get('invocationId')!='trades':pre_ack_snapshots.append(list(observed))
+            return json.dumps(frame)+'\x1e'
+        socket.recv.side_effect=recv
+        stream = TradeStream(client, 'MNQ', lambda trade: observed.append(('print', trade.price)), Mock(), Mock(),
+                             on_disconnect=lambda message: stream.stop(),
+                             on_epoch=lambda: observed.append(('epoch', None)))
+        stream.on_status.side_effect = lambda message: observed.append(('status', message))
+        original_print = stream.on_print
+        def receive(trade):
+            original_print(trade)
+            if len([item for item in observed if item[0]=='print']) == 2:stream.stop()
+        stream.on_print = receive
+        with patch('websocket.create_connection', return_value=socket):stream.run()
+        self.assertTrue(all(snapshot==[] for snapshot in pre_ack_snapshots))
+        self.assertEqual(observed, [('epoch', None), ('status', 'Connected; waiting for trade prints'),
+                                    ('print', 23000.0), ('print', 23000.25)])
+
+    def test_rejected_subscription_reconnects_without_publishing_epoch(self):
+        client = Mock(token='fixture', token_time=time.monotonic())
+        socket = Mock()
+        socket.recv.return_value = '{}\x1e'+json.dumps({'type': 3, 'invocationId': 'trades', 'error': ''})+'\x1e'
+        gaps=[]
+        stream = TradeStream(client, 'MNQ', Mock(), Mock(), Mock(), on_epoch=Mock())
+        def disconnect(message):gaps.append(message);stream.stop()
+        stream.on_disconnect=disconnect
+        with patch('websocket.create_connection', return_value=socket):stream.run()
+        stream.on_epoch.assert_not_called();self.assertEqual(len(gaps), 1)
+
+    def test_subscription_ack_timeout_reconnects_without_publishing_epoch(self):
+        clock=[100.0]
+        client = Mock(token='fixture', token_time=clock[0])
+        socket = Mock();frames=['{}\x1e',json.dumps({'type':6})+'\x1e']
+        def recv():
+            frame=frames.pop(0)
+            if not frames:clock[0]+=16
+            return frame
+        socket.recv.side_effect=recv
+        gaps=[]
+        stream = TradeStream(client, 'MNQ', Mock(), Mock(), Mock(), on_epoch=Mock())
+        def disconnect(message):gaps.append(message);stream.stop()
+        stream.on_disconnect=disconnect
+        with patch('websocket.create_connection', return_value=socket),patch('pilot.projectx.time.monotonic',side_effect=lambda:clock[0]):stream.run()
+        stream.on_epoch.assert_not_called();self.assertEqual(len(gaps), 1)
+
+    def test_pre_ack_buffer_overflow_reconnects_without_delivering_trades(self):
+        client = Mock(token='fixture', token_time=time.monotonic())
+        socket = Mock()
+        trade = {'type': 1, 'target': 'GatewayTrade', 'arguments': ['MNQ', {'timestamp': T.isoformat(), 'price': 23000, 'volume': 1}]}
+        socket.recv.return_value = '{}\x1e'+json.dumps(trade)+'\x1e'
+        gaps=[]
+        stream = TradeStream(client, 'MNQ', Mock(), Mock(), Mock(), on_epoch=Mock())
+        stream.PRE_ACK_MAX_PRINTS=0
+        def disconnect(message):gaps.append(message);stream.stop()
+        stream.on_disconnect=disconnect
+        with patch('websocket.create_connection', return_value=socket):stream.run()
+        stream.on_print.assert_not_called();stream.on_epoch.assert_not_called();self.assertEqual(len(gaps), 1)
+
+    def test_pre_ack_byte_overflow_reconnects_before_conversion(self):
+        client = Mock(token='fixture', token_time=time.monotonic())
+        socket = Mock()
+        trade = {'type': 1, 'target': 'GatewayTrade', 'arguments': ['MNQ', {'timestamp': T.isoformat(), 'price': 23000, 'volume': 1}]}
+        socket.recv.return_value = '{}\x1e'+json.dumps(trade)+'\x1e'
+        gaps=[]
+        stream = TradeStream(client, 'MNQ', Mock(), Mock(), Mock(), on_epoch=Mock());stream.PRE_ACK_MAX_BYTES=1
+        def disconnect(message):gaps.append(message);stream.stop()
+        stream.on_disconnect=disconnect
+        with patch('websocket.create_connection', return_value=socket):stream.run()
+        stream.on_print.assert_not_called();stream.on_epoch.assert_not_called();self.assertEqual(len(gaps), 1)
+
+    def test_stop_from_epoch_callback_does_not_publish_status_or_buffered_trade(self):
+        client = Mock(token='fixture', token_time=time.monotonic())
+        socket = Mock()
+        trade = {'type': 1, 'target': 'GatewayTrade', 'arguments': ['MNQ', {'timestamp': T.isoformat(), 'price': 23000, 'volume': 1}]}
+        ack = {'type': 3, 'invocationId': 'trades'}
+        socket.recv.return_value='{}\x1e'+json.dumps(trade)+'\x1e'+json.dumps(ack)+'\x1e'
+        status=Mock();receive=Mock()
+        stream = TradeStream(client, 'MNQ', receive, status, Mock())
+        stream.on_epoch=stream.stop
+        with patch('websocket.create_connection', return_value=socket):stream.run()
+        status.assert_not_called();receive.assert_not_called();socket.close.assert_called()
 
 
 if __name__ == '__main__':unittest.main()

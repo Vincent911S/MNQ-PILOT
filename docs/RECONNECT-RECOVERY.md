@@ -1,5 +1,10 @@
 # M1 increment: reconnect evidence and historical recovery
 
+Superseded detail: [M1 closeout](M1-CLOSEOUT.md) now requires a successful
+matching subscription completion before publishing an epoch or forwarding
+buffered trades. The request-time epoch description below records this earlier
+increment and is no longer the current transport behavior.
+
 Implemented 2026-09-16 on `codex/reconnect-recovery`, from readiness checkpoint
 `1de41fe6117a6fd395d87a099049efda7f595d59`. This is a bounded continuation of
 M1 in [the roadmap](MIGRATION_ROADMAP.md), not completion of every M1 gate.

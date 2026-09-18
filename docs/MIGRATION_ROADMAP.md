@@ -1,5 +1,12 @@
 # MNQ PILOT migration roadmap
 
+Current closeout status: [M1 acceptance record](M1-CLOSEOUT.md) consolidates the
+verified offline gates, read-only real-recording inspection, subscription
+acknowledgement correction and one verified MNQ holiday interval. Full M1 is
+not signed off: real-provider/reconnect evidence and remaining calendar/scope
+dispositions are explicit. This does not waive acceptance criteria or begin M2.
+The increment summaries and original proposal below are historical context.
+
 Latest status: the approved [offline recording evidence audit](RECORDING-EVIDENCE-AUDIT.md)
 adds bounded, explicit-source, read-only inspection of persisted prints and
 provenance. It enables later controlled provider review but does not collect data,

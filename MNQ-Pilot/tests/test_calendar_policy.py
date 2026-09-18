@@ -47,6 +47,20 @@ class EvidencePolicyTests(unittest.TestCase):
             self.assertNotEqual(calendar.digest,CoverageCalendar(changed).digest)
         finally:default_calendar.cache_clear()
 
+    def test_shipped_labor_day_override_is_exact_and_nearby_dates_stay_unknown(self):
+        default_calendar.cache_clear()
+        try:
+            calendar=default_calendar();session=calendar.session('2026-09-07')
+            self.assertTrue(session.verified)
+            self.assertEqual(session.intervals,((stamp('2026-09-06T22:00:00Z'),stamp('2026-09-07T17:00:00Z')),))
+            close=session.intervals[0][1]
+            expected,unknown=calendar.expected(session.intervals[0][0],stamp('2026-09-07T18:00:00Z'))
+            self.assertEqual(len(expected),1140);self.assertEqual(unknown,())
+            self.assertFalse(any(minute>=int(close.timestamp()//60) for minute in expected))
+            self.assertFalse(calendar.session('2026-09-08').verified)
+            self.assertEqual(calendar.previous_session('2026-09-08').day,'2026-09-07')
+        finally:default_calendar.cache_clear()
+
     def test_legacy_synthetic_policy_and_replay_shape_remain_compatible(self):
         legacy={'version':'legacy','timezone':'UTC','valid_from':'2026-01-01','valid_through':'2026-12-31',
                 'regular_intervals':[['-1 18:00','0 17:00']]}

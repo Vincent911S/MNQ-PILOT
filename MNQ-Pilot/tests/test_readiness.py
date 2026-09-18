@@ -71,8 +71,9 @@ class CalendarTests(unittest.TestCase):
 
     def test_shipped_calendar_fails_closed_on_holidays_expiry_and_other_years(self):
         c=default_calendar()
-        for day in ['2026-09-07','2026-09-18','2027-01-04']:
+        for day in ['2026-09-08','2026-09-18','2027-01-04']:
             with self.subTest(day=day):self.assertFalse(c.session(day).verified)
+        self.assertTrue(c.session('2026-09-07').verified)
         self.assertTrue(c.session('2026-09-16').verified)
 
     def test_invalid_calendar_rejected(self):

@@ -93,6 +93,19 @@ class BundleTests(unittest.TestCase):
         updated['payload']['expected']['readiness']['calendar_version']=current.version
         updated['payload']['expected']['readiness']['calendar_sha256']=current.digest
         updated['sha256']=digest(updated['payload'])
+        current_outcome=replay_bundle(updated)['outcome']
+        self.assertEqual({k:v for k,v in current_outcome.items() if k!='readiness'},
+                         {k:v for k,v in updated['payload']['expected'].items() if k!='readiness'})
+        expected_readiness=updated['payload']['expected']['readiness']
+        for name in ('previous_week_poc','previous_week_vah','previous_week_val'):
+            feature=expected_readiness['features'][name]
+            self.assertEqual((feature['required_minutes'],feature['missing_minutes'],feature['reasons']),
+                             (4095,4095,['HOLIDAY_SCHEDULE_UNVERIFIED:2026-09-07',
+                                         'HOLIDAY_SCHEDULE_UNVERIFIED:2026-09-08']))
+            feature['required_minutes']=5235;feature['missing_minutes']=5235
+            feature['reasons']=['HOLIDAY_SCHEDULE_UNVERIFIED:2026-09-08']
+        self.assertEqual(json.loads(canonical(current_outcome['readiness'])),expected_readiness)
+        updated['sha256']=digest(updated['payload'])
         self.assertTrue(replay_bundle(updated)['parity'])
 
     def test_same_epoch_gap_is_replayed_without_inventing_a_socket_change(self):
