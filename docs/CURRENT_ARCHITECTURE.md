@@ -1,7 +1,8 @@
 # MNQ PILOT: current architecture and migration assessment
 
-Current increment: [M2 depth contracts](M2-DEPTH-CONTRACTS.md), an offline,
-provider-neutral schema boundary with no runtime wiring or feature calculation.
+Current increment: [M2 synthetic depth state](M2-SYNTHETIC-BOOK.md), an offline
+single-writer bootstrap/update/invalidation model built on the
+[depth contracts](M2-DEPTH-CONTRACTS.md). No runtime wiring or feature calculation.
 M1 is **CONDITIONALLY COMPLETE / LIVE VALIDATION PENDING** under the user's
 2026-09-18 exception. Live prints, handoff, reconnect and nonempty replay still
 require evidence before dependent M2 integration.

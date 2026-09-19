@@ -1,7 +1,7 @@
 # MNQ PILOT session handoff — conditional M2 start
 
-Updated **2026-09-18 HST**. Current branch `codex/m2-depth-contracts`, based on
-`e8dc1b6`. User authorized unrelated M2 work under an explicit exception.
+Updated **2026-09-18 HST**. Current branch `codex/m2-synthetic-book`, based on
+`8be8a7e`. User authorized unrelated M2 work under an explicit exception.
 
 **M1 status: CONDITIONALLY COMPLETE / LIVE VALIDATION PENDING.**
 Do not mark M1 accepted. The candle fix is CI-verified but live-session-unverified.
@@ -13,11 +13,16 @@ Historical candles are visibly restored; active candle updates remain unverified
 - Scheduled follow-up: `mnq-m1-deferred-live-validation`, Sunday September 20,
   12:05 HST / 18:05 New York. Requires the host/app and provider availability;
   request local credential setup if needed. Pause after first due attempt.
-- Current M2 scope: [depth input contracts](M2-DEPTH-CONTRACTS.md), offline
-  immutable validated messages and explicit capability evidence only.
+- Current M2 scope: [synthetic depth state](M2-SYNTHETIC-BOOK.md), offline
+  bootstrap/update/invalidation atop the immutable depth input contracts.
+- Completed and reviewed: 13 new book-state tests; full Windows Python 3.12.10
+  suite **362 passed / 0 failed / 0 errored / 0 skipped**, 11.107 seconds.
+  Current-increment macOS CI is pending at commit time. Synthetic state is never
+  treated as proof of a complete exchange book or live readiness.
 - Completed/reviewed first increment: 17 new schema tests; full Windows Python
   3.12.10 suite **349 passed / 0 failed / 0 errored / 0 skipped**, 10.995 seconds.
-  New-increment macOS CI is pending at commit time. No live verification implied.
+  Exact `8be8a7e` CI subsequently passed all four Windows/macOS Python 3.11/3.12
+  jobs, each 349/0/0/0 (run 35411371628). No live verification implied.
 - No provider adapter, runtime integration, calculated order-flow features,
   strategy/risk/order changes, or runtime database modification.
 - Dependency assessment: schemas and synthetic tests do not depend on live M1
@@ -26,7 +31,9 @@ Historical candles are visibly restored; active candle updates remain unverified
 - Preserve the original databases/backups and prior isolated capture code.
   Use a fresh isolated committed checkout for the deferred real-provider check.
 - Astra Medium remains recommended for M2 book-state design and live integrity
-  review. The next increment requires user approval.
+  review. Next proposed scope: synthetic book-derived observations with explicit
+  unavailable states and units; define partial-depth sufficiency first.
+  The next increment requires user approval.
 
 ---
 

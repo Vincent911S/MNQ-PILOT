@@ -3,7 +3,8 @@
 Current authorization (2026-09-18): **M1 CONDITIONALLY COMPLETE / LIVE VALIDATION
 PENDING**. The user permits independent M2 work while four live acceptance tasks
 remain open. [M2 depth contracts](M2-DEPTH-CONTRACTS.md) defines the first bounded
-increment; live depth integration is not authorized by passing synthetic schemas.
+increment, followed by [synthetic book state](M2-SYNTHETIC-BOOK.md). Live depth
+integration is not authorized by passing these synthetic tests.
 
 Previous closeout status: [M1 acceptance record](M1-CLOSEOUT.md) consolidates the
 verified offline gates, read-only real-recording inspection, subscription
