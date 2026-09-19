@@ -1,4 +1,36 @@
-# MNQ PILOT session handoff — candlestick investigation
+# MNQ PILOT session handoff — conditional M2 start
+
+Updated **2026-09-18 HST**. Current branch `codex/m2-depth-contracts`, based on
+`e8dc1b6`. User authorized unrelated M2 work under an explicit exception.
+
+**M1 status: CONDITIONALLY COMPLETE / LIVE VALIDATION PENDING.**
+Do not mark M1 accepted. The candle fix is CI-verified but live-session-unverified.
+The 332-test Windows/macOS Python 3.11/3.12 baseline passed all four CI jobs.
+Historical candles are visibly restored; active candle updates remain unverified.
+
+- Open acceptance tasks: active-session candle delivery, historical-to-live
+  handoff, controlled automatic reconnect, and nonempty replay parity.
+- Scheduled follow-up: `mnq-m1-deferred-live-validation`, Sunday September 20,
+  12:05 HST / 18:05 New York. Requires the host/app and provider availability;
+  request local credential setup if needed. Pause after first due attempt.
+- Current M2 scope: [depth input contracts](M2-DEPTH-CONTRACTS.md), offline
+  immutable validated messages and explicit capability evidence only.
+- Completed/reviewed first increment: 17 new schema tests; full Windows Python
+  3.12.10 suite **349 passed / 0 failed / 0 errored / 0 skipped**, 10.995 seconds.
+  New-increment macOS CI is pending at commit time. No live verification implied.
+- No provider adapter, runtime integration, calculated order-flow features,
+  strategy/risk/order changes, or runtime database modification.
+- Dependency assessment: schemas and synthetic tests do not depend on live M1
+  paths. Reassess and stop for material risk before using live prints, bars,
+  handoff or reconnect in M2. No depth entitlement/semantics are yet certified.
+- Preserve the original databases/backups and prior isolated capture code.
+  Use a fresh isolated committed checkout for the deferred real-provider check.
+- Astra Medium remains recommended for M2 book-state design and live integrity
+  review. The next increment requires user approval.
+
+---
+
+# Archived checkpoint — candlestick investigation
 
 Updated **2026-09-18 HST**. M1 acceptance and M2 are paused by user request.
 See [CANDLESTICK-INVESTIGATION.md](CANDLESTICK-INVESTIGATION.md).

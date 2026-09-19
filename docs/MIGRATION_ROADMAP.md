@@ -1,10 +1,15 @@
 # MNQ PILOT migration roadmap
 
-Current closeout status: [M1 acceptance record](M1-CLOSEOUT.md) consolidates the
+Current authorization (2026-09-18): **M1 CONDITIONALLY COMPLETE / LIVE VALIDATION
+PENDING**. The user permits independent M2 work while four live acceptance tasks
+remain open. [M2 depth contracts](M2-DEPTH-CONTRACTS.md) defines the first bounded
+increment; live depth integration is not authorized by passing synthetic schemas.
+
+Previous closeout status: [M1 acceptance record](M1-CLOSEOUT.md) consolidates the
 verified offline gates, read-only real-recording inspection, subscription
 acknowledgement correction and one verified MNQ holiday interval. Full M1 is
 not signed off: real-provider/reconnect evidence and remaining calendar/scope
-dispositions are explicit. This does not waive acceptance criteria or begin M2.
+dispositions are explicit. The conditional exception does not waive acceptance criteria.
 The increment summaries and original proposal below are historical context.
 
 Latest status: the approved [offline recording evidence audit](RECORDING-EVIDENCE-AUDIT.md)
@@ -26,7 +31,7 @@ approved [coverage-driven historical retrieval](COVERAGE-HISTORY.md) now impleme
 typed plans and explicit lookback/request/row/cache budgets. Remaining M1 work
 includes controlled provider evidence and exact holiday interval
 evidence, each requiring separate authorization where credentials or collection
-are involved. No M2/order-flow or agent phase has begun. These increments do
+are involved. At that checkpoint no M2/order-flow or agent phase had begun. These increments do
 not certify all M1 acceptance gates or provider delivery completeness.
 
 Implementation status (2026-09-16): the scoped M0 connection cancellation fix

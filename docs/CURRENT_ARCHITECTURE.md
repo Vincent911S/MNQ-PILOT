@@ -1,10 +1,16 @@
 # MNQ PILOT: current architecture and migration assessment
 
-Current M1 closeout: [acceptance record](M1-CLOSEOUT.md). This adds subscription
+Current increment: [M2 depth contracts](M2-DEPTH-CONTRACTS.md), an offline,
+provider-neutral schema boundary with no runtime wiring or feature calculation.
+M1 is **CONDITIONALLY COMPLETE / LIVE VALIDATION PENDING** under the user's
+2026-09-18 exception. Live prints, handoff, reconnect and nonempty replay still
+require evidence before dependent M2 integration.
+
+Prior M1 closeout: [acceptance record](M1-CLOSEOUT.md). This adds subscription
 acknowledgement before ingress publication and a source-bound 2026 MNQ Labor Day
 override. Read-only inspection confirmed the selected legacy database still
 matches its preserved backup. Full M1 sign-off remains pending real-provider
-evidence and the explicitly listed calendar/scope dispositions; M2 has not begun.
+evidence and the explicitly listed calendar/scope dispositions.
 The dated increment reports and original audit below remain historical records.
 
 Latest bounded M1 increment: [offline recording evidence audit](RECORDING-EVIDENCE-AUDIT.md),

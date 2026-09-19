@@ -3,8 +3,30 @@
 Started 2026-09-18, from application checkpoint
 `be94d7ef3c8b6ba55d9c73de9293e2f5dc88a60a`.
 
-**Status: M1 closeout changes pass offline acceptance; full sign-off remains pending.**
-The closeout does not waive remaining provider/calendar evidence or authorize M2.
+**M1 status: CONDITIONALLY COMPLETE / LIVE VALIDATION PENDING.**
+On 2026-09-18 the user explicitly authorized independent M2 development under a
+deferred-validation exception. M1 is NOT fully accepted. The candle fix is
+CI-verified but live-session-unverified: Windows/macOS Python 3.11/3.12 each
+pass 332 tests with zero failures, errors or skips. Real historical candles
+render; active-session delivery, handoff and recovery are not yet established.
+
+The following acceptance tasks remain OPEN:
+- active-session candle delivery;
+- historical-to-live handoff;
+- controlled automatic reconnect behavior;
+- nonempty replay parity with matching code and valid recording identity.
+
+The local follow-up `mnq-m1-deferred-live-validation` is scheduled for Sunday
+September 20 at 12:05 HST / 18:05 New York, subject to app/host and provider
+availability. It must pause after its first due attempt/notification. Credentials
+stay local; unavailable credentials require a user setup step, not skipped gates.
+
+Before M2 work depends on live prints, live bar emission, handoff or reconnect,
+assess the deferred gate explicitly and stop if its uncertainty creates material
+risk. The first M2 increment is offline depth schemas and capability evidence
+only: no adapter or active data processing consumes those unverified paths.
+Calendar limitations and cache/shared-quota dispositions listed below remain
+documented limitations/open decisions; this exception does not certify them.
 The baseline milestone-row tests pass; the broader startup proposal and subsequent
 handoffs still contain requirements that must not be described as delivered.
 
