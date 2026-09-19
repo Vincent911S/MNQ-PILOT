@@ -6,8 +6,10 @@ remain open. [M2 depth contracts](M2-DEPTH-CONTRACTS.md) defines the first bound
 increment, followed by [synthetic book state](M2-SYNTHETIC-BOOK.md). Live depth
 integration is not authorized by passing these synthetic tests.
 The next proposed metrics increment is superseded by
-[provider verification](PROJECTX-DEPTH-REVIEW.md): assess the user's existing
-Bookmap source before implementing more synthetic features or a depth adapter.
+[provider verification](PROJECTX-DEPTH-REVIEW.md). After reviewing Bookmap API
+restrictions, the user chose to obtain/test TopstepX Level 2. The next bounded
+increment is a [read-only depth evidence probe](M2-DEPTH-PROBE.md), without
+runtime book integration. Entitlement activation and live evidence remain open.
 
 Previous closeout status: [M1 acceptance record](M1-CLOSEOUT.md) consolidates the
 verified offline gates, read-only real-recording inspection, subscription

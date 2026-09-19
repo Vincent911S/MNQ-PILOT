@@ -1,9 +1,11 @@
 # MNQ PILOT: current architecture and migration assessment
 
-Current finding: [provider depth review](PROJECTX-DEPTH-REVIEW.md). The user has
-no Topstep Level 2 and reports separate Bookmap Global platform and BookmapData
-CME feed subscriptions. Bookmap add-on feasibility is
-the next decision; no real depth adapter or verified snapshot semantics exist.
+Current increment: [standalone depth evidence probe](M2-DEPTH-PROBE.md), following
+the [provider depth review](PROJECTX-DEPTH-REVIEW.md). The user is willing to
+obtain TopstepX Level 2; activation remains unconfirmed. The isolated diagnostic
+does not feed a book, feature, strategy or UI. No production depth adapter or
+verified snapshot/reset semantics exist. Bookmap Global and BookmapData CME
+remain separate subscriptions; a Bookmap bridge is not implemented.
 
 Prior increment: [M2 synthetic depth state](M2-SYNTHETIC-BOOK.md), an offline
 single-writer bootstrap/update/invalidation model built on the
