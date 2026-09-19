@@ -1,7 +1,7 @@
 # MNQ PILOT session handoff — conditional M2 start
 
-Updated **2026-09-18 HST**. Current branch `codex/m2-synthetic-book`, based on
-`8be8a7e`. User authorized unrelated M2 work under an explicit exception.
+Updated **2026-09-18 HST**. Current branch `codex/projectx-depth-review`, based on
+`15c49e8`. User authorized unrelated M2 work under an explicit exception.
 
 **M1 status: CONDITIONALLY COMPLETE / LIVE VALIDATION PENDING.**
 Do not mark M1 accepted. The candle fix is CI-verified but live-session-unverified.
@@ -13,11 +13,20 @@ Historical candles are visibly restored; active candle updates remain unverified
 - Scheduled follow-up: `mnq-m1-deferred-live-validation`, Sunday September 20,
   12:05 HST / 18:05 New York. Requires the host/app and provider availability;
   request local credential setup if needed. Pause after first due attempt.
-- Current M2 scope: [synthetic depth state](M2-SYNTHETIC-BOOK.md), offline
+- Latest increment: [provider depth feasibility review](PROJECTX-DEPTH-REVIEW.md).
+  User reports Topstep API access only, no Level 2, and two separate Bookmap
+  subscriptions: Global for the platform and BookmapData CME for the raw feed.
+  ProjectX depth is documented, but bootstrap/deletion/continuity semantics and
+  account entitlement are not verified. Do not wire it into the synthetic book.
+  Next: assess the existing Bookmap connection and supported read-only add-on
+  route before adding metrics or requiring another subscription. External data
+  use and actual instrument capabilities remain unverified.
+- Prior M2 scope: [synthetic depth state](M2-SYNTHETIC-BOOK.md), offline
   bootstrap/update/invalidation atop the immutable depth input contracts.
 - Completed and reviewed: 13 new book-state tests; full Windows Python 3.12.10
   suite **362 passed / 0 failed / 0 errored / 0 skipped**, 11.107 seconds.
-  Current-increment macOS CI is pending at commit time. Synthetic state is never
+  Exact `15c49e8` CI run 35411986251 passed all four Windows/macOS Python 3.11/3.12
+  jobs, each 362/0/0/0. Synthetic state is never
   treated as proof of a complete exchange book or live readiness.
 - Completed/reviewed first increment: 17 new schema tests; full Windows Python
   3.12.10 suite **349 passed / 0 failed / 0 errored / 0 skipped**, 10.995 seconds.
@@ -31,8 +40,9 @@ Historical candles are visibly restored; active candle updates remain unverified
 - Preserve the original databases/backups and prior isolated capture code.
   Use a fresh isolated committed checkout for the deferred real-provider check.
 - Astra Medium remains recommended for M2 book-state design and live integrity
-  review. Next proposed scope: synthetic book-derived observations with explicit
-  unavailable states and units; define partial-depth sufficiency first.
+  review. The user superseded further synthetic observations with provider
+  verification first. This documentation-only review did not rerun tests or
+  access authenticated depth; no application/runtime files changed.
   The next increment requires user approval.
 
 ---

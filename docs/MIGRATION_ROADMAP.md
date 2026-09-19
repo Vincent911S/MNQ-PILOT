@@ -5,6 +5,9 @@ PENDING**. The user permits independent M2 work while four live acceptance tasks
 remain open. [M2 depth contracts](M2-DEPTH-CONTRACTS.md) defines the first bounded
 increment, followed by [synthetic book state](M2-SYNTHETIC-BOOK.md). Live depth
 integration is not authorized by passing these synthetic tests.
+The next proposed metrics increment is superseded by
+[provider verification](PROJECTX-DEPTH-REVIEW.md): assess the user's existing
+Bookmap source before implementing more synthetic features or a depth adapter.
 
 Previous closeout status: [M1 acceptance record](M1-CLOSEOUT.md) consolidates the
 verified offline gates, read-only real-recording inspection, subscription

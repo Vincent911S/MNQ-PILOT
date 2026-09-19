@@ -1,6 +1,11 @@
 # MNQ PILOT: current architecture and migration assessment
 
-Current increment: [M2 synthetic depth state](M2-SYNTHETIC-BOOK.md), an offline
+Current finding: [provider depth review](PROJECTX-DEPTH-REVIEW.md). The user has
+no Topstep Level 2 and reports separate Bookmap Global platform and BookmapData
+CME feed subscriptions. Bookmap add-on feasibility is
+the next decision; no real depth adapter or verified snapshot semantics exist.
+
+Prior increment: [M2 synthetic depth state](M2-SYNTHETIC-BOOK.md), an offline
 single-writer bootstrap/update/invalidation model built on the
 [depth contracts](M2-DEPTH-CONTRACTS.md). No runtime wiring or feature calculation.
 M1 is **CONDITIONALLY COMPLETE / LIVE VALIDATION PENDING** under the user's
