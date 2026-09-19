@@ -14,8 +14,25 @@ See [CANDLESTICK-INVESTIGATION.md](CANDLESTICK-INVESTIGATION.md).
 - Isolated authenticated verification restored 100 visible historical candles
   from 12,511 downloaded MNQZ6 bars, retained after `tail_download` validation
   failure. Zero live prints arrived. Feed stopped, entries disarmed. Active-session
-  print delivery and handoff/reconnect continuity remain unverified. macOS
-  verification of this fix is pending.
+  print delivery and handoff/reconnect continuity remain unverified.
+- Verified CI for `cfc16ea1b10464ef56448d0e0ae1ccb23e2095f9`:
+  [run 35410774972](https://github.com/Vincent911S/MNQ-PILOT/actions/runs/35410774972),
+  Windows/macOS Python 3.11.9 and 3.12.10, each **332/0/0/0**.
+  This establishes offline portability, not authenticated macOS operation.
+- At 2026-09-18 14:53 HST the isolated feed was stopped/disarmed, no position
+  or pending order. No new provider request was made during the weekend closure.
+  Next regular opening: Sunday September 20, 18:00 New York / 12:00 HST,
+  subject to provider availability and any exchange schedule exception.
+- Before collecting new evidence, use a fresh isolated copy of the committed
+  code; the prior isolated capture uses an earlier in-progress code digest.
+  Preserve that copy and its artifacts for reproducibility.
+- Pass criteria: successful historical handoff; fresh MNQZ6 receipt identity;
+  visible candle updates across a completed-minute boundary; no duplicate seam
+  minutes or unexplained gaps; disarmed throughout; valid nonempty capture and
+  matching offline replay using identical code. Then, only after regression
+  verification succeeds, resume controlled automatic reconnect acceptance.
+  Fail/stop on warmup failure, missing/stale receipts in an active session,
+  capture invalidity, identity anomaly, parity mismatch, or unexpected position.
 - Next: finish regression verification before resuming M1 acceptance. Astra
   Medium remains appropriate for provider/handoff and replay-integrity work.
 

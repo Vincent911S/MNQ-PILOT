@@ -73,7 +73,20 @@ code digest; no expected outcomes or code-hash guard were bypassed.
 Final Windows suite: 332/0/0/0 in 10.655 seconds.
 Active-session prints, automatic reconnect, and provider handoff continuity are
 not established by these offline tests. Do not resume M1 acceptance on the
-strength of historical candles alone. macOS verification of this fix is pending.
+strength of historical candles alone.
+
+Follow-up verification: exact commit `cfc16ea1b10464ef56448d0e0ae1ccb23e2095f9`
+passed [CI run 35410774972](https://github.com/Vincent911S/MNQ-PILOT/actions/runs/35410774972).
+Windows and macOS, Python 3.11.9 and 3.12.10: each 332 passed, zero failed,
+errored or skipped. Authenticated macOS operation remains untested.
+
+The next requested validation was checked at Friday 2026-09-18 14:53 HST
+(20:53 New York). No fresh provider attempt was made during weekend closure.
+[CME's Micro E-mini hours](https://www.cmegroup.com/articles/faqs/micro-e-mini-equity-index-futures-frequently-asked-questions.html)
+place the next regular opening at Sunday September 20, 18:00 New York / noon
+Hawaii, subject to exceptions and provider availability. This schedule check
+does not retroactively prove the exact exception in the original failed run.
+Active-session verification remains blocked until fresh market data is available.
 
 Changed files: `pilot/server.py`, `dist/app.js`, `tests/test_chart_history.py`
 inside `MNQ-Pilot/`, this report and `docs/SESSION-HANDOFF.md`.
