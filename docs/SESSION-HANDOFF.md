@@ -1,4 +1,27 @@
-# MNQ PILOT session handoff — M1 closeout
+# MNQ PILOT session handoff — candlestick investigation
+
+Updated **2026-09-18 HST**. M1 acceptance and M2 are paused by user request.
+See [CANDLESTICK-INVESTIGATION.md](CANDLESTICK-INVESTIGATION.md).
+
+- Branch `codex/m1-closeout`, investigation base `da0b9e0`.
+- Confirmed display defect: validated history is lost from the UI when strict
+  trading warmup fails. This path exists in the original baseline; it is not
+  proven to be a new subscription regression.
+- Fix: bounded display-only historical candles in `chart.bars`, separate from
+  engine market/readiness, with overlap exclusion and safe stage diagnostics.
+- Windows offline suite: **332 passed / 0 failed / 0 errored / 0 skipped**.
+  Strategy/risk/order logic and original databases/backups are untouched.
+- Isolated authenticated verification restored 100 visible historical candles
+  from 12,511 downloaded MNQZ6 bars, retained after `tail_download` validation
+  failure. Zero live prints arrived. Feed stopped, entries disarmed. Active-session
+  print delivery and handoff/reconnect continuity remain unverified. macOS
+  verification of this fix is pending.
+- Next: finish regression verification before resuming M1 acceptance. Astra
+  Medium remains appropriate for provider/handoff and replay-integrity work.
+
+---
+
+# Archived checkpoint — M1 closeout
 
 Updated **2026-09-18 HST**. User requested finishing M1. Full sign-off is still
 pending; see [M1-CLOSEOUT.md](M1-CLOSEOUT.md) for precise evidence and blockers.

@@ -41,6 +41,7 @@ class App:
         self.history_quality=None;self.last_market_event=None;self.connection_id=None
         self.history_cancel=None;self.history_retry=False;self.receipt_sequence=0;self.gap_open=False;self.last_stream_evidence=None
         self.capture_requested=False;self.replay_capture=None;self.capture_error=None
+        self.chart_history=[];self.history_diagnostic=None
 
     def trace(self,kind,**payload):
         if self.replay_capture:self.replay_capture.append(kind,**payload)
@@ -119,7 +120,7 @@ class App:
         def run():
             from .historical import download_bars,read_bars
             from .backfill import prepare_history
-            plan=budget=None
+            plan=budget=None;stage='history_download';row_count=0
             try:
                 calendar=default_calendar()
                 plan=plan_history(self.engine.cfg,contract['id'],cutoff,calendar)
@@ -135,11 +136,17 @@ class App:
                                             calendar=calendar,budget=budget)
                     with self.lock:
                         if not current():return
+                        # Display-only validated OHLC; never seed trading state before handoff.
+                        self.chart_history=[asdict(b) for b in rows[-100:]]
+                        row_count=len(rows)
+                        self.history_diagnostic={'stage':'waiting_for_seam','downloaded_bars':row_count}
                         self.history_status='Finishing the first minute for a complete history/live handoff'
                     if cancel.wait(max(0,(seam-datetime.now(timezone.utc)).total_seconds())):return
                     budget.tail=True
+                    stage='tail_download'
                     download_bars(budget,contract,cutoff,seam,tail,cancel,progress)
                     rows+=list(read_bars(tail));budget.check_rows(len(rows))
+                    row_count=len(rows);stage='prepare_history'
                     context=prepare_history(rows,seam)
                     if cancel.is_set():return
                     quality=observed_coverage(rows,start,seam)
@@ -149,6 +156,7 @@ class App:
                     except OSError:pass  # Cache availability cannot invalidate valid downloaded history.
                     with self.lock:
                         if not current():return
+                        stage='live_handoff'
                         if self.history_gap:
                             raise ValueError('Live subscription did not cover the history handoff')
                         market,buffered=historical_handoff(self.engine.cfg,context,self.history_buffer,seam)
@@ -164,11 +172,16 @@ class App:
                             if self.lab:self.lab.submit(p)
                         self.history_buffer=[];self.bootstrap=False
                         self.history_quality=quality
+                        self.chart_history=[asdict(b) for b in rows[-100:]]
+                        self.history_diagnostic={'stage':'complete','downloaded_bars':row_count}
                         self.history_status=f'Loaded {len(rows):,} bars · candle-based VWAP/profile approximation · live from {seam.isoformat()}'
             except Exception as error:
                 with self.lock:
                     if not current():return
                     self.bootstrap=False;self.history_quality=None;self.history_status='Historical warmup unavailable; collecting live bars. Reconnect to retry.'
+                    # Whitelisted stage/type only: provider exception messages may contain secrets.
+                    self.history_diagnostic={'stage':'failed','failed_stage':stage,'downloaded_bars':row_count,
+                                             'error_kind':'validation' if isinstance(error,ValueError) else 'operation'}
                     if isinstance(error,HistoryBudgetExceeded):
                         self.history_quality=dict(contract_id=contract['id'],retrieval_status='budget_exhausted',
                             reason=str(error),retrieval_plan=plan.report([],calendar),budget_used=budget.report())
@@ -185,6 +198,7 @@ class App:
         if self.history_thread and self.history_thread.is_alive():raise ValueError('Wait for the history worker to stop before changing source')
         if self.engine.position:raise ValueError('Flatten the current paper position before changing source')
         self.replay_capture=None;self.capture_error=None
+        self.chart_history=[];self.history_diagnostic=None
         self.close_lab()
         filename='shadow-independent.sqlite' if source=='shadow' and self.paper_session=='all' else f'{source}.sqlite'
         self.replace_engine(self.root/'data'/filename,paper_config(self.cfg,self.paper_session,self.paper_strategy) if source=='shadow' else self.cfg,source)
@@ -370,9 +384,18 @@ class App:
     def snapshot(self):
         with self.lock:
             self.check_feed()
-            state=self.engine.snapshot();state.update(connection=self.connection,feed_complete=self.feed_complete,contract=self.contract,
+            state=self.engine.snapshot()
+            live=state['market']['bars']
+            # Never overlap a live-built minute or fill a gap in the live stream.
+            history=[b for b in self.chart_history if not live or stamp(b['timestamp'])<stamp(live[0]['timestamp'])]
+            state['chart']={'bars':(history+live)[-100:],'historical_bars':len(history),
+                            'basis':'Display-only historical OHLC and observed market bars; gaps are not filled',
+                            'controls_trading':False}
+            state['chart']['historical_bars']=min(len(history),max(0,100-len(live)))
+            state.update(connection=self.connection,feed_complete=self.feed_complete,contract=self.contract,
                  adaptive={'enabled':self.adaptive_enabled,**(self.lab.snapshot() if self.lab else {'status':'Connect real data to run the research worker','champion':None})},
                  history_status=self.history_status,history_loading=self.bootstrap,
+                 history_diagnostic=self.history_diagnostic,
                  market_data={'connection_id':self.connection_id,'last_received_event':self.last_market_event,
                               'replay_capture':{'enabled_for_next_connect':self.capture_requested,
                                                 'records':len(self.replay_capture.records) if self.replay_capture else 0,
