@@ -1,8 +1,9 @@
 # MNQ PILOT: current architecture and migration assessment
 
 Current increment: [standalone depth evidence probe](M2-DEPTH-PROBE.md), following
-the [provider depth review](PROJECTX-DEPTH-REVIEW.md). The user is willing to
-obtain TopstepX Level 2; activation remains unconfirmed. The isolated diagnostic
+the [provider depth review](PROJECTX-DEPTH-REVIEW.md). The user activated Level 2;
+the [September 21 capture](M2-DEPTH-LIVE-CHECK.md) confirms MNQ API depth delivery.
+Startup sentinel timestamps and quantity semantics require review. The isolated diagnostic
 does not feed a book, feature, strategy or UI. No production depth adapter or
 verified snapshot/reset semantics exist. Bookmap Global and BookmapData CME
 remain separate subscriptions; a Bookmap bridge is not implemented.

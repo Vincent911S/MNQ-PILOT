@@ -1,7 +1,7 @@
 # MNQ PILOT session handoff — conditional M2 start
 
-Updated **2026-09-18 HST**. Current branch `codex/m2-depth-probe`, based on
-`53524f7`. User authorized unrelated M2 work under an explicit exception.
+Updated **2026-09-21 HST**. Current branch `codex/m2-depth-probe`, implemented
+probe at `0d097f6`. User authorized unrelated M2 work under an explicit exception.
 
 **M1 status: CONDITIONALLY COMPLETE / LIVE VALIDATION PENDING.**
 Do not mark M1 accepted. The candle fix is CI-verified but live-session-unverified.
@@ -12,16 +12,25 @@ Historical candles are visibly restored; active candle updates remain unverified
   handoff, controlled automatic reconnect, and nonempty replay parity.
 - Scheduled follow-up: `mnq-m1-deferred-live-validation`, Sunday September 20,
   12:05 HST / 18:05 New York. Requires the host/app and provider availability;
-  request local credential setup if needed. Pause after first due attempt.
+  paused after its first due notification on September 21. Isolated M1 runtime
+  and local credential setup remain required; no M1 acceptance evidence added.
+- Latest result: [first real depth capture](M2-DEPTH-LIVE-CHECK.md), September 21.
+  User activated Level 2; one read-only MNQZ6 capture passed transport criteria:
+  1,000 accepted / 0 invalid / 0 foreign, acknowledgement and clean bounded stop.
+  392 pre-ack events include 391 year-0001 timestamps; 608 post-ack events have
+  current timestamps. Startup events cannot be assumed fresh feature inputs.
+  Depth delivery is observed; snapshot/deletion/recovery semantics and DOM
+  comparison remain open. Preserve the ignored capture; no live book integration.
 - Current increment: [standalone read-only depth probe](M2-DEPTH-PROBE.md).
-  User is willing to obtain TopstepX Level 2; activation is not yet confirmed.
+  Level 2 activation is now user-confirmed and API depth delivery observed.
   Implemented bounded sanitized evidence capture, with no book/feature/runtime
   integration or automatic reconnect. No authenticated capture during development.
-  Next: after activation, use the documented controlled capture criteria before
-  interpreting provider depth. Book bootstrap/reset semantics remain unverified.
+  Next: verify provider startup/quantity/reset semantics and DOM correspondence
+  before adapter implementation. Book bootstrap/reset semantics remain unverified.
   Full Windows Python 3.12.10 offline suite: **378 passed / 0 failed / 0 errored /
-  0 skipped**, 11.228 seconds; 16 new focused tests. Current-increment macOS CI
-  pending at commit time. No authenticated provider call or runtime DB access.
+  0 skipped**, 11.228 seconds; 16 new focused tests. Exact commit CI run 35413263220
+  passed all four Windows/macOS Python 3.11/3.12 jobs, each 378/0/0/0. One Windows
+  authenticated depth diagnostic now ran; no runtime DB access or macOS live test.
 - Prior increment: [provider depth feasibility review](PROJECTX-DEPTH-REVIEW.md).
   User reports Topstep API access only, no Level 2, and two separate Bookmap
   subscriptions: Global for the platform and BookmapData CME for the raw feed.
@@ -46,7 +55,8 @@ Historical candles are visibly restored; active candle updates remain unverified
   strategy/risk/order changes, or runtime database modification.
 - Dependency assessment: schemas and synthetic tests do not depend on live M1
   paths. Reassess and stop for material risk before using live prints, bars,
-  handoff or reconnect in M2. No depth entitlement/semantics are yet certified.
+  handoff or reconnect in M2. Depth delivery is observed, but book semantics and
+  continuity are not certified.
 - Preserve the original databases/backups and prior isolated capture code.
   Use a fresh isolated committed checkout for the deferred real-provider check.
 - Astra Medium remains recommended for M2 book-state design and live integrity
