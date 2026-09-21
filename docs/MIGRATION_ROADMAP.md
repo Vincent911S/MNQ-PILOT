@@ -12,6 +12,9 @@ increment is a [read-only depth evidence probe](M2-DEPTH-PROBE.md), without
 runtime book integration. [First real capture](M2-DEPTH-LIVE-CHECK.md) on September
 21 confirms MNQ depth delivery after user-reported activation. Startup completion,
 quantity/deletion rules, DOM comparison and recovery evidence remain open.
+The [offline semantics study](M2-DEPTH-SEMANTICS.md) makes candidate rules
+reproducibly comparable without promoting a production adapter. Quantity and
+bootstrap verification remain required; no order-flow feature is enabled.
 
 Previous closeout status: [M1 acceptance record](M1-CLOSEOUT.md) consolidates the
 verified offline gates, read-only real-recording inspection, subscription

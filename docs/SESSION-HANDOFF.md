@@ -1,7 +1,7 @@
 # MNQ PILOT session handoff — conditional M2 start
 
-Updated **2026-09-21 HST**. Current branch `codex/m2-depth-probe`, implemented
-probe at `0d097f6`. User authorized unrelated M2 work under an explicit exception.
+Updated **2026-09-21 HST**. Current branch `codex/m2-depth-semantics`, based on
+`30a46d3`; probe at `0d097f6`. User authorized unrelated M2 work under an explicit exception.
 
 **M1 status: CONDITIONALLY COMPLETE / LIVE VALIDATION PENDING.**
 Do not mark M1 accepted. The candle fix is CI-verified but live-session-unverified.
@@ -14,14 +14,27 @@ Historical candles are visibly restored; active candle updates remain unverified
   12:05 HST / 18:05 New York. Requires the host/app and provider availability;
   paused after its first due notification on September 21. Isolated M1 runtime
   and local credential setup remain required; no M1 acceptance evidence added.
-- Latest result: [first real depth capture](M2-DEPTH-LIVE-CHECK.md), September 21.
+- Current increment: [offline depth semantics study](M2-DEPTH-SEMANTICS.md).
+  Compare absolute volume, absolute currentVolume and additive volume against
+  same-stream best-price notifications. Both volume hypotheses match all 85
+  prices; quantity checks match 85/85 for absolute volume versus 25/85 additive.
+  This supports absolute volume but is not independent DOM evidence. Absolute currentVolume
+  yields an empty ladder. 21 absent-level zero updates prevent naive reuse of
+  the strict synthetic delete rule. No production adapter or readiness promotion.
+  Next evidence: matched DOM quantities and controlled startup/recovery, with
+  sentinel timestamps kept separate from fresh trade-flow observations.
+  Windows Python 3.12.10 offline suite: **389 passed / 0 failed / 0 errored /
+  0 skipped**, 11.025 seconds, including 11 new semantics tests. Real input hash
+  unchanged and all aggregate comparisons reproduced. New-increment macOS CI
+  pending at commit time; no additional authenticated session or runtime change.
+- Prior result: [first real depth capture](M2-DEPTH-LIVE-CHECK.md), September 21.
   User activated Level 2; one read-only MNQZ6 capture passed transport criteria:
   1,000 accepted / 0 invalid / 0 foreign, acknowledgement and clean bounded stop.
   392 pre-ack events include 391 year-0001 timestamps; 608 post-ack events have
   current timestamps. Startup events cannot be assumed fresh feature inputs.
   Depth delivery is observed; snapshot/deletion/recovery semantics and DOM
   comparison remain open. Preserve the ignored capture; no live book integration.
-- Current increment: [standalone read-only depth probe](M2-DEPTH-PROBE.md).
+- Prior increment: [standalone read-only depth probe](M2-DEPTH-PROBE.md).
   Level 2 activation is now user-confirmed and API depth delivery observed.
   Implemented bounded sanitized evidence capture, with no book/feature/runtime
   integration or automatic reconnect. No authenticated capture during development.

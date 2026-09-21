@@ -1,6 +1,11 @@
 # MNQ PILOT: current architecture and migration assessment
 
-Current increment: [standalone depth evidence probe](M2-DEPTH-PROBE.md), following
+Current increment: [offline depth semantics study](M2-DEPTH-SEMANTICS.md), a
+bounded diagnostic of the preserved capture. It compares hypotheses, never
+publishes a ready book, and leaves the synthetic model and live paths unchanged.
+Same-stream best-price agreement does not certify quantities or completeness.
+
+Prior increment: [standalone depth evidence probe](M2-DEPTH-PROBE.md), following
 the [provider depth review](PROJECTX-DEPTH-REVIEW.md). The user activated Level 2;
 the [September 21 capture](M2-DEPTH-LIVE-CHECK.md) confirms MNQ API depth delivery.
 Startup sentinel timestamps and quantity semantics require review. The isolated diagnostic
