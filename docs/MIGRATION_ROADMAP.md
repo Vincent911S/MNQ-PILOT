@@ -1,5 +1,13 @@
 # MNQ PILOT migration roadmap
 
+September 22 M2 update: [DOM comparison attempt](M2-DOM-CHECK-2026-09-22.md)
+was inconclusive. TopstepX disconnected the browser with a multiple-sessions
+warning after API startup, and the probe stopped at its 1,000-payload batch
+limit before acknowledgement. No synchronized quantity or depth recovery
+validation was obtained. Next: bounded large-startup diagnostic support and
+provider-permitted DOM/API comparison; Astra Medium recommended. No production
+depth integration or trading changes. M1 remains accepted with limitations.
+
 September 21 final acceptance: **M1 ACCEPTED WITH DOCUMENTED LIMITATIONS**.
 Fixed-code initial/reconnect handoffs and visible candles passed, including
 successful retries of two real empty tails. Two-epoch nonempty replay parity

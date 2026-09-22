@@ -1,5 +1,13 @@
 # MNQ PILOT session handoff — M1 accepted
 
+September 22 M2 update: [DOM comparison attempt](M2-DOM-CHECK-2026-09-22.md)
+was inconclusive. TopstepX disconnected the browser with a multiple-sessions
+warning after API startup, and the probe stopped at its 1,000-payload batch
+limit before acknowledgement. No synchronized quantity or depth recovery
+validation was obtained. Next: bounded large-startup diagnostic support and
+provider-permitted DOM/API comparison; Astra Medium recommended. No production
+depth integration or trading changes. M1 remains accepted with limitations.
+
 Updated **2026-09-21, 23:50 HST**. Branch `codex/m2-depth-semantics`.
 Tested application commit: `a69164ed9a2c4f6910304d38716f0edb4ec6ea08`.
 This closeout checkpoint changes documentation only; its commit follows that fix.
