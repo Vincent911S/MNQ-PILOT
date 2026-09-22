@@ -3,35 +3,23 @@
 Started 2026-09-18, from application checkpoint
 `be94d7ef3c8b6ba55d9c73de9293e2f5dc88a60a`.
 
-Latest fix: the empty completed-minute tail rejection is now isolated; bounded
-empty-tail retries pass 397 offline tests. Updated-code live recovery and parity
-remain required; see the [fix record](M1-LIVE-VALIDATION-2026-09-21.md).
+**M1 ACCEPTED WITH DOCUMENTED LIMITATIONS — 2026-09-21, 23:50 HST.**
 
-**Latest decision (2026-09-21): M1 NOT YET ACCEPTED.**
-Prior status remains conditionally complete, with live validation pending.
-[Live acceptance evidence](M1-LIVE-VALIDATION-2026-09-21.md) confirms visible live
-candles, one successful handoff and nonempty replay parity. A second startup
-failed validation at `tail_download`; the controlled socket interruption was
-not triggered. Warmup reliability and automatic recovery remain open.
+[Final live evidence](M1-LIVE-VALIDATION-2026-09-21.md#final-acceptance--september-21-2350-hst--september-22-0950-utc)
+verifies fixed code `a69164e`: visible candles, successful initial and recovery
+handoffs, controlled socket interruption/new epoch, and two-epoch nonempty replay
+parity. Empty provider tails occurred on both handoffs and recovered using the
+bounded retry. 397 tests pass locally and in all four Windows/macOS CI jobs.
 
-The user accepted the documented calendar/cache/diagnostic-readiness limitations
-for bounded closeout if live validation passes. These scope decisions are closed;
-the remaining live failure is not waived. Additional M2 work is paused.
+The user accepted unknown calendar dates staying unavailable, deferred cache
+revision/shared-quota work and diagnostic-only readiness. Those limitations do
+not block bounded M1 closeout. Authenticated macOS operation is untested.
+No strategy/risk/order changes. Original runtime databases/backups preserved.
+No additional M2 work starts as part of this acceptance. Scheduled follow-up
+remains paused; no additional M1 live reminder is needed.
 
-
-The local follow-up `mnq-m1-deferred-live-validation` is scheduled for Sunday
-September 20 at 12:05 HST / 18:05 New York, subject to app/host and provider
-availability. It must pause after its first due attempt/notification. Credentials
-stay local; unavailable credentials require a user setup step, not skipped gates.
-
-Before M2 work depends on live prints, live bar emission, handoff or reconnect,
-assess the deferred gate explicitly and stop if its uncertainty creates material
-risk. The first M2 increment is offline depth schemas and capability evidence
-only: no adapter or active data processing consumes those unverified paths.
-Calendar limitations and cache/shared-quota dispositions listed below remain
-documented limitations/open decisions; this exception does not certify them.
-The baseline milestone-row tests pass; the broader startup proposal and subsequent
-handoffs still contain requirements that must not be described as delivered.
+The sections below retain the original closeout review as historical context.
+Their open items are disposed by the final evidence and accepted limitations.
 
 ## Acceptance evidence
 
@@ -149,7 +137,7 @@ legacy rows; zero anomalies is not proof of their chronology or completeness.
 Detailed evidence stays outside Git in
 `.local-backups/m1-closeout-runtime-audit.json`.
 
-## Remaining decisions and evidence before full sign-off
+## Original remaining decisions — now resolved for bounded closeout
 
 1. **Controlled real feed/reconnect validation.** Obtain a new data-only capture
    from the current application. Record the exact contract, distinct reconnect

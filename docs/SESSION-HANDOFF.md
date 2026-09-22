@@ -1,24 +1,30 @@
-# MNQ PILOT session handoff — M1 warmup fix awaiting live verification
+# MNQ PILOT session handoff — M1 accepted
 
-Updated **2026-09-21 HST**. Branch `codex/m2-depth-semantics`; previous checkpoint
-`306a507`. **M1 NOT YET ACCEPTED; additional M2 paused.**
+Updated **2026-09-21, 23:50 HST**. Branch `codex/m2-depth-semantics`.
+Tested application commit: `a69164ed9a2c4f6910304d38716f0edb4ec6ea08`.
+This closeout checkpoint changes documentation only; its commit follows that fix.
 
-[Live report and fix](M1-LIVE-VALIDATION-2026-09-21.md) records the exact rejection:
-empty one-minute tail at 03:50:00.002531 UTC, after a controlled socket reconnect.
-The fix retries only empty completed tails, five attempts maximum with two-second
-cancellable waits and existing budgets. The seam and strict validation are unchanged.
-No strategy/risk/order changes. Original databases/backups and captures preserved.
+**M1 ACCEPTED WITH DOCUMENTED LIMITATIONS.**
+[Final evidence](M1-LIVE-VALIDATION-2026-09-21.md) and [closeout](M1-CLOSEOUT.md).
+Both initial and recovery tails returned empty just after the minute boundary;
+bounded retries recovered both. Candles visibly render and continue across a
+minute boundary after automatic reconnect. Replay: 1,398 records / 566 applied
+prints / 2 epochs / parity true. Audit: 822 valid-provenance prints, zero anomalies;
+SQLite integrity ok. Entries disarmed, adaptive disabled, flat throughout observed
+checks. Isolated feed stopped; launcher can be closed. Preserve all artifacts in
+`C:\Users\vince\AppData\Local\Temp\MNQ-Pilot-M1-tail-fix-56h19jfj\MNQ-Pilot\data`.
+Original runtime databases/backups unchanged; no trading/risk/order changes.
 
-Windows full offline suite: **397 passed / 0 failed / 0 errored / 0 skipped**,
-11.420 seconds. Eight new regression tests. Updated-code macOS CI and live checks
-remain pending; authenticated macOS behavior is untested.
+**397 passed / 0 failed / 0 errored / 0 skipped**, local Windows and each of four
+Windows/macOS Python 3.11/3.12 exact-code CI jobs (run 35684802704).
+Authenticated macOS remains untested. Accepted limits: unknown calendar intervals
+unavailable, cache revision refresh/shared quota deferred, readiness diagnostic.
+Scheduled follow-up remains paused. M1 acceptance gates are closed for bounded scope.
 
-Next: launch the fresh isolated fixed-code runtime, validate startup and automatic
-reconnect, then export matching-code replay and audit. **Astra Medium** remains
-appropriate for provider timing, recovery and parity review. Earlier visible
-candles and replay success do not waive this gate. User accepted the bounded
-calendar/cache/diagnostic-readiness limitations conditional on live gates passing.
-Scheduled follow-up stays paused. Do not begin further M2 implementation.
+Next recommended increment: **M2 provider depth quantity/bootstrap/recovery
+validation**, requiring **Astra Medium** for provider semantics and state integrity.
+No production depth adapter or new trading behavior is approved by M1 acceptance.
+Stop here and wait for the user's next-increment approval. No merges.
 
 - Current increment: [offline depth semantics study](M2-DEPTH-SEMANTICS.md).
   Compare absolute volume, absolute currentVolume and additive volume against

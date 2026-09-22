@@ -1,6 +1,6 @@
 # M1 live acceptance — September 21, 2026
 
-**Conclusion: M1 NOT YET ACCEPTED.** The prior conditional-development status is
+**Initial attempt (superseded by final acceptance below): M1 NOT YET ACCEPTED.** The prior conditional-development status is
 retained, but additional M2 work is paused at the user's request until closeout.
 
 Tested application: `fa1fabe4b224a7eeae14d83bf54643d92ac65949`, branch
@@ -114,3 +114,59 @@ Next: fresh isolated runtime with this fix, successful startup and automatic
 reconnect, then matching-code multi-epoch replay and provenance audit. M1 is
 not yet accepted. Preserve all earlier captures; do not use changed code to
 replay a bundle that requires its original code digest.
+
+## Final acceptance — September 21, 23:50 HST / September 22, 09:50 UTC
+
+**M1 ACCEPTED WITH DOCUMENTED LIMITATIONS.** The user's bounded calendar/cache
+scope acceptance and all remaining controlled live gates are now satisfied.
+This supersedes the earlier failed-attempt conclusions above.
+
+Exact tested code: `a69164ed9a2c4f6910304d38716f0edb4ec6ea08`.
+Windows Python 3.12.10, MNQZ6 / `CON.F.US.MNQ.Z26`, entries disarmed, adaptive
+research disabled, no position/pending order. The isolated socket-only harness
+leaves the production reconnect loop and stop flag unchanged. No Practice or
+broker order action occurred. Original runtime databases/backups untouched.
+
+- Initial historical tail was empty at 09:48:00.196330 UTC; its bounded retry
+  succeeded. Handoff applied at 09:48:03.369992 with fixed seam 09:48:00.
+- Isolated socket interrupted at 09:48:31.118802. The application recorded GAP,
+  a new acknowledged epoch and DATA_RESUME, remaining disarmed.
+- Recovery tail was empty at 09:49:00.015153; retry succeeded. Handoff applied
+  at 09:49:03.153116 with fixed seam 09:49:00. Both contexts contain 13,294
+  uniquely timestamped historical bars. This directly verifies the publication
+  timing failure and recovery on two real requests.
+- Recovered candles visibly rendered; final chart shows consecutive 23:47 and
+  23:48 historical bars, then 23:49 and 23:50 live bars HST. No duplicate/gap at
+  the inspected seam; intentional socket loss is explicitly recorded.
+- Final bundle: **1,398 records, 566 applied prints, 2 epochs, parity true**.
+  Includes 822 receipts, two historical contexts and one gap reset. Applied-input
+  parity is not a claim of complete exchange delivery or strategy profitability.
+- Journal: **822 prints**, 319 first-epoch and 503 second-epoch; all complete valid
+  provenance, zero structural anomalies or local receipt holes. SQLite integrity
+  is `ok`, foreign-key check empty. Stored/applied differences reflect warmup and
+  historical summarization, not dropped database records.
+- Exact-code CI: **397 passed / 0 failed / 0 errored / 0 skipped in each of four
+  Windows/macOS Python 3.11/3.12 jobs**, plus the same Windows local result.
+  [CI run](https://github.com/Vincent911S/MNQ-PILOT/actions/runs/35684802704).
+  Authenticated macOS operation remains untested.
+
+Connection identities: `76bdcbf794e36b9e6ce07bfd6b0b5dfd` then
+`72de335a8581a0d815a64b6148984db0`. Recorded interval:
+09:47:43.362269–09:50:25.668358 UTC (receipt times).
+
+Final isolated application:
+`C:\Users\vince\AppData\Local\Temp\MNQ-Pilot-M1-tail-fix-56h19jfj\MNQ-Pilot`.
+Its `data/` preserves `m1-final.mnq-replay.json`, `m1-final-replay-result.json`,
+`m1-final-audit.json`, `before-reconnect.json`, `final-live-state.json`,
+`socket-interruption-result.json`, `warmup-diagnostic.jsonl`, and
+`shadow-independent.sqlite`. Bundle SHA-256:
+`5ceef2468c58180e4ebbfb642948b8e2b88c0472af7ba541ed9b8d3a89f47444`.
+The feed was stopped before export. The launcher may be closed; keep artifacts.
+
+Accepted limitations remain: unknown holiday/expiry intervals unavailable;
+provider cache revision refresh and shared-client quota coordination deferred;
+readiness diagnostic only; OHLC-derived profiles approximate. Bounded retry
+exhaustion still fails safely. No live-trading certification is implied.
+No merge, runtime-data push, strategy/risk/order change or further M2 increment.
+Next proposed work is M2 provider depth quantity/bootstrap/recovery validation;
+Astra Medium is recommended. Wait for the user's next-increment approval.
