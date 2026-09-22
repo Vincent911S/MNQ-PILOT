@@ -36,3 +36,11 @@ failure. Use the existing offline analyzer only after these gates pass. Preserve
 prior captures. Account credentials stay local; no browser token reuse, account
 queries, orders or session-limit bypass. API login may disconnect TopstepX UI.
 Startup completion and depth recovery remain separate unverified semantics gates.
+
+## Completed API-only verification
+
+[September 22 result](M2-API-DEPTH-VALIDATION.md): 8,987 clean observations,
+acknowledgement, normal duration stop, largest startup batch 1,187, no unprocessed
+batch remainder. Exact-code CI passed 400 tests on all four jobs. The bounded
+capture fix is verified; three post-ack hypothesis discrepancies and depth
+recovery semantics remain follow-up work, with no book readiness promotion.

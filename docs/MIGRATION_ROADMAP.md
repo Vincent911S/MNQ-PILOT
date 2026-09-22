@@ -1,11 +1,13 @@
 # MNQ PILOT migration roadmap
 
-Current M2 increment: [bounded large depth batches](M2-DEPTH-BATCHES.md).
-400 Windows offline tests pass; API-only live validation is pending local
-credential setup. User no longer requires simultaneous TopstepX DOM access.
-10,000-observation/1 MiB bounds remain enforced, including within-batch deadline
-and truncation evidence. No production book integration or trading changes.
-M1 remains accepted. Earlier DOM-attempt notes below are historical context.
+Latest M2 result: [API-only validation](M2-API-DEPTH-VALIDATION.md) passed on
+`7b68023`: 8,987 valid observations, ack, clean duration stop, largest batch 1,187.
+400 tests pass in all four Windows/macOS CI jobs. Absolute-volume reconstruction
+has three post-ack comparison discrepancies; completeness/readiness remain
+unknown. Next: investigate those discrepancies and depth startup/reset/reconnect
+semantics (Astra Medium), before production integration. Browser DOM comparison
+is not a prerequisite for API capture. M1 remains accepted; no trading changes.
+Stop before the next major increment; preserve the ignored raw capture.
 
 September 22 M2 update: [DOM comparison attempt](M2-DOM-CHECK-2026-09-22.md)
 was inconclusive. TopstepX disconnected the browser with a multiple-sessions
