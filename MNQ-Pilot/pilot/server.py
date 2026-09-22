@@ -118,7 +118,7 @@ class App:
         cutoff=datetime.now(timezone.utc).replace(second=0,microsecond=0)
         seam=cutoff+timedelta(minutes=1)
         def run():
-            from .historical import download_bars,read_bars
+            from .historical import download_tail,read_bars,EmptyDatasetError
             from .backfill import prepare_history
             plan=budget=None;stage='history_download';row_count=0
             try:
@@ -144,7 +144,7 @@ class App:
                     if cancel.wait(max(0,(seam-datetime.now(timezone.utc)).total_seconds())):return
                     budget.tail=True
                     stage='tail_download'
-                    download_bars(budget,contract,cutoff,seam,tail,cancel,progress)
+                    download_tail(budget,contract,cutoff,seam,tail,cancel,progress)
                     rows+=list(read_bars(tail));budget.check_rows(len(rows))
                     row_count=len(rows);stage='prepare_history'
                     context=prepare_history(rows,seam)
@@ -182,6 +182,8 @@ class App:
                     # Whitelisted stage/type only: provider exception messages may contain secrets.
                     self.history_diagnostic={'stage':'failed','failed_stage':stage,'downloaded_bars':row_count,
                                              'error_kind':'validation' if isinstance(error,ValueError) else 'operation'}
+                    if isinstance(error,EmptyDatasetError):
+                        self.history_diagnostic['reason']='empty_completed_history'
                     if isinstance(error,HistoryBudgetExceeded):
                         self.history_quality=dict(contract_id=contract['id'],retrieval_status='budget_exhausted',
                             reason=str(error),retrieval_plan=plan.report([],calendar),budget_used=budget.report())

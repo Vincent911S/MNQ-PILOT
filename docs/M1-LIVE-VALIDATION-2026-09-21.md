@@ -83,3 +83,34 @@ do not bypass validation or substitute fabricated bars. If needed, make the
 smallest infrastructure correction, add regression tests and rerun the suite.
 Then repeat controlled socket recovery and matching-code multi-epoch replay.
 Do not mark M1 accepted or continue M2 until the remaining gate passes explicitly.
+
+## Warmup fix prepared — September 21 HST
+
+The diagnostic rerun pinpointed the failure: a fixed tail request started at
+`2026-09-22T03:50:00.002531Z` for `[03:49,03:50)` and produced only a CSV header.
+The exception came from `inspect_dataset` rejecting zero rows, not the future
+range check or malformed OHLC. This occurred during automatic recovery after
+an isolated socket interruption at `03:49:30.384306Z`; a new acknowledged epoch
+was established at `03:49:36.019581Z`. Recovery then failed at the empty tail.
+Provider completed-bar publication lag is consistent with this observation;
+post-fix real-provider retries still need verification.
+
+The infrastructure correction adds a typed empty-dataset error and retries
+only the fixed one-minute tail: at most five attempts, two-second cancellable
+waits, each charged to the existing request/row budget. Other validation and
+transport failures are not retried. An exhausted empty result remains a failure
+with the sanitized reason `empty_completed_history`. The seam, partial-bar
+exclusion, trading calculations, risk rules and execution are unchanged.
+
+Windows Python 3.12.10 full offline suite: **397 passed / 0 failed / 0 errored /
+0 skipped**, 11.420 seconds, including eight new tests. The first sandboxed
+attempt was blocked by Windows temporary-directory permissions; the complete
+rerun outside that sandbox passed with the offline network guard enabled.
+Updated-code macOS CI and live acceptance remain pending at this checkpoint.
+
+Changed application/test files: `pilot/historical.py`, `pilot/server.py`,
+`tests/test_history_tail.py`, `tests/test_history_startup.py` (under MNQ-Pilot).
+Next: fresh isolated runtime with this fix, successful startup and automatic
+reconnect, then matching-code multi-epoch replay and provenance audit. M1 is
+not yet accepted. Preserve all earlier captures; do not use changed code to
+replay a bundle that requires its original code digest.

@@ -69,7 +69,7 @@ class StartupTests(unittest.TestCase):
         self.addCleanup(self.app.close)
         self.addCleanup(self.app.stop)
         self.app.paper_session='all';self.app.adaptive_enabled=False;self.app.change_source('shadow')
-    def run_loader(self,gap=False,late=False,unavailable=False,seam=SEAM,epoch=False):
+    def run_loader(self,gap=False,late=False,unavailable=False,seam=SEAM,epoch=False,tail_empty=False):
         a=self.app;cutoff=seam-timedelta(minutes=1);calls=[]
         with patch('pilot.server.datetime') as clock,patch('pilot.server.HistoryCancellation.wait',return_value=False):
             clock.now.return_value=cutoff+timedelta(seconds=10)
@@ -82,6 +82,9 @@ class StartupTests(unittest.TestCase):
                     if unavailable:raise ValueError('History unavailable')
                     rows=[bar(cutoff-timedelta(minutes=i)) for i in range(20,0,-1)]
                 else:
+                    if tail_empty and sum(right==seam for left,right in calls)==1:
+                        from pilot.historical import EmptyDatasetError
+                        raise EmptyDatasetError('Dataset contains no rows')
                     clock.now.return_value=seam+timedelta(seconds=1)
                     a.receive(Print(seam+timedelta(seconds=1),23010,7,1));rows=[bar(cutoff)]
                 with path.open('w',newline='') as f:
@@ -96,6 +99,13 @@ class StartupTests(unittest.TestCase):
                 a.history_thread.join(5)
                 self.assertFalse(a.history_thread.is_alive())
         return calls
+    def test_delayed_tail_publication_preserves_handoff_without_duplicate_volume(self):
+        calls=self.run_loader(tail_empty=True)
+        self.assertEqual(calls[-1],calls[-2])
+        self.assertEqual(self.app.history_diagnostic['stage'],'complete')
+        self.assertEqual(self.app.engine.market.current.volume,7)
+        self.assertFalse(self.app.engine.armed)
+        self.assertEqual(self.app.journal.trades(),[])
     def test_reconnect_reseeds_flat_market_and_preserves_existing_recovery_gate(self):
         self.run_loader(epoch=True);a=self.app;old=a.connection_id
         a.transport_disconnected('socket lost')

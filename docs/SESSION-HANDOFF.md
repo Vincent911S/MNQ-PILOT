@@ -1,23 +1,24 @@
-# MNQ PILOT session handoff — M1 live acceptance blocker
+# MNQ PILOT session handoff — M1 warmup fix awaiting live verification
 
-Updated **2026-09-21 HST**. Branch `codex/m2-depth-semantics`; tested application
-HEAD `fa1fabe4b224a7eeae14d83bf54643d92ac65949`. This checkpoint changes docs only.
+Updated **2026-09-21 HST**. Branch `codex/m2-depth-semantics`; previous checkpoint
+`306a507`. **M1 NOT YET ACCEPTED; additional M2 paused.**
 
-**M1 NOT YET ACCEPTED — conditional status retained; additional M2 paused.**
-See [live acceptance report](M1-LIVE-VALIDATION-2026-09-21.md).
-Live candles visibly work, one historical handoff passed, and both real captures
-passed nonempty replay parity. On the second startup, `tail_download` validation
-failed after 13,222 bars. Feed stopped before the controlled reconnect trigger.
-The exact rejection remains unknown; empty just-completed history is only a
-hypothesis. Entries stayed paused, adaptive disabled, no position or pending.
-Original databases/backups and all isolated evidence are preserved.
+[Live report and fix](M1-LIVE-VALIDATION-2026-09-21.md) records the exact rejection:
+empty one-minute tail at 03:50:00.002531 UTC, after a controlled socket reconnect.
+The fix retries only empty completed tails, five attempts maximum with two-second
+cancellable waits and existing budgets. The seam and strict validation are unchanged.
+No strategy/risk/order changes. Original databases/backups and captures preserved.
 
-Next: **Astra Medium** diagnosis of intermittent tail validation, then controlled
-automatic reconnect and multi-epoch replay. No additional M2 implementation yet.
-User accepted bounded calendar/cache/readiness limitations conditional on live
-gates passing. No strategy/risk/order changes. The scheduled follow-up remains
-paused. Windows local and all four Windows/macOS CI jobs for tested code passed
-389 tests, 0 failed/errored/skipped. Authenticated macOS behavior remains untested.
+Windows full offline suite: **397 passed / 0 failed / 0 errored / 0 skipped**,
+11.420 seconds. Eight new regression tests. Updated-code macOS CI and live checks
+remain pending; authenticated macOS behavior is untested.
+
+Next: launch the fresh isolated fixed-code runtime, validate startup and automatic
+reconnect, then export matching-code replay and audit. **Astra Medium** remains
+appropriate for provider timing, recovery and parity review. Earlier visible
+candles and replay success do not waive this gate. User accepted the bounded
+calendar/cache/diagnostic-readiness limitations conditional on live gates passing.
+Scheduled follow-up stays paused. Do not begin further M2 implementation.
 
 - Current increment: [offline depth semantics study](M2-DEPTH-SEMANTICS.md).
   Compare absolute volume, absolute currentVolume and additive volume against

@@ -8,6 +8,9 @@ from .feeds import read_csv
 
 MAX_ROWS=2_000_000
 
+class EmptyDatasetError(ValueError):
+    """No completed bars were returned; distinct from malformed market data."""
+
 def validated_bars(rows):
     """Shared OHLCV validation for CSV and versioned replay contexts."""
     previous=None
@@ -40,7 +43,7 @@ def inspect_dataset(path,kind):
         if first is None:first=ts
         last=ts;count+=1
         if count>MAX_ROWS:raise ValueError('Dataset exceeds 2 million rows; split the date range')
-    if not count:raise ValueError('Dataset contains no rows')
+    if not count:raise EmptyDatasetError('Dataset contains no rows')
     digest=hashlib.sha256()
     with open(path,'rb') as f:
         for chunk in iter(lambda:f.read(1024*1024),b''):digest.update(chunk)
@@ -89,3 +92,21 @@ def download_bars(client,contract,start,end,path,cancel,progress):
             # <=~43 requests/30 seconds, below 50/30 historical endpoint limit.
             if cursor<end and cancel.wait(.7):raise InterruptedError('Cancelled')
     return inspect_dataset(path,'bars')
+
+
+def download_tail(client,contract,start,end,path,cancel,progress):
+    """Allow bounded publication lag at a fixed, completed one-minute seam.
+
+    Every retry uses the same budgeted client and strict bar validation. Never
+    retry malformed data, move the seam, accept a partial bar, or invent a bar.
+    """
+    if stamp(end)-stamp(start)!=timedelta(minutes=1):
+        raise ValueError('History tail must cover exactly one minute')
+    for attempt in range(5):
+        if cancel.is_set():raise InterruptedError('Cancelled')
+        try:
+            return download_bars(client,contract,start,end,path,cancel,progress)
+        except EmptyDatasetError:
+            if attempt==4:raise
+            progress(0,'Waiting for completed historical bar publication')
+            if cancel.wait(2):raise InterruptedError('Cancelled')

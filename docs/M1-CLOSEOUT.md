@@ -3,6 +3,10 @@
 Started 2026-09-18, from application checkpoint
 `be94d7ef3c8b6ba55d9c73de9293e2f5dc88a60a`.
 
+Latest fix: the empty completed-minute tail rejection is now isolated; bounded
+empty-tail retries pass 397 offline tests. Updated-code live recovery and parity
+remain required; see the [fix record](M1-LIVE-VALIDATION-2026-09-21.md).
+
 **Latest decision (2026-09-21): M1 NOT YET ACCEPTED.**
 Prior status remains conditionally complete, with live validation pending.
 [Live acceptance evidence](M1-LIVE-VALIDATION-2026-09-21.md) confirms visible live
