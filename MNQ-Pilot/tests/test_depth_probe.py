@@ -188,10 +188,45 @@ class DepthProbeTests(unittest.TestCase):
         self.assertEqual(summary["counts"]["accepted"], 0)
 
     def test_batch_bound_stops_before_iterating_or_writing_events(self):
-        socket = FakeSocket([record({}) + record(gateway([depth()] * (MAX_BATCH_EVENTS + 1)))])
+        socket = FakeSocket([record({}) + record(gateway([{}] * (MAX_BATCH_EVENTS + 1)))])
         summary = self.run_capture(socket)
         self.assertEqual(summary["termination_reason"], "event_batch_limit")
         self.assertEqual(summary["total_observations"], 0)
+        self.assertEqual(summary['batch_evidence']['largest_batch'], MAX_BATCH_EVENTS + 1)
+
+    def test_large_startup_batch_reaches_ack_and_fresh_observations(self):
+        batch = [depth(timestamp='0001-01-01T00:00:00Z')] * 3000
+        socket = FakeSocket([record({}), record(gateway(batch)),
+                             record({'type': 3, 'invocationId': 'depth'}), record(gateway(depth()))])
+        summary = self.run_capture(socket, max_events=3001)
+        self.assertTrue(summary['ack_received'])
+        self.assertEqual(summary['counts']['accepted'], 3001)
+        self.assertEqual(summary['counts']['pre_ack'], 3000)
+        self.assertEqual(summary['batch_evidence'], {'largest_batch': 3000, 'unprocessed_in_batch': 0})
+        self.assertTrue(socket.closed)
+
+    def test_large_batch_cannot_overrun_total_budget(self):
+        socket = FakeSocket([record({}), record(gateway([depth()] * 1500))])
+        summary = self.run_capture(socket, max_events=100)
+        self.assertEqual(summary['total_observations'], 100)
+        self.assertEqual(summary['termination_reason'], 'max_events')
+        self.assertFalse(summary['ack_received'])
+        self.assertEqual(summary['batch_evidence']['unprocessed_in_batch'], 1400)
+
+    def test_batch_processing_obeys_deadline(self):
+        clock = Clock()
+        socket = FakeSocket([record({}), record({'type': 3, 'invocationId': 'depth'}),
+                             record(gateway([depth()] * 1500))])
+        from pilot.depth_probe import _sanitize_depth
+        def slow(payload):
+            clock.value += 31
+            return _sanitize_depth(payload)
+        with patch('pilot.depth_probe._sanitize_depth', side_effect=slow):
+            summary = capture_depth(client=FakeClient(), output=self.output, seconds=60,
+                                    max_events=2000, socket_factory=lambda token: socket, monotonic=clock)
+        self.assertEqual(summary['termination_reason'], 'completed_duration')
+        self.assertEqual(summary['counts']['accepted'], 2)
+        self.assertEqual(summary['batch_evidence']['unprocessed_in_batch'], 1498)
 
     def test_handshake_and_ack_errors_are_conservative_and_sanitized(self):
         sentinel = "raw-server-secret"

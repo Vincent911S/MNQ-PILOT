@@ -26,9 +26,9 @@ ACK_TIMEOUT = 15.0
 KEEPALIVE_INTERVAL = 10.0
 MAX_SECONDS = 300
 MAX_EVENTS = 10_000
-MAX_BATCH_EVENTS = 1_000
+MAX_BATCH_EVENTS = MAX_EVENTS
 MAX_RECEIVED_MESSAGE_BYTES = 1_048_576
-MAX_PARTIAL_FRAME_BYTES = 262_144
+MAX_PARTIAL_FRAME_BYTES = MAX_RECEIVED_MESSAGE_BYTES
 MAX_TIMESTAMP_LENGTH = 64
 
 _CONTRACT_ID = re.compile(r"CON\.F\.US\.MNQ\.[HMUZ]\d{2}\Z", re.IGNORECASE)
@@ -200,6 +200,7 @@ def capture_depth(
     run_id = id_factory()
     connection_id = id_factory()
     counts = {"accepted": 0, "invalid": 0, "foreign": 0, "pre_ack": 0}
+    batch_evidence = {"largest_batch": 0, "unprocessed_in_batch": 0}
     ack_received = False
     observed = 0
     reason = "internal_error"
@@ -236,6 +237,8 @@ def capture_depth(
             "contract": contract_meta,
             "requested_seconds": seconds,
             "max_total_observations": max_events,
+            "max_batch_events": MAX_BATCH_EVENTS,
+            "max_frame_bytes": MAX_PARTIAL_FRAME_BYTES,
             "probe_source_sha256": _probe_source_sha256(),
             "code_identity_scope": "pilot.depth_probe_source_only",
             "receipt_sequence_semantics": "local_payload_observation_order_not_exchange_sequence",
@@ -391,16 +394,25 @@ def capture_depth(
                     counts["invalid"] += 1
                 else:
                     payloads = args[1] if isinstance(args[1], list) else [args[1]]
+                    batch_evidence["largest_batch"] = max(batch_evidence["largest_batch"], len(payloads))
                     if len(payloads) > MAX_BATCH_EVENTS:
+                        batch_evidence["unprocessed_in_batch"] = len(payloads)
                         reason = "event_batch_limit"
                         break
                     if args[0] != contract_meta["id"]:
                         amount = min(len(payloads), max_events - observed)
+                        batch_evidence["unprocessed_in_batch"] = len(payloads) - amount
                         observed += amount
                         counts["foreign"] += amount
                     else:
-                        for payload in payloads:
+                        for index, payload in enumerate(payloads):
                             if observed >= max_events:
+                                batch_evidence["unprocessed_in_batch"] = len(payloads) - index
+                                break
+                            now = monotonic()
+                            if now >= deadline or (not ack_received and now >= ack_deadline):
+                                batch_evidence["unprocessed_in_batch"] = len(payloads) - index
+                                reason = "completed_duration" if ack_received else "subscription_timeout"
                                 break
                             observed += 1
                             try:
@@ -445,10 +457,10 @@ def capture_depth(
                 ws.close()
             except Exception:
                 reason = "socket_close_failed"
-    return _finish(handle, run_id, connection_id, ack_received, counts, observed, reason, utcnow)
+    return _finish(handle, run_id, connection_id, ack_received, counts, observed, reason, utcnow, batch_evidence)
 
 
-def _finish(handle, run_id, connection_id, ack_received, counts, observed, reason, utcnow):
+def _finish(handle, run_id, connection_id, ack_received, counts, observed, reason, utcnow, batch_evidence):
     try:
         summary = {
             "record_type": "summary",
@@ -460,6 +472,7 @@ def _finish(handle, run_id, connection_id, ack_received, counts, observed, reaso
             "ack_received": ack_received,
             "counts": dict(counts),
             "total_observations": observed,
+            "batch_evidence": dict(batch_evidence),
             "termination_reason": reason,
             "depth_entitlement": "unverified",
             "snapshot_completeness": "unverified",

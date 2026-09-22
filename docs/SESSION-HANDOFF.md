@@ -1,5 +1,12 @@
 # MNQ PILOT session handoff — M1 accepted
 
+Current M2 increment: [bounded large depth batches](M2-DEPTH-BATCHES.md).
+400 Windows offline tests pass; API-only live validation is pending local
+credential setup. User no longer requires simultaneous TopstepX DOM access.
+10,000-observation/1 MiB bounds remain enforced, including within-batch deadline
+and truncation evidence. No production book integration or trading changes.
+M1 remains accepted. Earlier DOM-attempt notes below are historical context.
+
 September 22 M2 update: [DOM comparison attempt](M2-DOM-CHECK-2026-09-22.md)
 was inconclusive. TopstepX disconnected the browser with a multiple-sessions
 warning after API startup, and the probe stopped at its 1,000-payload batch
