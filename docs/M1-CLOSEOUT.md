@@ -3,18 +3,17 @@
 Started 2026-09-18, from application checkpoint
 `be94d7ef3c8b6ba55d9c73de9293e2f5dc88a60a`.
 
-**M1 status: CONDITIONALLY COMPLETE / LIVE VALIDATION PENDING.**
-On 2026-09-18 the user explicitly authorized independent M2 development under a
-deferred-validation exception. M1 is NOT fully accepted. The candle fix is
-CI-verified but live-session-unverified: Windows/macOS Python 3.11/3.12 each
-pass 332 tests with zero failures, errors or skips. Real historical candles
-render; active-session delivery, handoff and recovery are not yet established.
+**Latest decision (2026-09-21): M1 NOT YET ACCEPTED.**
+Prior status remains conditionally complete, with live validation pending.
+[Live acceptance evidence](M1-LIVE-VALIDATION-2026-09-21.md) confirms visible live
+candles, one successful handoff and nonempty replay parity. A second startup
+failed validation at `tail_download`; the controlled socket interruption was
+not triggered. Warmup reliability and automatic recovery remain open.
 
-The following acceptance tasks remain OPEN:
-- active-session candle delivery;
-- historical-to-live handoff;
-- controlled automatic reconnect behavior;
-- nonempty replay parity with matching code and valid recording identity.
+The user accepted the documented calendar/cache/diagnostic-readiness limitations
+for bounded closeout if live validation passes. These scope decisions are closed;
+the remaining live failure is not waived. Additional M2 work is paused.
+
 
 The local follow-up `mnq-m1-deferred-live-validation` is scheduled for Sunday
 September 20 at 12:05 HST / 18:05 New York, subject to app/host and provider

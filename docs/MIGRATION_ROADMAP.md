@@ -1,5 +1,12 @@
 # MNQ PILOT migration roadmap
 
+September 21 acceptance update: **M1 NOT YET ACCEPTED**. Visible live candles and
+nonempty replay parity passed, but a repeated startup tail validation failure
+prevented controlled reconnect verification. Additional M2 work is paused.
+See [live acceptance evidence](M1-LIVE-VALIDATION-2026-09-21.md); the conditional
+M2 chronology below is retained as history. No new implementation is authorized
+by this acceptance attempt.
+
 Current authorization (2026-09-18): **M1 CONDITIONALLY COMPLETE / LIVE VALIDATION
 PENDING**. The user permits independent M2 work while four live acceptance tasks
 remain open. [M2 depth contracts](M2-DEPTH-CONTRACTS.md) defines the first bounded

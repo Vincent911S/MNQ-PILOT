@@ -1,19 +1,24 @@
-# MNQ PILOT session handoff — conditional M2 start
+# MNQ PILOT session handoff — M1 live acceptance blocker
 
-Updated **2026-09-21 HST**. Current branch `codex/m2-depth-semantics`, based on
-`30a46d3`; probe at `0d097f6`. User authorized unrelated M2 work under an explicit exception.
+Updated **2026-09-21 HST**. Branch `codex/m2-depth-semantics`; tested application
+HEAD `fa1fabe4b224a7eeae14d83bf54643d92ac65949`. This checkpoint changes docs only.
 
-**M1 status: CONDITIONALLY COMPLETE / LIVE VALIDATION PENDING.**
-Do not mark M1 accepted. The candle fix is CI-verified but live-session-unverified.
-The 332-test Windows/macOS Python 3.11/3.12 baseline passed all four CI jobs.
-Historical candles are visibly restored; active candle updates remain unverified.
+**M1 NOT YET ACCEPTED — conditional status retained; additional M2 paused.**
+See [live acceptance report](M1-LIVE-VALIDATION-2026-09-21.md).
+Live candles visibly work, one historical handoff passed, and both real captures
+passed nonempty replay parity. On the second startup, `tail_download` validation
+failed after 13,222 bars. Feed stopped before the controlled reconnect trigger.
+The exact rejection remains unknown; empty just-completed history is only a
+hypothesis. Entries stayed paused, adaptive disabled, no position or pending.
+Original databases/backups and all isolated evidence are preserved.
 
-- Open acceptance tasks: active-session candle delivery, historical-to-live
-  handoff, controlled automatic reconnect, and nonempty replay parity.
-- Scheduled follow-up: `mnq-m1-deferred-live-validation`, Sunday September 20,
-  12:05 HST / 18:05 New York. Requires the host/app and provider availability;
-  paused after its first due notification on September 21. Isolated M1 runtime
-  and local credential setup remain required; no M1 acceptance evidence added.
+Next: **Astra Medium** diagnosis of intermittent tail validation, then controlled
+automatic reconnect and multi-epoch replay. No additional M2 implementation yet.
+User accepted bounded calendar/cache/readiness limitations conditional on live
+gates passing. No strategy/risk/order changes. The scheduled follow-up remains
+paused. Windows local and all four Windows/macOS CI jobs for tested code passed
+389 tests, 0 failed/errored/skipped. Authenticated macOS behavior remains untested.
+
 - Current increment: [offline depth semantics study](M2-DEPTH-SEMANTICS.md).
   Compare absolute volume, absolute currentVolume and additive volume against
   same-stream best-price notifications. Both volume hypotheses match all 85

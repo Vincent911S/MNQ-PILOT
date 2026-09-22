@@ -1,5 +1,12 @@
 # MNQ PILOT: current architecture and migration assessment
 
+September 21 acceptance update: **M1 NOT YET ACCEPTED**. Visible live candles and
+nonempty replay parity passed, but a repeated startup tail validation failure
+prevented controlled reconnect verification. Additional M2 work is paused.
+See [live acceptance evidence](M1-LIVE-VALIDATION-2026-09-21.md); the conditional
+M2 chronology below is retained as history. No new implementation is authorized
+by this acceptance attempt.
+
 Current increment: [offline depth semantics study](M2-DEPTH-SEMANTICS.md), a
 bounded diagnostic of the preserved capture. It compares hypotheses, never
 publishes a ready book, and leaves the synthetic model and live paths unchanged.
