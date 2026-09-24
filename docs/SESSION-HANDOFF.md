@@ -1,13 +1,21 @@
 # MNQ PILOT session handoff — M1 accepted
 
-Current M2 increment (September 23): [depth discrepancies and recovery
-validation](M2-DEPTH-RECOVERY-VALIDATION.md). The three saved-capture disagreements
-are traced: each next same-side best notification agrees again after roughly
-50 ms, but provider category timing/continuity remains unproven. A bounded
-isolated disconnect/resubscribe diagnostic passes 413 Windows offline tests
-(0 failed/errored/skipped); a new authenticated recovery run remains pending. No production depth integration, metrics or trading
-changes. M1 stays accepted with documented limitations. This is the roadmap's
-M2 bootstrap/recovery gate; M3 and later phases have not advanced.
+Latest M2 result (September 23 HST): [depth discrepancies and recovery
+validation](M2-DEPTH-RECOVERY-VALIDATION.md) passed controlled API transport
+recovery on `e587ac7`. First connection: 745 valid observations including 100
+post-ack, planned stop. Fresh pinned-contract connection: 7,755 valid including
+7,110 post-ack; normal duration stop. Zero invalid/foreign records; both acked
+and closed cleanly. Both startup streams include Reset and sentinel observations.
+Recovery best prices agree 1,226/1,226; quantities agree 1,224/1,226. The two
+transient quantity discrepancies remain evidence, not silently corrected.
+Full book completeness, provider continuity and production auto-recovery remain
+unverified. All four Windows/macOS CI jobs pass 413 tests, 0 failures/errors/skips.
+Authenticated macOS remains untested. Captures and databases are not published.
+M1 stays accepted with documented limitations. M2 bootstrap/recovery work remains
+on the roadmap; no production integration, metrics or trading changes were made.
+Next proposed increment: resolve/document provider bootstrap/quantity/continuity
+contract and review fail-closed adapter design (Astra Medium). Stop for approval;
+do not advance M3 or later phases. Branch remains `codex/m2-depth-semantics`.
 
 Prior M2 result: [API-only validation](M2-API-DEPTH-VALIDATION.md) passed on
 `7b68023`: 8,987 valid observations, ack, clean duration stop, largest batch 1,187.
