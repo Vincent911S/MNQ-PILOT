@@ -172,7 +172,12 @@ replay parity remains a separate result, not recertified by these statistics.
 Final local verification: **449 passed / 0 failed / 0 errored / 0 skipped**,
 Windows Python 3.12.10, full offline network-guarded suite, 11.028 seconds.
 This adds 36 tests: 20 provider-adapter, 11 order-flow and 5 capture-replay.
-Final exact-commit Windows/macOS CI will be recorded after publishing.
+Exact implementation commit: `097138019ecb2d1f643df90691a98e8c80b9d17b`.
+[CI run 35942812599](https://github.com/Vincent911S/MNQ-PILOT/actions/runs/35942812599)
+passed all four Windows/macOS Python 3.11/3.12 jobs, each **449 passed / 0 failed /
+0 errored / 0 skipped**. The evidence-only documentation commit follows this
+implementation. Branch `codex/m2-order-flow-engine` is pushed to private origin;
+no merges, force pushes or runtime-data publication.
 The new modules do not import into existing production paths. A complete green
 suite is necessary evidence, not proof of the missing provider guarantees.
 No authenticated session was started in this work. Authenticated macOS remains

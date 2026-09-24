@@ -4,7 +4,8 @@ Current M2 phase authorization (September 23 HST): work through M2 without
 routine increment approval stops; AGENTS.md records the new cadence. See
 [M2 engine/acceptance report](M2-ORDER-FLOW-ENGINE.md). Shared typed metrics,
 a bounded ProjectX observational adapter and hash-bound capture replay are
-implemented. Full Windows suite: 449 passed, 0 failed/errored/skipped.
+implemented on `0971380`. Local Windows and all four Windows/macOS Python
+3.11/3.12 CI jobs pass 449 tests, 0 failed/errored/skipped (run 35942812599).
 Live depth features stay
 unavailable: public provider evidence still does not verify bootstrap completion,
 mutation/atomicity and continuity guarantees. M2 acceptance remains open; this
