@@ -118,6 +118,53 @@ class DepthSemanticsTests(unittest.TestCase):
         self.assertEqual((report.volume_absolute.two_sided_steps,
                           report.volume_absolute.crossed_steps), (1, 0))
 
+    def test_bid_quantity_disagreement_is_retained_then_next_notification_matches(self):
+        values = [
+            payload(2, 100.0, 3, 3),
+            payload(9, 100.0, 2, 2),
+            payload(2, 100.0, 2, 2),
+            payload(9, 100.0, 2, 2),
+        ]
+        self.write(rows_for(values))
+        report = analyze_capture(self.capture)
+        stats = report.volume_absolute
+        self.assertEqual((stats.notification_quantity_mismatches,
+                          stats.notification_quantity_matches), (1, 1))
+        self.assertFalse(report.ready)
+
+    def test_bid_mismatch_is_not_silently_corrected_before_zero_delete_moves_best(self):
+        values = [
+            payload(2, 100.0, 8, 8),
+            payload(2, 99.75, 4, 4),
+            payload(9, 100.0, 6, 6),
+            payload(2, 100.0, 0, 0),
+            payload(9, 99.75, 4, 4),
+        ]
+        self.write(rows_for(values))
+        report = analyze_capture(self.capture)
+        stats = report.volume_absolute
+        self.assertEqual((stats.notification_quantity_mismatches,
+                          stats.notification_quantity_matches), (1, 1))
+        self.assertEqual(stats.delete_existing, 1)
+        self.assertFalse(report.ready)
+
+    def test_ask_price_mismatch_keeps_quantity_evidence_and_receipt_order(self):
+        values = [
+            payload(1, 100.50, 1, 1, "2026-09-21T22:40:25.400000Z"),
+            payload(1, 100.75, 8, 8, "2026-09-21T22:40:25.300000Z"),
+            payload(10, 100.75, 8, 8, "2026-09-21T22:40:25.200000Z"),
+            payload(1, 100.50, 4, 4, "2026-09-21T22:40:25.100000Z"),
+            payload(10, 100.50, 4, 4, "2026-09-21T22:40:25.000000Z"),
+        ]
+        self.write(rows_for(values))
+        report = analyze_capture(self.capture)
+        stats = report.volume_absolute
+        self.assertEqual((stats.best_ask_mismatches, stats.best_ask_matches), (1, 1))
+        self.assertEqual((stats.notification_quantity_mismatches,
+                          stats.notification_quantity_matches), (0, 2))
+        self.assertEqual(report.observations, 5)
+        self.assertFalse(report.ready)
+
     def test_missing_truncated_duplicate_and_trailing_records_fail_closed(self):
         cases = []
         valid = rows_for()

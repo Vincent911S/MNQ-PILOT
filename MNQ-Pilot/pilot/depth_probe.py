@@ -111,6 +111,16 @@ def _contract_metadata(contract):
     return {"id": contract_id, "name": name, "tick_size": tick}
 
 
+def _pinned_contract_metadata(contract):
+    if not isinstance(contract, dict) or set(contract) != {"id", "name", "tick_size"}:
+        raise ProbeError("invalid_contract")
+    return _contract_metadata({
+        "id": contract.get("id"),
+        "name": contract.get("name"),
+        "tickSize": contract.get("tick_size"),
+    })
+
+
 def reserve_output(output: str | Path):
     """Open a new JSONL file inside the current working directory's reports tree."""
     report_root = (Path.cwd() / "reports").resolve()
@@ -181,6 +191,10 @@ def capture_depth(
     monotonic=time.monotonic,
     utcnow=lambda: datetime.now(timezone.utc),
     id_factory=lambda: str(uuid.uuid4()),
+    reserved_output=None,
+    authenticate=True,
+    pinned_contract=None,
+    planned_interrupt_after=None,
 ):
     """Run one bounded connection and return its sanitized summary.
 
@@ -193,8 +207,14 @@ def capture_depth(
         raise ValueError("seconds out of range")
     if type(max_events) is not int or not 1 <= max_events <= MAX_EVENTS:
         raise ValueError("max_events out of range")
+    if type(authenticate) is not bool:
+        raise ValueError("authenticate must be a boolean")
+    if planned_interrupt_after is not None and (
+        type(planned_interrupt_after) is not int or not 1 <= planned_interrupt_after <= max_events
+    ):
+        raise ValueError("planned_interrupt_after out of range")
 
-    handle = reserve_output(output)
+    handle = reserved_output if reserved_output is not None else reserve_output(output)
     started = monotonic()
     deadline = started + seconds
     run_id = id_factory()
@@ -208,16 +228,23 @@ def capture_depth(
     contract_meta = None
 
     try:
-        try:
-            client.login()
-        except KeyboardInterrupt:
-            raise _StopCapture("interrupted") from None
-        except Exception:
-            raise _StopCapture("authentication_failed") from None
+        if authenticate:
+            try:
+                client.login()
+            except KeyboardInterrupt:
+                raise _StopCapture("interrupted") from None
+            except Exception:
+                raise _StopCapture("authentication_failed") from None
+        elif not getattr(client, "token", None):
+            raise _StopCapture("authentication_missing")
         if monotonic() >= deadline:
             raise _StopCapture("setup_timeout")
         try:
-            contract_meta = _contract_metadata(client.select_mnq())
+            contract_meta = (
+                _pinned_contract_metadata(pinned_contract)
+                if pinned_contract is not None
+                else _contract_metadata(client.select_mnq())
+            )
         except KeyboardInterrupt:
             raise _StopCapture("interrupted") from None
         except ProbeError as error:
@@ -250,6 +277,9 @@ def capture_depth(
             "field_semantics": "raw_provider_numeric_observations_not_interpreted",
             "duration_scope": "whole_attempt_deadline_with_bounded_blocking_call_overshoot",
             "received_message_limit_scope": "application_buffer_after_websocket_recv_returns",
+            "planned_interrupt_after_post_ack": planned_interrupt_after,
+            "authentication_mode": "login" if authenticate else "reuse_existing_session",
+            "contract_selection": "pinned_exact_contract" if pinned_contract is not None else "discovered_active_mnq",
         }
         _write_line(handle, metadata)
 
@@ -437,6 +467,16 @@ def capture_depth(
                                 "subscription_phase": phase,
                                 "payload": clean,
                             })
+                            if (
+                                planned_interrupt_after is not None
+                                and ack_received
+                                and counts["accepted"] - counts["pre_ack"] >= planned_interrupt_after
+                            ):
+                                batch_evidence["unprocessed_in_batch"] = len(payloads) - index - 1
+                                reason = "planned_interruption"
+                                break
+                if reason != "internal_error":
+                    break
                 if observed >= max_events:
                     reason = "max_events"
                     break
@@ -457,10 +497,13 @@ def capture_depth(
                 ws.close()
             except Exception:
                 reason = "socket_close_failed"
-    return _finish(handle, run_id, connection_id, ack_received, counts, observed, reason, utcnow, batch_evidence)
+    return _finish(
+        handle, run_id, connection_id, ack_received, counts, observed, reason,
+        utcnow, batch_evidence, contract_meta,
+    )
 
 
-def _finish(handle, run_id, connection_id, ack_received, counts, observed, reason, utcnow, batch_evidence):
+def _finish(handle, run_id, connection_id, ack_received, counts, observed, reason, utcnow, batch_evidence, contract):
     try:
         summary = {
             "record_type": "summary",
@@ -468,6 +511,7 @@ def _finish(handle, run_id, connection_id, ack_received, counts, observed, reaso
             "provider": "projectx",
             "run_id": run_id,
             "connection_id": connection_id,
+            "contract": contract,
             "finished_at": _utc_text(utcnow()),
             "ack_received": ack_received,
             "counts": dict(counts),

@@ -1,6 +1,15 @@
 # MNQ PILOT migration roadmap
 
-Latest M2 result: [API-only validation](M2-API-DEPTH-VALIDATION.md) passed on
+Current M2 increment (September 23): [depth discrepancies and recovery
+validation](M2-DEPTH-RECOVERY-VALIDATION.md). The three saved-capture disagreements
+are traced: each next same-side best notification agrees again after roughly
+50 ms, but provider category timing/continuity remains unproven. A bounded
+isolated disconnect/resubscribe diagnostic passes 413 Windows offline tests
+(0 failed/errored/skipped); a new authenticated recovery run remains pending. No production depth integration, metrics or trading
+changes. M1 stays accepted with documented limitations. This is the roadmap's
+M2 bootstrap/recovery gate; M3 and later phases have not advanced.
+
+Prior M2 result: [API-only validation](M2-API-DEPTH-VALIDATION.md) passed on
 `7b68023`: 8,987 valid observations, ack, clean duration stop, largest batch 1,187.
 400 tests pass in all four Windows/macOS CI jobs. Absolute-volume reconstruction
 has three post-ack comparison discrepancies; completeness/readiness remain
