@@ -1,5 +1,18 @@
 # MNQ PILOT: current architecture and migration assessment
 
+Current M2 phase authorization (September 23 HST): work through M2 without
+routine increment approval stops; AGENTS.md records the new cadence. See
+[M2 engine/acceptance report](M2-ORDER-FLOW-ENGINE.md). Shared typed metrics,
+a bounded ProjectX observational adapter and hash-bound capture replay are
+implemented. Full Windows suite: 449 passed, 0 failed/errored/skipped.
+Live depth features stay
+unavailable: public provider evidence still does not verify bootstrap completion,
+mutation/atomicity and continuity guarantees. M2 acceptance remains open; this
+is an external protocol-evidence gate, not another increment approval request.
+Existing trading/risk/order behavior, runtime databases and M1 acceptance are
+unchanged. Branch: `codex/m2-order-flow-engine`, based on `c561f83`. No M3.
+The earlier per-increment stop instructions below are historical and superseded.
+
 Latest M2 result (September 23 HST): [depth discrepancies and recovery
 validation](M2-DEPTH-RECOVERY-VALIDATION.md) passed controlled API transport
 recovery on `e587ac7`. First connection: 745 valid observations including 100

@@ -12,6 +12,19 @@
   phase or production-sensitive trading change only when the user approves its
   concrete scope. Continue already-authorized work without repeated permission.
 
+## Phase-level development cadence
+
+- The user authorizes completion of M2 as a phase. Continue its routine design,
+  implementation, debugging, research, testing, documentation, commits and pushes
+  without stopping for approval between increments. Earlier per-increment stop
+  instructions in historical reports are superseded by this rule.
+- At each phase completion, provide a phase report, update SESSION-HANDOFF.md
+  and the roadmap, verify tests and Git state, then stop before the next phase.
+- Pause only for a genuine external blocker, required local credentials/setup,
+  unresolved safety/architecture decision outside approved scope, or reasoning
+  escalation. Do not weaken acceptance criteria to label a phase complete.
+- Preserve trading/strategy/risk/order behavior unless explicitly authorized.
+
 ## Reasoning-level assessment before each increment
 
 - Before beginning any new increment, evaluate its expected reasoning complexity
