@@ -20,6 +20,7 @@ from .depth_semantics import MAX_FILE_BYTES, SemanticsError, analyze_capture
 from .order_flow import BookOrderFlowMetrics, book_order_flow_metrics
 
 if TYPE_CHECKING:
+    from .empirical_depth import EmpiricalDepthEvidence
     from .projectx_depth import ProjectXDepthView
 
 
@@ -62,6 +63,8 @@ class DepthReplayReport:
     observations: int
     adapter_view: ProjectXDepthView
     book_metrics: BookOrderFlowMetrics | None
+    empirical_evidence: EmpiricalDepthEvidence | None = None
+    empirical_book_metrics: BookOrderFlowMetrics | None = None
     schema_version: int = 1
     ready: bool = False
     scope: str = 'offline_observed_candidate_not_production_book'
@@ -70,34 +73,57 @@ class DepthReplayReport:
         return asdict(self)
 
 
-def replay_depth_capture(path):
+def replay_depth_capture(path, *, empirical=False):
+    if type(empirical) is not bool:
+        raise ValueError('empirical must be a bool')
     from .projectx_depth import ProjectXDepthAdapter
 
     report, rows = validated_rows(path)
     meta = rows[0]
-    adapter = ProjectXDepthAdapter(
-        meta['contract']['id'], meta['connection_id'], meta['run_id'],
-        tick_size=Decimal(str(meta['contract']['tick_size'])),
-        entitlement_evidence_id='capture_sha256:' + report.capture_sha256,
-    )
-    for row in rows[1:-1]:
-        adapter.apply(row['payload'], envelope_for(row), row['subscription_phase'])
-    view = adapter.view()
+    empirical_view = None
+    if empirical:
+        from .empirical_depth import EmpiricalDepthObserver
+        observer = EmpiricalDepthObserver(
+            meta['contract']['id'], meta['connection_id'], meta['run_id'],
+            tick_size=Decimal(str(meta['contract']['tick_size'])),
+            entitlement_evidence_id='capture_sha256:' + report.capture_sha256,
+        )
+        for row in rows[1:-1]:
+            empirical_view = observer.apply(
+                row['payload'], envelope_for(row), row['subscription_phase'])
+        view = empirical_view.adapter_view
+    else:
+        adapter = ProjectXDepthAdapter(
+            meta['contract']['id'], meta['connection_id'], meta['run_id'],
+            tick_size=Decimal(str(meta['contract']['tick_size'])),
+            entitlement_evidence_id='capture_sha256:' + report.capture_sha256,
+        )
+        for row in rows[1:-1]:
+            adapter.apply(row['payload'], envelope_for(row), row['subscription_phase'])
+        view = adapter.view()
     metrics = None
     if view.snapshot is not None:
         metrics = book_order_flow_metrics(
             view.snapshot, view.capability_evidence,
             now=view.last_envelope.received_at, max_age_seconds=10,
         )
-    return DepthReplayReport(report.capture_sha256, report.observations, view, metrics)
+    return DepthReplayReport(
+        report.capture_sha256, report.observations, view, metrics,
+        empirical_evidence=(empirical_view.evidence if empirical_view else None),
+        empirical_book_metrics=(empirical_view.book_metrics if empirical_view else None),
+    )
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description='Replay sanitized depth evidence offline')
     parser.add_argument('--capture', required=True)
+    parser.add_argument(
+        '--empirical', action='store_true',
+        help='also calculate explicitly provider-unverified shadow/research observations',
+    )
     args = parser.parse_args(argv)
     try:
-        result = replay_depth_capture(args.capture)
+        result = replay_depth_capture(args.capture, empirical=args.empirical)
         print(json.dumps({'ok': True, 'report': result.to_dict()}, default=_json_value, sort_keys=True))
         return 0
     except SemanticsError as error:

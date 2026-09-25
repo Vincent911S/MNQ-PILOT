@@ -9,7 +9,8 @@ from pilot.depth_contracts import (
 )
 from pilot.market_data import TradeEvent
 from pilot.order_flow import (
-    ProjectXTradeFlowAccumulator, TradeFlowReason, book_order_flow_metrics,
+    ObservationalMetricMetadata, ProjectXTradeFlowAccumulator, TradeFlowReason,
+    book_order_flow_metrics, observational_book_order_flow_metrics,
 )
 from pilot.readiness import Status
 
@@ -113,6 +114,25 @@ class BookOrderFlowMetricTests(unittest.TestCase):
             values = dict(args); values.update(changes)
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 book_order_flow_metrics(snapshot, evidence(), **values)
+
+    def test_observational_calculation_independently_rejects_stale_input(self):
+        snapshot = depth_snapshot(
+            received_at=NOW - timedelta(seconds=2),
+            event_time=NOW - timedelta(seconds=2),
+        )
+        metadata = ObservationalMetricMetadata(
+            evidence_id='empirical-fixture',
+            empirical_basis=('provider_semantics_assumed_for_research',),
+            observation_policy='test-shadow-policy', observation_policy_version='1',
+        )
+        result = observational_book_order_flow_metrics(
+            snapshot, now=NOW, max_age_seconds=1, top_n=2,
+            status=Status.READY, reasons=(), metadata=metadata,
+        )
+        self.assertEqual(result.spread_ticks.status, Status.STALE)
+        self.assertEqual(result.spread_ticks.reasons, ('MAX_AGE_EXCEEDED',))
+        self.assertIsNone(result.spread_ticks.value)
+        self.assertFalse(result.spread_ticks.provider_verified)
 
 
 class TradeFlowAccumulatorTests(unittest.TestCase):

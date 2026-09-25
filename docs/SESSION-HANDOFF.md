@@ -1,5 +1,35 @@
 # MNQ PILOT session handoff — M1 accepted
 
+## Current checkpoint — September 25, 2026 HST
+
+The user explicitly authorized best-supported empirical assumptions to progress
+M2 without waiting for provider answers. See [empirical phase report](M2-EMPIRICAL-POLICY.md).
+**M2 bounded empirical engine COMPLETE WITH DOCUMENTED LIMITATIONS.** A separate
+observational mode is implemented; strict capability gating and existing trading
+behavior are preserved. Branch: `codex/m2-order-flow-engine`;
+starting HEAD: `ed98533`. Provider questions are now optional follow-up for
+production assurance, not a blocker for the empirical engine. M3 has not started.
+
+Verification: **464 passed / 0 failed / 0 errored / 0 skipped**, Windows
+Python 3.12.10. Both preserved captures (16,742 observations total) replayed
+read-only with unchanged hashes, unchanged strict results, retained discrepancy
+counters and eligible final empirical metrics. No new authenticated session or
+runtime database migration; backups preserved. New-code cross-platform CI is
+pending the push; authenticated macOS remains untested.
+
+Next: M3 typed agent interfaces, only after user approval. Use Astra Medium for
+interface design across shared state/feature boundaries. Do not connect empirical
+metrics to trading decisions or present the heuristic as verified full depth.
+The offline `--empirical` replay option and shared observer API are documented
+in the phase report. Provider assurance and production depth integration remain
+explicit follow-up work; the original production guarantee is not accepted.
+
+## Historical checkpoints
+
+The provider-blocker language below predates and is superseded by the explicit
+September 25 authorization for empirical observations. It remains relevant to
+claims of verified production depth, which this authorization does not establish.
+
 September 24 HST acceptance follow-up: [provider question packet and answer-to-test
 plan](M2-PROVIDER-QUESTIONS.md) prepared; **not sent, response pending**. Further
 public research did not establish new provider guarantees. SDK local snapshots

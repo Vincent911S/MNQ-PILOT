@@ -24,6 +24,14 @@
   unresolved safety/architecture decision outside approved scope, or reasoning
   escalation. Do not weaken acceptance criteria to label a phase complete.
 - Preserve trading/strategy/risk/order behavior unless explicitly authorized.
+- September 25, 2026: the user authorizes an explicit empirical M2 depth policy
+  based on preserved captures, without waiting for provider clarification.
+  Label assumptions and empirical research readiness separately from verified
+  provider capabilities; never fabricate snapshot completeness or exchange
+  continuity. Preserve strict mode and fail-closed recovery. This authorizes
+  observational feature calculations, not activation in trading decisions.
+  Provider confirmation remains a follow-up for production assurance, not a
+  blocker for this bounded empirical engine scope.
 
 ## Reasoning-level assessment before each increment
 

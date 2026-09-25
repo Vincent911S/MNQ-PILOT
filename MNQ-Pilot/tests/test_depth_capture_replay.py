@@ -1,6 +1,7 @@
 """Boundary and integration tests for offline provider-to-feature replay."""
 from contextlib import redirect_stdout
 from dataclasses import asdict
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 import io
 import json
@@ -45,6 +46,46 @@ class DepthCaptureReplayTests(unittest.TestCase):
             self.assertIsNone(metric['value'])
         self.assertEqual(self.path.read_bytes(), before)
         self.assertEqual(replay_depth_capture(self.path), report)
+        self.assertIsNone(report.empirical_evidence)
+        self.assertIsNone(report.empirical_book_metrics)
+
+    def test_empirical_replay_is_opt_in_and_remains_provider_unverified(self):
+        base = datetime(2026, 9, 21, 22, 40, 25, tzinfo=timezone.utc)
+        values = []
+        offsets = []
+        for index in range(5):
+            offsets.extend((index * .1, index * .1 + .05))
+            values.extend((
+                payload(2, 100 - index * .25, index + 1, 0),
+                payload(1, 100.25 + index * .25, index + 2, 0),
+            ))
+        values.append(payload(0, 0, 0, 0))
+        offsets.append(2.1)
+        rows = rows_for(values)
+        for row, offset in zip(rows[1:-1], offsets):
+            timestamp = (base + timedelta(seconds=offset)).isoformat()
+            row['payload']['timestamp'] = timestamp
+            row['received_at'] = timestamp
+        self.write(rows)
+
+        strict = replay_depth_capture(self.path)
+        self.assertIsNone(strict.empirical_evidence)
+        empirical = replay_depth_capture(self.path, empirical=True)
+        self.assertTrue(empirical.empirical_evidence.eligible)
+        self.assertFalse(empirical.empirical_evidence.provider_verified)
+        self.assertFalse(empirical.empirical_evidence.trading_authorized)
+        self.assertFalse(empirical.empirical_evidence.snapshot_complete)
+        self.assertEqual(empirical.empirical_book_metrics.spread_ticks.value, Decimal('1'))
+        self.assertFalse(empirical.empirical_book_metrics.spread_ticks.provider_verified)
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.assertEqual(main(['--capture', str(self.path), '--empirical']), 0)
+        encoded = json.loads(output.getvalue())
+        evidence = encoded['report']['empirical_evidence']
+        self.assertTrue(evidence['eligible'])
+        self.assertFalse(evidence['provider_verified'])
+        self.assertFalse(evidence['trading_authorized'])
 
     def test_direct_serial_application_matches_file_replay(self):
         rows = rows_for([payload(6, 0, 0, 0), payload(2, 100, 5, 0),

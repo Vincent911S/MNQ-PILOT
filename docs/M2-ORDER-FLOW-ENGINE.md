@@ -1,5 +1,15 @@
 # M2 order-flow engine and phase acceptance
 
+## September 25 empirical authorization
+
+The user now explicitly authorizes best-supported assumptions rather than
+waiting for provider clarification. [The empirical policy](M2-EMPIRICAL-POLICY.md)
+records the revised bounded engine scope, evidence limits and recovery rules.
+The original provider-verification gate below remains a production-assurance
+follow-up; it no longer blocks this empirical observational scope. No M3 or
+trading activation is authorized by this change. The report below records the
+prior strict-mode checkpoint and its evidence.
+
 ## Authorization and scope
 
 The user authorized work through the entire M2 phase on September 23, 2026 HST.
@@ -80,7 +90,7 @@ quantity ratio is deliberately labeled displayed imbalance and does not claim
 to reproduce that event-based measure. No research finding is treated as proof
 of profitable MNQ trading or as authorization to change signals.
 
-## External acceptance evidence still required
+## Provider evidence still required for verified production assurance
 
 Before claiming verified production ProjectX depth bootstrap, request an
 authoritative provider answer or a documented protocol reference for:
@@ -101,7 +111,7 @@ on the user's behalf. Repeating a short successful capture cannot supply missing
 protocol guarantees. These provider semantics are a roadmap acceptance gate,
 not a reason to pause unrelated implementation between routine increments.
 
-## Verification and phase disposition
+## Prior strict-mode verification and phase disposition (September 24)
 
 **M2 NOT YET ACCEPTED: external provider-semantics gate remains open.**
 The user authorized finishing the phase, not waiving its existing acceptance

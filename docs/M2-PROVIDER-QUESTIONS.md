@@ -1,5 +1,10 @@
 # M2 provider clarification and acceptance plan
 
+September 25 update: the user authorized proceeding under an explicit
+[empirical policy](M2-EMPIRICAL-POLICY.md). This packet is optional follow-up for
+production assurance, not a blocker for the bounded M2 observational engine.
+It remains unsent; no provider answer or guarantee is implied.
+
 Prepared September 24, 2026 HST. Status: **draft, not sent; provider response pending**.
 Related implementation: `0971380`; checkpoint before this research: `ebf3ba8`.
 No new authenticated session, credentials, orders or runtime database changes.

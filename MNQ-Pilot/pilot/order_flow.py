@@ -72,6 +72,11 @@ class OrderFlowMetric:
     max_age_seconds: Decimal | None = None
     rolling_window_seconds: Decimal | None = None
     configured_levels_per_side: int | None = None
+    empirical_basis: tuple[str, ...] = ()
+    provider_verified: bool | None = None
+    trading_authorized: bool | None = None
+    observation_policy: str | None = None
+    observation_policy_version: str | None = None
     schema_version: int = SCHEMA_VERSION
     calculation_version: str = CALCULATION_VERSION
 
@@ -83,6 +88,147 @@ class BookOrderFlowMetrics:
     l1_volume_imbalance: OrderFlowMetric
     weighted_mid_points: OrderFlowMetric
     observed_n_level_imbalance: OrderFlowMetric
+
+
+@dataclass(frozen=True)
+class ObservationalMetricMetadata:
+    """Audit labels for explicitly non-authoritative research metrics."""
+
+    evidence_id: str
+    empirical_basis: tuple[str, ...]
+    observation_policy: str
+    observation_policy_version: str
+    provider_verified: bool = False
+    trading_authorized: bool = False
+
+    def __post_init__(self):
+        for name in ('evidence_id', 'observation_policy', 'observation_policy_version'):
+            _identity(getattr(self, name), name)
+        if (not isinstance(self.empirical_basis, tuple) or not self.empirical_basis or
+                any(not isinstance(value, str) or not value or value != value.strip()
+                    for value in self.empirical_basis)):
+            raise ValueError('empirical_basis must be a nonempty tuple of trimmed strings')
+        if self.provider_verified is not False or self.trading_authorized is not False:
+            raise ValueError('observational metrics cannot authorize provider or trading use')
+
+
+def _book_arithmetic(snapshot: DepthSnapshot, top_n: int):
+    """Return shared deterministic arithmetic for an already eligible snapshot."""
+    bid, ask = snapshot.bids[0], snapshot.asks[0]
+    spread_ticks = ask.price_ticks - bid.price_ticks
+    l1_total = bid.quantity + ask.quantity
+    imbalance = Decimal(bid.quantity - ask.quantity) / Decimal(l1_total)
+    weighted_mid_ticks = (Decimal(ask.price_ticks) * bid.quantity +
+                          Decimal(bid.price_ticks) * ask.quantity) / Decimal(l1_total)
+    common = (
+        Decimal(spread_ticks) * snapshot.tick_size,
+        Decimal(spread_ticks),
+        imbalance,
+        weighted_mid_ticks * snapshot.tick_size,
+    )
+    if snapshot.scope is not DepthScope.BOUNDED_DEPTH:
+        return common, Status.UNAVAILABLE, ('BOUNDED_DEPTH_REQUIRED',), None, None
+    if len(snapshot.bids) < top_n or len(snapshot.asks) < top_n:
+        return (common, Status.UNAVAILABLE, ('INSUFFICIENT_OBSERVED_LEVELS',),
+                None, min(len(snapshot.bids), len(snapshot.asks)))
+    bid_quantity = sum(level.quantity for level in snapshot.bids[:top_n])
+    ask_quantity = sum(level.quantity for level in snapshot.asks[:top_n])
+    top_value = Decimal(bid_quantity - ask_quantity) / Decimal(bid_quantity + ask_quantity)
+    return common, Status.READY, (), top_value, top_n
+
+
+def observational_book_order_flow_metrics(
+    snapshot: DepthSnapshot,
+    *,
+    now: datetime,
+    max_age_seconds: int | float | Decimal,
+    top_n: int,
+    status: Status,
+    reasons: tuple[str, ...],
+    metadata: ObservationalMetricMetadata,
+) -> BookOrderFlowMetrics:
+    """Build empirically gated research metrics using the shared book arithmetic.
+
+    The caller owns observation eligibility. This boundary permanently labels
+    every returned metric as provider-unverified and trading-unauthorized.
+    """
+    if not isinstance(snapshot, DepthSnapshot):
+        raise ValueError('snapshot must be a DepthSnapshot')
+    current = _utc(now, 'now')
+    maximum_age = _positive_decimal(max_age_seconds, 'max_age_seconds')
+    if type(top_n) is not int or not 1 <= top_n <= MAX_LEVELS_PER_SIDE:
+        raise ValueError('top_n must be within the snapshot level bound')
+    if not isinstance(status, Status):
+        raise ValueError('status must be a Status')
+    if not isinstance(reasons, tuple) or any(not isinstance(value, str) for value in reasons):
+        raise ValueError('reasons must be a tuple of strings')
+    if not isinstance(metadata, ObservationalMetricMetadata):
+        raise ValueError('metadata must be ObservationalMetricMetadata')
+    envelope = snapshot.envelope
+    identity = dict(
+        provider=envelope.provider, contract_id=envelope.contract_id,
+        connection_id=envelope.connection_id, epoch_id=envelope.epoch_id,
+        event_time=envelope.event_time, received_at=envelope.received_at,
+        receipt_watermark=envelope.receipt_sequence,
+        provider_watermark=envelope.provider_sequence,
+        capability_evidence_id=metadata.evidence_id,
+        evaluated_at=current, max_age_seconds=maximum_age,
+        empirical_basis=metadata.empirical_basis,
+        provider_verified=metadata.provider_verified,
+        trading_authorized=metadata.trading_authorized,
+        observation_policy=metadata.observation_policy,
+        observation_policy_version=metadata.observation_policy_version,
+    )
+
+    def metric(name, units, metric_status, why, value=None, levels=None):
+        return OrderFlowMetric(
+            name, metric_status, value, units, tuple(why),
+            observed_levels_per_side=levels,
+            configured_levels_per_side=(top_n if name == 'observed_n_level_imbalance' else None),
+            **identity,
+        )
+
+    specs = (
+        ('spread_points', 'points'), ('spread_ticks', 'ticks'),
+        ('l1_volume_imbalance', 'ratio'), ('weighted_mid_points', 'points'),
+        ('observed_n_level_imbalance', 'ratio'),
+    )
+    if status is not Status.READY:
+        return BookOrderFlowMetrics(*(
+            metric(name, units, status, reasons) for name, units in specs
+        ))
+    if envelope.received_at > current or envelope.event_time > current:
+        return BookOrderFlowMetrics(*(
+            metric(name, units, Status.INVALID, ('FUTURE_OBSERVATION',))
+            for name, units in specs
+        ))
+    age = Decimal(str((current - envelope.received_at).total_seconds()))
+    if age > maximum_age:
+        return BookOrderFlowMetrics(*(
+            metric(name, units, Status.STALE, ('MAX_AGE_EXCEEDED',))
+            for name, units in specs
+        ))
+    if not snapshot.bids or not snapshot.asks:
+        return BookOrderFlowMetrics(*(
+            metric(name, units, Status.UNAVAILABLE, ('TWO_SIDED_BOOK_REQUIRED',))
+            for name, units in specs
+        ))
+    bid, ask = snapshot.bids[0], snapshot.asks[0]
+    if bid.price_ticks >= ask.price_ticks:
+        reason = 'LOCKED_BOOK' if bid.price_ticks == ask.price_ticks else 'CROSSED_BOOK'
+        return BookOrderFlowMetrics(*(
+            metric(name, units, Status.INVALID, (reason,)) for name, units in specs
+        ))
+    common, top_status, top_reasons, top_value, levels = _book_arithmetic(snapshot, top_n)
+    values = [
+        metric('spread_points', 'points', Status.READY, (), common[0], 1),
+        metric('spread_ticks', 'ticks', Status.READY, (), common[1], 1),
+        metric('l1_volume_imbalance', 'ratio', Status.READY, (), common[2], 1),
+        metric('weighted_mid_points', 'points', Status.READY, (), common[3], 1),
+        metric('observed_n_level_imbalance', 'ratio', top_status, top_reasons,
+               top_value, levels),
+    ]
+    return BookOrderFlowMetrics(*values)
 
 
 def book_order_flow_metrics(
@@ -159,34 +305,16 @@ def book_order_flow_metrics(
     if bid.price_ticks >= ask.price_ticks:
         reason = 'LOCKED_BOOK' if bid.price_ticks == ask.price_ticks else 'CROSSED_BOOK'
         return all_failed(Status.INVALID, reason)
-    spread_ticks = ask.price_ticks - bid.price_ticks
-    l1_total = bid.quantity + ask.quantity
-    imbalance = Decimal(bid.quantity - ask.quantity) / Decimal(l1_total)
-    # Opposite-size weighted L1 mid.  This is a deterministic proxy, not a
-    # calibrated or fitted microprice estimate.
-    weighted_mid_ticks = (Decimal(ask.price_ticks) * bid.quantity +
-                          Decimal(bid.price_ticks) * ask.quantity) / Decimal(l1_total)
+    common, top_status, top_reasons, top_value, levels = _book_arithmetic(snapshot, top_n)
     values = [
         metric('spread_points', 'points', Status.READY, (),
-               Decimal(spread_ticks) * snapshot.tick_size, 1),
-        metric('spread_ticks', 'ticks', Status.READY, (), Decimal(spread_ticks), 1),
-        metric('l1_volume_imbalance', 'ratio', Status.READY, (), imbalance, 1),
-        metric('weighted_mid_points', 'points', Status.READY, (),
-               weighted_mid_ticks * snapshot.tick_size, 1),
+               common[0], 1),
+        metric('spread_ticks', 'ticks', Status.READY, (), common[1], 1),
+        metric('l1_volume_imbalance', 'ratio', Status.READY, (), common[2], 1),
+        metric('weighted_mid_points', 'points', Status.READY, (), common[3], 1),
     ]
-    if snapshot.scope is not DepthScope.BOUNDED_DEPTH:
-        bounded = metric('observed_n_level_imbalance', 'ratio', Status.UNAVAILABLE,
-                         ('BOUNDED_DEPTH_REQUIRED',))
-    elif len(snapshot.bids) < top_n or len(snapshot.asks) < top_n:
-        bounded = metric('observed_n_level_imbalance', 'ratio', Status.UNAVAILABLE,
-                         ('INSUFFICIENT_OBSERVED_LEVELS',),
-                         levels=min(len(snapshot.bids), len(snapshot.asks)))
-    else:
-        bid_quantity = sum(level.quantity for level in snapshot.bids[:top_n])
-        ask_quantity = sum(level.quantity for level in snapshot.asks[:top_n])
-        value = Decimal(bid_quantity - ask_quantity) / Decimal(bid_quantity + ask_quantity)
-        bounded = metric('observed_n_level_imbalance', 'ratio', Status.READY, (),
-                         value, top_n)
+    bounded = metric('observed_n_level_imbalance', 'ratio', top_status, top_reasons,
+                     top_value, levels)
     return BookOrderFlowMetrics(*values, bounded)
 
 

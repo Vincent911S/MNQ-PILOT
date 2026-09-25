@@ -1,5 +1,23 @@
 # MNQ PILOT migration roadmap
 
+## Current scope — September 25, 2026 HST
+
+The user authorized proceeding with best-supported empirical assumptions. M2
+now has a bounded empirical engine acceptance path, separately labeled from
+provider-verified production assurance. See [policy and boundaries](M2-EMPIRICAL-POLICY.md).
+The bounded empirical engine is **complete with documented limitations**:
+464 local offline tests pass and both preserved real captures replay successfully.
+No snapshot completeness or exchange continuity is fabricated. Strict mode and
+trading behavior are preserved. Provider clarification is follow-up, not a
+prerequisite for the empirical engine. Verified production assurance remains
+deferred. M3 remains unstarted and requires phase approval.
+
+## Historical checkpoints
+
+Earlier external-blocker statements below apply to the original verified
+production assurance goal; the empirical exception above supersedes them for
+the user-authorized bounded observational scope.
+
 September 24 HST acceptance follow-up: [provider question packet and answer-to-test
 plan](M2-PROVIDER-QUESTIONS.md) prepared; **not sent, response pending**. Further
 public research did not establish new provider guarantees. SDK local snapshots
@@ -170,7 +188,7 @@ for closing a position. Research availability cannot block stops or execution.
 | --- | --- | --- |
 | M0: reliability and characterization | Fix the confirmed stop/connect race in a bounded change; add lifecycle tests. Separately consolidate release identity and characterize existing feature/fill behavior. Establish Windows/macOS offline CI and intentional line endings. | Stop cannot leave a newly created stream running; workers/resources close within bounded deadlines; all existing tests pass. Golden fixtures preserve current strategy/risk behavior. No credentials in CI. |
 | M1: market-data foundation | Contract-aware events, shared market state, explicit quality/coverage, cached historical warm-start, calendar boundaries and reconnect recovery. Preserve current calculation semantics initially. | Identical event replays produce identical features and decisions; DST, session rollover, missing history, duplicate/out-of-order data and handoff tests pass. OHLC approximations remain labeled. |
-| M2: order-flow engine | Verified depth bootstrap/recovery, bid/ask book, spread, imbalance, aggressor volume, cumulative delta, velocity and microprice. Research definitions for absorption, exhaustion and pulling/stacking. | Provider entitlement and event semantics verified; resets, gaps and reconnects invalidate the book. No inferred full book from partial messages; unavailable features are invalid, not zero. Validate each derived metric against synthetic event sequences. |
+| M2: order-flow engine | Bid/ask observations, spread, imbalance, aggressor volume, cumulative delta, velocity and weighted-midpoint proxy. Research definitions for absorption, exhaustion and pulling/stacking. September 25 user-authorized empirical engine scope; verified production-depth assurance remains follow-up. | Explicit empirical evidence/policy labels or reviewed verified capabilities; never confuse the two. Resets, gaps, stale sides and reconnects invalidate or restart eligibility. No inferred full book from partial messages; unavailable values are absent, not zero. Validate derived metrics and recovery against synthetic sequences and preserved captures. No trading activation. |
 | M3: agent interfaces | TechnicalAgent, OrderFlowAgent, RegimeAgent and ContinuationStrategyAgent around existing shared calculations. Typed immutable observations and candidate outputs. | Schemas, units, watermarks, validity times and reason codes tested. Agent wrappers preserve characterized decisions. No LLM call in a strategy or risk loop. |
 | M4: decision engine | Deterministic combination of observations and candidates; explicit priority, conflicting signals, correlated inputs and no-trade reasons. | Reproducible arbitration with stale/missing-agent rejection, stable ties and complete candidate attribution. Confidence scores are not averaged as probabilities without calibration. |
 | M5: risk/execution boundaries | Separate risk evaluation and paper/broker adapters; account snapshots, durable order intent, duplicate protection, reconciliation and stale-data/agent checks. | Existing sizing, stops, limits and fill behavior remain characterized. Fault tests cover unknown order outcomes, partial baskets and restart. Broker activation requires a separate approved scope and controlled Practice validation. |

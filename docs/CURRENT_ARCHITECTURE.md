@@ -1,5 +1,29 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Current M2 policy — September 25, 2026 HST
+
+The explicitly authorized [empirical observation policy](M2-EMPIRICAL-POLICY.md)
+separates usable research measurements from provider-verified capabilities.
+Shared formulas and a separate event-processing wrapper preserve strict-mode
+behavior. This does not connect depth metrics to strategy, risk, orders or the
+dashboard. Provider confirmation remains a production-assurance follow-up;
+M1 acceptance and existing production calculations remain unchanged.
+
+`EmpiricalDepthObserver` composes the existing `ProjectXDepthAdapter` and shared
+book arithmetic. Defaults are a two-second observation window, five observed
+levels per side and ten-second per-side event/receipt freshness. Typed outputs
+carry policy/configuration, identity, empirical assumptions and explicit
+provider-unverified/trading-unauthorized labels. Offline `--empirical` replay
+publishes separate strict and empirical results. Recovery requires new warmup;
+stale/invalid state cannot be repaired by one later mutation. Local verification:
+464 tests pass; preserved-capture strict results are unchanged. M2 empirical
+engine scope is complete; verified production depth remains deferred.
+
+## Historical checkpoints
+
+The earlier provider-blocker statements below are superseded for bounded
+empirical observations, not for verified production-depth claims.
+
 Current M2 phase authorization (September 23 HST): work through M2 without
 routine increment approval stops; AGENTS.md records the new cadence. See
 [M2 engine/acceptance report](M2-ORDER-FLOW-ENGINE.md). Shared typed metrics,
