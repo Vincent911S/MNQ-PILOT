@@ -1,6 +1,6 @@
 # MNQ PILOT session handoff — M1 accepted
 
-## Current checkpoint — September 25, 2026 HST
+## Current checkpoint — September 25, 2026, 00:53 HST
 
 The user explicitly authorized best-supported empirical assumptions to progress
 M2 without waiting for provider answers. See [empirical phase report](M2-EMPIRICAL-POLICY.md).
@@ -9,13 +9,19 @@ observational mode is implemented; strict capability gating and existing trading
 behavior are preserved. Branch: `codex/m2-order-flow-engine`;
 starting HEAD: `ed98533`. Provider questions are now optional follow-up for
 production assurance, not a blocker for the empirical engine. M3 has not started.
+Implementation HEAD: `f869e9c19c246c57be7bbddc54ee881e410d0a3e`, pushed to
+`origin/codex/m2-order-flow-engine` in the private GitHub repository. Working
+tree was clean and upstream synchronized after that push; this evidence-only
+documentation checkpoint follows it. No branches were merged or history rewritten.
 
 Verification: **464 passed / 0 failed / 0 errored / 0 skipped**, Windows
 Python 3.12.10. Both preserved captures (16,742 observations total) replayed
 read-only with unchanged hashes, unchanged strict results, retained discrepancy
 counters and eligible final empirical metrics. No new authenticated session or
-runtime database migration; backups preserved. New-code cross-platform CI is
-pending the push; authenticated macOS remains untested.
+runtime database migration; backups preserved. All four Windows/macOS Python
+3.11/3.12 jobs pass the same 464 tests on the exact implementation commit
+([CI 36126131778](https://github.com/Vincent911S/MNQ-PILOT/actions/runs/36126131778)).
+Authenticated macOS remains untested.
 
 Next: M3 typed agent interfaces, only after user approval. Use Astra Medium for
 interface design across shared state/feature boundaries. Do not connect empirical

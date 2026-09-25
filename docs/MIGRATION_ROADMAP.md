@@ -6,7 +6,8 @@ The user authorized proceeding with best-supported empirical assumptions. M2
 now has a bounded empirical engine acceptance path, separately labeled from
 provider-verified production assurance. See [policy and boundaries](M2-EMPIRICAL-POLICY.md).
 The bounded empirical engine is **complete with documented limitations**:
-464 local offline tests pass and both preserved real captures replay successfully.
+464 local offline tests and all four Windows/macOS Python 3.11/3.12 CI jobs pass
+on `f869e9c`; both preserved real captures replay successfully.
 No snapshot completeness or exchange continuity is fabricated. Strict mode and
 trading behavior are preserved. Provider clarification is follow-up, not a
 prerequisite for the empirical engine. Verified production assurance remains

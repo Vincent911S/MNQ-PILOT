@@ -131,8 +131,12 @@ The only arithmetic change extracts existing book formulas into a shared helper.
 Trade-flow accumulation and all production strategy/risk/order code are unchanged.
 No authenticated session was launched, runtime database changed, or backup removed.
 Captures, logs, runtime data and credentials remain ignored and unpublished.
-New-code Windows/macOS CI results will be recorded after the implementation push;
-authenticated macOS remains untested.
+Implementation commit: `f869e9c19c246c57be7bbddc54ee881e410d0a3e`.
+[CI run 36126131778](https://github.com/Vincent911S/MNQ-PILOT/actions/runs/36126131778)
+passed all four Windows/macOS Python 3.11/3.12 jobs, each **464 passed / 0 failed /
+0 errored / 0 skipped**. Authenticated macOS remains untested. The implementation
+is pushed to the private origin branch; this final evidence-only documentation
+checkpoint follows it. No merges, history rewrites or runtime-data publication.
 
 Exact files changed in this checkpoint:
 
