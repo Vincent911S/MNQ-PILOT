@@ -1,5 +1,13 @@
 # MNQ PILOT session handoff — M1 accepted
 
+September 24 HST acceptance follow-up: [provider question packet and answer-to-test
+plan](M2-PROVIDER-QUESTIONS.md) prepared; **not sent, response pending**. Further
+public research did not establish new provider guarantees. SDK local snapshots
+and a fixed wait are not provider bootstrap evidence. Next required external
+step: request provider-authored clarification using the packet. Resume the
+already-authorized M2 adapter/validation work from the response; do not start M3
+or silently narrow acceptance. This checkpoint changes documentation only.
+
 Current M2 phase authorization (September 23 HST): work through M2 without
 routine increment approval stops; AGENTS.md records the new cadence. See
 [M2 engine/acceptance report](M2-ORDER-FLOW-ENGINE.md). Shared typed metrics,

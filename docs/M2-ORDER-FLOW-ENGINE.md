@@ -182,3 +182,6 @@ The new modules do not import into existing production paths. A complete green
 suite is necessary evidence, not proof of the missing provider guarantees.
 No authenticated session was started in this work. Authenticated macOS remains
 untested. No runtime recordings, databases, backups or credentials are committed.
+
+September 24 HST follow-up: [provider clarification packet and acceptance plan](M2-PROVIDER-QUESTIONS.md)
+is prepared, not sent. Public research has not closed the external gate.
