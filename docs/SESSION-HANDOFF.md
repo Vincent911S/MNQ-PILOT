@@ -1,12 +1,17 @@
 # MNQ PILOT session handoff — M4 decision engine
 
-## Current checkpoint — M4, September 28, 2026 HST
+## Current checkpoint — M4 complete, September 28, 2026, 13:07 HST
 
 Branch: `codex/m4-decision-engine`, based on synchronized M3 checkpoint `3c59036`.
 The user authorized M4 phase completion. [M4 report](M4-DECISION-ENGINE.md) contains
 policy, API, evidence and the exact seven changed files. Full local tests:
 **504 passed / 0 failed / 0 errored / 0 skipped**, Windows Python 3.12.10.
-Final commit/remote and Windows/macOS CI evidence will be recorded below.
+Implementation commit `06f43fa7fb4012f33139aae385b5385089f6a64f` is pushed to
+`origin/codex/m4-decision-engine` in the verified private GitHub repository.
+All four Windows/macOS Python 3.11/3.12 jobs pass 504 tests on that exact commit
+([CI 36496083053](https://github.com/Vincent911S/MNQ-PILOT/actions/runs/36496083053)).
+Local/remote HEAD matched and the tree was clean after the implementation push;
+this documentation-only checkpoint follows. Nothing was merged or force-pushed.
 
 M4 is an opt-in shadow decision layer. It preserves all 140 characterized legacy
 candidates. It rejects opposing eligible candidates and ambiguous batches, checks

@@ -118,7 +118,7 @@ in this M4 implementation, even in a custom policy.
   execution tests pass. No runtime database, recording, backup or credential
   access was required. No authenticated provider test was run.
 
-Cross-platform CI and publication evidence are recorded below after the push.
+Cross-platform CI and publication evidence are recorded below.
 
 ## Exact changed files
 
@@ -138,3 +138,21 @@ including account snapshots, durable intents, duplicate protection, reconciliati
 and uncertain outcomes. Recommend **Astra Medium** for those state-integrity and
 execution boundaries. M5 requires user approval and has not started. Broker
 activation and controlled Practice validation require their own explicit scope.
+
+
+## Phase completion — September 28, 2026, 13:07 HST
+
+**M4 COMPLETE within the approved deterministic shadow decision scope.**
+Implementation commit: `06f43fa7fb4012f33139aae385b5385089f6a64f` on
+`codex/m4-decision-engine`, published to its matching upstream in the verified
+private GitHub repository. [CI run 36496083053](https://github.com/Vincent911S/MNQ-PILOT/actions/runs/36496083053)
+passed all four Windows/macOS Python 3.11/3.12 jobs on that exact commit:
+**504 passed / 0 failed / 0 errored / 0 skipped in every job**.
+Final local full-suite time: 36.461 seconds, Windows Python 3.12.10.
+Authenticated macOS/provider validation was not performed and is not claimed.
+
+The tree was clean and local/remote HEAD matched after the implementation push.
+This documentation-only checkpoint records acceptance. The staged/history scan
+found zero forbidden paths, tracked ignored files or secret-pattern candidates;
+pattern scanning is not a proof against all secrets. No runtime data was pushed,
+no branches merged and no history rewritten. M5 remains unstarted.

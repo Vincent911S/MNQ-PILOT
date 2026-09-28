@@ -2,11 +2,11 @@
 
 ## Current phase — M4 decision engine, September 28, 2026 HST
 
-The user authorized M4; implementation and local acceptance are complete.
+The user-authorized M4 scope is complete, including cross-platform acceptance.
 [Phase report](M4-DECISION-ENGINE.md): deterministic shadow arbitration, explicit
 source/feature gates, priorities, conflicts, correlation groups, stable ties and
-complete candidate attribution. All 504 local tests pass; exact-commit CI follows
-publication. The production trading path is unchanged, and M2 empirical depth
+complete candidate attribution. All 504 local tests and four Windows/macOS Python 3.11/3.12 CI jobs pass
+on implementation commit `06f43fa`. The production trading path is unchanged, and M2 empirical depth
 cannot become a required decision input. No confidence averaging is introduced.
 Next is M5 risk/execution boundaries, after user approval with Astra Medium.
 M5 and broker activation have not started. Older next-phase statements below
