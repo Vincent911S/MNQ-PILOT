@@ -1,4 +1,28 @@
-# MNQ PILOT session handoff — M3 typed interfaces complete
+# MNQ PILOT session handoff — M4 decision engine
+
+## Current checkpoint — M4, September 28, 2026 HST
+
+Branch: `codex/m4-decision-engine`, based on synchronized M3 checkpoint `3c59036`.
+The user authorized M4 phase completion. [M4 report](M4-DECISION-ENGINE.md) contains
+policy, API, evidence and the exact seven changed files. Full local tests:
+**504 passed / 0 failed / 0 errored / 0 skipped**, Windows Python 3.12.10.
+Final commit/remote and Windows/macOS CI evidence will be recorded below.
+
+M4 is an opt-in shadow decision layer. It preserves all 140 characterized legacy
+candidates. It rejects opposing eligible candidates and ambiguous batches, checks
+required features individually, and records deterministic priority/correlation/tie
+outcomes. Outputs never authorize execution or risk. Source bindings and capture
+serialization remain the caller's responsibility. Empirical depth is optional
+archival evidence only; required empirical inputs are rejected. Regime
+classification remains unavailable. No strategy, risk, order or production
+Engine behavior changed. Runtime data/backups remain untouched and unpublished.
+No new authenticated provider or authenticated macOS test was performed.
+
+Next recommended phase: **M5 risk/execution boundaries**, requiring approval and
+Astra Medium design/review for account state, durable intents, duplicate protection
+and uncertain order outcomes. Preserve existing safeguards; do not launch Practice
+or enable broker execution without separately authorized scope. M5 is not started.
+This section supersedes historical next-phase instructions below.
 
 ## Current checkpoint — M3 complete, September 28, 2026 HST
 

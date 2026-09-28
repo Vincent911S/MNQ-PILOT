@@ -1,5 +1,17 @@
 # MNQ PILOT migration roadmap
 
+## Current phase — M4 decision engine, September 28, 2026 HST
+
+The user authorized M4; implementation and local acceptance are complete.
+[Phase report](M4-DECISION-ENGINE.md): deterministic shadow arbitration, explicit
+source/feature gates, priorities, conflicts, correlation groups, stable ties and
+complete candidate attribution. All 504 local tests pass; exact-commit CI follows
+publication. The production trading path is unchanged, and M2 empirical depth
+cannot become a required decision input. No confidence averaging is introduced.
+Next is M5 risk/execution boundaries, after user approval with Astra Medium.
+M5 and broker activation have not started. Older next-phase statements below
+are historical checkpoints superseded by this section.
+
 ## Current phase — M3 complete, September 28, 2026 HST
 
 The authorized M3 row below is complete: 481 local tests and all four Windows/macOS CI jobs pass on `43f3784`. [The M3 interface design](M3-AGENT-INTERFACES.md)

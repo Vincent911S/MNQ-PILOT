@@ -1,5 +1,16 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## M4 decision boundary — September 28, 2026 HST
+
+`pilot.decision` now implements opt-in deterministic shadow arbitration over M3
+records. [M4 report and integration contract](M4-DECISION-ENGINE.md) define source
+pins, feature gates, priority, opposing-signal rejection, correlation groups,
+stable ties and immutable attribution. Scores are not aggregated as probabilities.
+The default policy preserves existing continuation candidates. Empirical depth
+remains diagnostic-only. Production Engine/strategy/risk/order paths are unchanged.
+Local acceptance: 504 tests pass; publication/CI evidence is in the report.
+M5 risk/execution extraction is not started.
+
 ## M3 interfaces implemented — September 28, 2026 HST
 
 [Approved M3 scope](M3-AGENT-INTERFACES.md): immutable feature observations and

@@ -14,6 +14,11 @@
 
 ## Phase-level development cadence
 
+- September 28, 2026: the user authorizes M4 deterministic decision arbitration
+  under the roadmap and docs/M4-DECISION-ENGINE.md, through verification,
+  documentation and feature-branch publication. Stop before M5; preserve all
+  production strategy/risk/order behavior and empirical-depth restrictions.
+
 - September 28, 2026: the user authorizes M3 typed agent interfaces as defined
   in the roadmap and docs/M3-AGENT-INTERFACES.md. Continue through this phase's
   implementation, verification, documentation, commits and feature-branch push;
