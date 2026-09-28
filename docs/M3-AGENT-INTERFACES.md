@@ -88,7 +88,7 @@ uses its existing classified bar data; M2 empirical depth is not substituted.
 - Full offline suite and Windows/macOS CI, exact changed-file list, updated
   handoff/roadmap, separate commits and feature-branch push. Stop before M4.
 
-Implementation results are recorded below; exact-commit CI evidence follows publication.
+Implementation and exact-commit CI evidence are recorded below.
 
 ## Pre-implementation characterization
 
@@ -140,8 +140,8 @@ combination, and M5 any execution authorization; neither is started here.
 
 **M3 COMPLETE within its approved interface scope.** Local full offline suite:
 481 passed, 0 failed, 0 errored, 0 skipped in 23.696 seconds (Windows,
-Python 3.12.10). Seventeen tests were added; baseline was 464. Final CI status
-is recorded in the publication checkpoint below when available.
+Python 3.12.10). Seventeen tests were added; baseline was 464. All four Windows/macOS Python 3.11/3.12 CI jobs pass the same 481 tests;
+see the publication checkpoint below.
 
 | Acceptance area | Evidence |
 | --- | --- |
@@ -188,3 +188,18 @@ Next is M4 deterministic combination/arbitration with explicit priority,
 conflicts, correlated inputs, stale/missing rejection, stable ties and no-trade
 reasons. Astra Medium is recommended because these decisions cross feature,
 strategy and state-validity boundaries. M4 requires approval and is not started.
+
+
+## Publication checkpoint — September 28, 2026, 01:13 HST
+
+Implementation commit `43f3784138735894de638681e2a0b6a5b5381164` is pushed to
+`origin/codex/m3-agent-interfaces` in the verified private repository.
+[CI run 36414166787](https://github.com/Vincent911S/MNQ-PILOT/actions/runs/36414166787)
+passes all four Windows/macOS Python 3.11/3.12 jobs on that exact commit:
+**481 passed / 0 failed / 0 errored / 0 skipped in each job**.
+Local and remote were synchronized and the tree was clean after the code push;
+this documentation-only checkpoint records that evidence. No merge, force push,
+strategy/risk/order change or runtime artifact publication occurred. The staged
+history/index scan found zero forbidden paths, tracked ignored files or secret
+pattern candidates (pattern scanning is not a proof against all possible secrets).
+M3 is complete; stop before M4.

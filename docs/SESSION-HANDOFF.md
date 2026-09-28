@@ -6,8 +6,13 @@ M3 typed agent interfaces are implemented and locally verified on
 `codex/m3-agent-interfaces`, based on synchronized M2 checkpoint `5688d7f`.
 See [M3 phase report](M3-AGENT-INTERFACES.md) for contracts, integration rules,
 verification and exact files. Local tests: **481 passed / 0 failed / 0 errored /
-0 skipped**, Windows Python 3.12.10. Publication and exact-commit CI evidence
-will follow below. This checkpoint supersedes older next-phase instructions.
+0 skipped**, Windows Python 3.12.10. Implementation commit
+`43f3784138735894de638681e2a0b6a5b5381164` is pushed to its matching upstream in
+the private GitHub repository. All four Windows/macOS Python 3.11/3.12 jobs pass
+481 tests on that exact commit ([CI 36414166787](https://github.com/Vincent911S/MNQ-PILOT/actions/runs/36414166787)).
+Verified September 28, 2026, 01:13 HST: the tree was clean, local/remote matched,
+and no runtime data was published. This documentation-only checkpoint follows;
+no merges or history rewrites. This section supersedes older next-phase instructions.
 
 TechnicalAgent, OrderFlowAgent, RegimeAgent and ContinuationStrategyAgent are
 opt-in deterministic interfaces. Production dispatch and strategy/risk/order

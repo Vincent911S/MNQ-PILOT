@@ -2,7 +2,7 @@
 
 ## Current phase — M3 complete, September 28, 2026 HST
 
-The authorized M3 row below is implemented and locally verified (481 tests). [The M3 interface design](M3-AGENT-INTERFACES.md)
+The authorized M3 row below is complete: 481 local tests and all four Windows/macOS CI jobs pass on `43f3784`. [The M3 interface design](M3-AGENT-INTERFACES.md)
 specifies deterministic wrappers around existing calculations, immutable
 observations/candidates and preserved strategy parity. No new regime classifier,
 M4 arbitration, LLM fast path or trading activation is part of this phase.
