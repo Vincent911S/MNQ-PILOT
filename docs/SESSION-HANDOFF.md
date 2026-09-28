@@ -1,6 +1,28 @@
-# MNQ PILOT session handoff — M1 accepted
+# MNQ PILOT session handoff — M3 typed interfaces complete
 
-## Current checkpoint — September 25, 2026, 00:53 HST
+## Current checkpoint — M3 complete, September 28, 2026 HST
+
+M3 typed agent interfaces are implemented and locally verified on
+`codex/m3-agent-interfaces`, based on synchronized M2 checkpoint `5688d7f`.
+See [M3 phase report](M3-AGENT-INTERFACES.md) for contracts, integration rules,
+verification and exact files. Local tests: **481 passed / 0 failed / 0 errored /
+0 skipped**, Windows Python 3.12.10. Publication and exact-commit CI evidence
+will follow below. This checkpoint supersedes older next-phase instructions.
+
+TechnicalAgent, OrderFlowAgent, RegimeAgent and ContinuationStrategyAgent are
+opt-in deterministic interfaces. Production dispatch and strategy/risk/order
+rules are unchanged. All 140 characterized legacy signals remain identical.
+Regime classification stays explicitly unavailable; empirical depth retains
+provider-unverified/trading-unauthorized labels. Both preserved depth captures
+passed read-only boundary checks; databases, recordings and backups are unchanged.
+No provider connection or authenticated macOS test was performed.
+
+Next recommended phase: **M4 deterministic decision engine**, after user approval.
+Use Astra Medium for arbitration design, conflicting/correlated inputs, validity
+and candidate attribution. M4 has not started. Do not activate empirical metrics
+in trading or interpret observations/candidates as account/risk authorization.
+
+## Historical checkpoint — September 25, 2026, 00:53 HST
 
 The user explicitly authorized best-supported empirical assumptions to progress
 M2 without waiting for provider answers. See [empirical phase report](M2-EMPIRICAL-POLICY.md).

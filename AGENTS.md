@@ -14,6 +14,11 @@
 
 ## Phase-level development cadence
 
+- September 28, 2026: the user authorizes M3 typed agent interfaces as defined
+  in the roadmap and docs/M3-AGENT-INTERFACES.md. Continue through this phase's
+  implementation, verification, documentation, commits and feature-branch push;
+  stop before M4. Preserve M2 empirical labels and existing trading behavior.
+
 - The user authorizes completion of M2 as a phase. Continue its routine design,
   implementation, debugging, research, testing, documentation, commits and pushes
   without stopping for approval between increments. Earlier per-increment stop

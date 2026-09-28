@@ -1,6 +1,16 @@
 # MNQ PILOT migration roadmap
 
-## Current scope — September 25, 2026 HST
+## Current phase — M3 complete, September 28, 2026 HST
+
+The authorized M3 row below is implemented and locally verified (481 tests). [The M3 interface design](M3-AGENT-INTERFACES.md)
+specifies deterministic wrappers around existing calculations, immutable
+observations/candidates and preserved strategy parity. No new regime classifier,
+M4 arbitration, LLM fast path or trading activation is part of this phase.
+M2 empirical assumptions stay explicit. See the phase report for CI evidence.
+Next is M4 deterministic decision arbitration, requiring user approval and Astra
+Medium design/review. M4 is not started.
+
+## Historical scope — September 25, 2026 HST
 
 The user authorized proceeding with best-supported empirical assumptions. M2
 now has a bounded empirical engine acceptance path, separately labeled from

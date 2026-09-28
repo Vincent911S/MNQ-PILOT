@@ -1,5 +1,17 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## M3 interfaces implemented — September 28, 2026 HST
+
+[Approved M3 scope](M3-AGENT-INTERFACES.md): immutable feature observations and
+continuation candidates around shared calculations. Existing production paths
+remain in control. M2 empirical inputs retain their policy and limitations.
+No standalone regime classifier exists in the inspected code; the interface
+marks classification unavailable rather than inventing a rule in this phase.
+The new `pilot.agent_contracts` and `pilot.agent_interfaces` modules are opt-in;
+the dispatcher is unchanged. Callers capture under their existing serialization
+and consume immutable outputs with explicit validity and per-feature readiness.
+Local acceptance: 481 tests pass; see the phase report for CI evidence.
+
 ## Current M2 policy — September 25, 2026 HST
 
 The explicitly authorized [empirical observation policy](M2-EMPIRICAL-POLICY.md)
