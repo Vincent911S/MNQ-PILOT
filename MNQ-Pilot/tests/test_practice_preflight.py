@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 import unittest
 from unittest.mock import patch
 
-from pilot.practice_preflight import ReadOnlyPracticeClient, collect_preflight, practice_account
+from pilot.practice_preflight import ReadOnlyPracticeClient, collect_preflight, practice_account, account_discovery
 from pilot.projectx import ProjectX, ProjectXError
 
 NOW = datetime(2026, 9, 28, 20, tzinfo=timezone.utc)
@@ -29,6 +29,22 @@ class FakeAPI:
 
 
 class PreflightTests(unittest.TestCase):
+    def test_discovery_explains_missing_fields_without_raw_names_or_secrets(self):
+        account = {'id': 123, 'name': 'Private-Combine-name', 'canTrade': True, 'secret': 'never-output'}
+        result = account_discovery([account])[0]
+        self.assertIn('SIMULATED_FIELD_MISSING', result['reasons'])
+        self.assertIn('PROHIBITED_ACCOUNT_CLASS', result['reasons'])
+        self.assertIn('BALANCE_MISSING_OR_INVALID', result['reasons'])
+        self.assertNotIn('Private-Combine-name', str(result))
+        self.assertNotIn('never-output', str(result))
+        self.assertEqual(account_discovery([ACCOUNT])[0]['reasons'], [])
+
+    def test_discovery_empty_and_malformed_accounts_remain_blocked(self):
+        self.assertEqual(account_discovery([]), [])
+        self.assertEqual(account_discovery([None])[0]['reasons'], ['MALFORMED_ACCOUNT_ROW'])
+        with self.assertRaises(ProjectXError):
+            account_discovery(None)
+
     def test_empty_account_is_discovery_only_never_authority(self):
         api = FakeAPI()
         report = collect_preflight(api, 123, lambda: NOW)

@@ -46,6 +46,43 @@ def practice_account(accounts, account_id):
     return {'id': account_id, 'name': name, 'simulated': True, 'canTrade': True, 'balance': balance}
 
 
+def account_discovery(accounts):
+    """Explain refusals without saving names, credentials or raw server responses."""
+    if not isinstance(accounts, list):
+        raise ProjectXError('Account discovery did not return a list')
+    summaries = []
+    for account in accounts:
+        if not isinstance(account, dict):
+            summaries.append({'account_id': None, 'reasons': ['MALFORMED_ACCOUNT_ROW']})
+            continue
+        identity = account.get('id')
+        name = account.get('name')
+        text = name.lower() if isinstance(name, str) else ''
+        reasons = []
+        if type(identity) is not int or identity <= 0:
+            reasons.append('INVALID_ACCOUNT_ID')
+        if 'practice' not in text:
+            reasons.append('NAME_DOES_NOT_IDENTIFY_PRACTICE')
+        refused = [term for term in ('xfa', 'express', 'combine', 'live', 'funded') if term in text]
+        if refused:
+            reasons.append('PROHIBITED_ACCOUNT_CLASS')
+        for key in ('simulated', 'canTrade'):
+            if key not in account:
+                reasons.append(key.upper()+'_FIELD_MISSING')
+            elif account[key] is not True:
+                reasons.append(key.upper()+'_NOT_TRUE')
+        balance = account.get('balance')
+        if type(balance) not in (int, float) or not math.isfinite(balance):
+            reasons.append('BALANCE_MISSING_OR_INVALID')
+        summaries.append({'account_id': identity if type(identity) is int else None,
+                          'name_identifies_practice': 'practice' in text,
+                          'refused_name_terms': refused,
+                          'simulated': account.get('simulated') if type(account.get('simulated')) is bool else None,
+                          'canTrade': account.get('canTrade') if type(account.get('canTrade')) is bool else None,
+                          'reasons': reasons})
+    return summaries
+
+
 def _rows(api, endpoint, field, account_id, extra=None):
     result = api.call(endpoint, {'accountId': account_id, **(extra or {})})
     if not isinstance(result, dict) or result.get('success') is not True or result.get('errorCode', 0) != 0:
@@ -109,6 +146,15 @@ def collect_preflight(api, account_id, clock=None):
                             'Native protection, actual fills and reconnect recovery remain untested.']}
 
 
+def save_report(report):
+    root = Path(__file__).resolve().parents[1]/'reports'/'practice-certification'
+    root.mkdir(parents=True, exist_ok=True)
+    path = root/f'preflight-{datetime.now(timezone.utc):%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:8]}.json'
+    with path.open('x', encoding='utf-8', newline='\n') as output:
+        json.dump(report, output, indent=2, allow_nan=False)
+    return path
+
+
 def main():
     from .credentials import collect_credentials, CredentialInputError
     print('READ-ONLY PRACTICE CHECK. No orders, cancellations, or position changes are possible in this launcher.')
@@ -117,12 +163,24 @@ def main():
         api = ReadOnlyPracticeClient(username, key)
         del username, key
         eligible = []
-        for account in api.accounts():
+        accounts = api.accounts()
+        summaries = account_discovery(accounts)
+        for account in accounts:
+            if not isinstance(account, dict):
+                continue
             try:
                 eligible.append(practice_account([account], account.get('id')))
             except ProjectXError:
                 continue
         if not eligible:
+            report = {'schema_version': 1, 'stage': 'account_discovery', 'status': 'BLOCKED',
+                      'captured_at': datetime.now(timezone.utc).isoformat(),
+                      'accounts_returned': len(accounts), 'account_checks': summaries,
+                      'order_permission': False, 'certified': False}
+            print('Accounts returned:', len(accounts))
+            for summary in summaries:
+                print('Account', summary['account_id'], ':', ', '.join(summary['reasons']))
+            print('Local diagnostic report:', save_report(report))
             raise ProjectXError('No eligible Practice account was returned; no order permission enabled')
         print('Eligible Practice accounts (local display only):')
         for account in eligible:
@@ -131,11 +189,7 @@ def main():
         if not selected.isdecimal():
             raise ProjectXError('Invalid Practice account ID')
         report = collect_preflight(api, int(selected))
-        root = Path(__file__).resolve().parents[1]/'reports'/'practice-certification'
-        root.mkdir(parents=True, exist_ok=True)
-        path = root/f'preflight-{datetime.now(timezone.utc):%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:8]}.json'
-        with path.open('x', encoding='utf-8', newline='\n') as output:
-            json.dump(report, output, indent=2, allow_nan=False)
+        path = save_report(report)
         print(report['status'])
         print('Order permission: DISABLED. Certification: PENDING.')
         for issue in report['issues']:

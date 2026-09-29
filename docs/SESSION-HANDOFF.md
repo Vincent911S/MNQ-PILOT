@@ -13,15 +13,16 @@ Transport rejects broker mutations even with inherited enable flags. Reports
 contain bounded account/contract/count/schema evidence, never credentials/raw
 history, under ignored `MNQ-Pilot/reports/practice-certification/`.
 
-Current blocker: user-controlled local credential entry and completion of this
-read-only check. No account, contract, quantity or order-test envelope is approved
+Current blocker: first user run returned no eligible Practice account. A diagnostic
+rerun with per-account refusal reason codes is pending; the user has the same
+read-only launcher. No account guards were weakened. No account, contract, quantity or order-test envelope is approved
 for submission yet. No Practice runner was started, no broker order sent, and no
 runtime database or backup modified. New broker adapter remains disabled/unwired.
 After the user completes the check, inspect the new report and continue normalized
 readback/session integration. Never treat a preflight PASS as certification or
 complete reconciliation evidence. Preserve M5 uncertainty/native-protection rules.
 Do not use the older Start-Practice.cmd runner as a shortcut. Stop before M7 or
-funded/live activation. Full local offline suite: **583 passed / 0 failed / 0 errored / 0 skipped**
+funded/live activation. Full local offline suite: **585 passed / 0 failed / 0 errored / 0 skipped**
 on Windows Python 3.12.10. Publication follows in the checkpoint. Account selection
 is a console ID prompt after the credential dialog, not a second popup.
 

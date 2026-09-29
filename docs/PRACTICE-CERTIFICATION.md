@@ -58,8 +58,18 @@ building normalized reconciliation; do not mark evidence complete by assumption.
 
 ## Offline checkpoint
 
-583 tests passed / 0 failed / 0 errored / 0 skipped on Windows Python 3.12.10,
-including seven new read-only transport, account, scope, stale/changing state and
+585 tests passed / 0 failed / 0 errored / 0 skipped on Windows Python 3.12.10,
+including nine new read-only transport, account, scope, stale/changing state and
 failure-path tests. Credentials are entered in the existing local login dialog;
 the account ID is subsequently typed in the launcher console, not selected in a
 second popup. Provider results and actual certification remain pending.
+
+
+## First user-controlled attempt
+
+The user reported: no eligible Practice account was returned; no order permission
+was enabled. This is a blocked discovery result, not certification and not yet a
+proven provider defect. The launcher now saves per-account rejection reason codes
+without raw names/history/credentials. A repeat read-only run is pending to
+separate missing fields, non-Practice accounts, permission flags and balance
+issues. No account guard was relaxed. No orders have been authorized or sent.
