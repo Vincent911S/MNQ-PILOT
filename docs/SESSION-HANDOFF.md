@@ -1,12 +1,18 @@
 # MNQ PILOT session handoff — M5 risk/execution boundaries
 
-## Current checkpoint — M5, September 28, 2026 HST
+## Current checkpoint — M5 offline accepted, September 28, 2026, 14:07 HST
 
 Branch `codex/m5-risk-execution`, based on synchronized M4 checkpoint `373b08a`.
 The user authorized M5 phase work. [M5 report](M5-RISK-EXECUTION.md) lists all 13
 changed files, interfaces, ownership and limits. Full local suite: **541 passed /
 0 failed / 0 errored / 0 skipped**, Windows Python 3.12.10. Final commit/remote and
-Windows/macOS CI evidence will be recorded after publication.
+Windows/macOS CI evidence: implementation commit
+`c971920bd6ed4450d35035bbd6726bdae31022c5` is pushed to
+`origin/codex/m5-risk-execution` in the verified private GitHub repository.
+All four Windows/macOS Python 3.11/3.12 jobs pass 541 tests on that exact commit
+([CI 36501214163](https://github.com/Vincent911S/MNQ-PILOT/actions/runs/36501214163)).
+Local/remote HEAD matched and the tree was clean after the implementation push;
+this documentation-only checkpoint follows. Nothing was merged or force-pushed.
 
 Original risk arithmetic and five paper fill methods were extracted with matching
 ASTs; existing risk/fill/strategy behavior is preserved. Engine now calls the

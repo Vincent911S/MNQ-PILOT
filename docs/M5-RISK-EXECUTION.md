@@ -35,7 +35,7 @@ Normalized broker evidence is a trusted adapter boundary, not proof supplied by
 an LLM or a claim of exchange exactly-once delivery. Lost replies remain unknown
 until positive readback matches identity, tags and quantities. Absence alone
 does not establish rejection/cancellation. Fail closed after restart; never replay
-an outstanding send. An explicit failed/flat reconciliation is needed before
+an outstanding send. Positive terminal-order and flat-account evidence is needed before
 another intent can reserve the same account. Completed decision identities cannot
 be reused to submit a duplicate basket.
 
@@ -122,7 +122,8 @@ runner restrictions and its reconciliation behavior remain unchanged.
 
 Full local offline suite: **541 passed / 0 failed / 0 errored / 0 skipped**,
 Windows Python 3.12.10. Added 37 tests (11 risk-boundary and 26 intent/adapter tests)
-to the 504-test M4 baseline. Final cross-platform evidence follows publication.
+to the 504-test M4 baseline. All four Windows/macOS Python 3.11/3.12 CI jobs pass the same 541 tests;
+see the publication checkpoint below.
 
 | Acceptance area | Evidence |
 | --- | --- |
@@ -131,7 +132,7 @@ to the 504-test M4 baseline. Final cross-platform evidence follows publication.
 | Durable ownership | Two independent SQLite connections contend for one claim; only one succeeds. Prepared intent persists before transmission; unrelated database hash unchanged after refusal. |
 | Uncertain outcomes | Lost second reply, missing/duplicate order ID, expiry mid-basket, acknowledgement-persistence failure and failure to record UNKNOWN all prohibit resend. |
 | Restart/reconciliation | Outstanding claims block resend/new account intent; incomplete/stale/future/wrong-identity/contract/side evidence refused, absent orders remain unresolved, fills cannot regress, complete terminal/flat evidence releases account only. |
-| Protection | Fake transport only; no reconciliation cancel/close/stop mutations. Existing native-protection and partial-basket tests retained. |
+| Protection | Fake transport only; no reconciliation cancel/close/stop mutations. Existing native-protection tests retained. |
 
 No authenticated provider call, Practice launch, live/funded order, runtime-data
 migration or backup change was performed. Synthetic/fake tests do not certify
@@ -161,3 +162,23 @@ chronological leakage-aware walk-forward evaluation and controlled shadow
 comparison. Use Astra Medium for research methodology and evidence integrity.
 Broker adapter integration/activation is a separately scoped controlled Practice
 validation task, not an automatic side effect of M6. M6 has not started.
+
+
+## Phase completion — September 28, 2026, 14:07 HST
+
+**M5 implementation and offline acceptance COMPLETE. Broker activation remains
+separately gated.** Implementation commit
+`c971920bd6ed4450d35035bbd6726bdae31022c5`, branch
+`codex/m5-risk-execution`, is published to the matching upstream in the verified
+private GitHub repository. [CI run 36501214163](https://github.com/Vincent911S/MNQ-PILOT/actions/runs/36501214163)
+passes all four Windows/macOS Python 3.11/3.12 jobs on that exact commit:
+**541 passed / 0 failed / 0 errored / 0 skipped per job**.
+Final local full-suite time: 34.202 seconds, Windows Python 3.12.10.
+
+Local and remote implementation HEAD matched and the tree was clean after push;
+this documentation-only checkpoint records the evidence. No merge, history rewrite,
+runtime-data publication, database migration or authenticated broker operation.
+The index/history scan found zero forbidden paths, tracked ignored files or
+secret-pattern candidates; pattern scanning is not proof against every secret.
+M6 has not started. Live/native execution certification is not implied by these
+results, including the offline macOS results.
