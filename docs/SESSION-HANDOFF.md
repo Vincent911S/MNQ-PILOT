@@ -13,9 +13,12 @@ Transport rejects broker mutations even with inherited enable flags. Reports
 contain bounded account/contract/count/schema evidence, never credentials/raw
 history, under ignored `MNQ-Pilot/reports/practice-certification/`.
 
-Current blocker: first user run returned no eligible Practice account. A diagnostic
-rerun with per-account refusal reason codes is pending; the user has the same
-read-only launcher. No account guards were weakened. No account, contract, quantity or order-test envelope is approved
+Current blocker: diagnostic returned three simulated/tradeable accounts with
+valid IDs/balances; all fail only NAME_DOES_NOT_IDENTIFY_PRACTICE. User says these are breached/ineligible accounts used for practice. Official
+Topstep documentation confirms practice use of breached Combines. Choice is
+pending between a dedicated Practice account and an explicitly approved separate
+account-pinned breached-Combine certification mode. No Combine exception exists. The
+report remains local/ignored. No account guards were weakened. No account, contract, quantity or order-test envelope is approved
 for submission yet. No Practice runner was started, no broker order sent, and no
 runtime database or backup modified. New broker adapter remains disabled/unwired.
 After the user completes the check, inspect the new report and continue normalized
@@ -23,7 +26,9 @@ readback/session integration. Never treat a preflight PASS as certification or
 complete reconciliation evidence. Preserve M5 uncertainty/native-protection rules.
 Do not use the older Start-Practice.cmd runner as a shortcut. Stop before M7 or
 funded/live activation. Full local offline suite: **585 passed / 0 failed / 0 errored / 0 skipped**
-on Windows Python 3.12.10. Publication follows in the checkpoint. Account selection
+on Windows Python 3.12.10. Code `0b84f2c` is pushed; all four Windows/macOS Python 3.11/3.12 CI jobs
+pass the same 585 tests (CI 36512853657). A documentation-only checkpoint records
+the account-type blocker; certification remains pending. Account selection
 is a console ID prompt after the credential dialog, not a second popup.
 
 ## Current checkpoint - M6 offline accepted, September 28, 2026, 14:36 HST

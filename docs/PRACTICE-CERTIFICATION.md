@@ -73,3 +73,48 @@ proven provider defect. The launcher now saves per-account rejection reason code
 without raw names/history/credentials. A repeat read-only run is pending to
 separate missing fields, non-Practice accounts, permission flags and balance
 issues. No account guard was relaxed. No orders have been authorized or sent.
+
+
+## Diagnostic result - September 28, 2026 HST
+
+The ignored account-discovery report captured at 2026-09-29T02:29:49Z returned
+three accounts. All have simulated=true and canTrade=true, valid IDs/balances,
+and no prohibited class-name marker. Every account failed only
+NAME_DOES_NOT_IDENTIFY_PRACTICE. Actual names were intentionally not retained.
+The user is checking which returned identity is explicitly Practice in TopstepX.
+Do not equate simulated with Practice, rename an account to bypass the guard, or
+relax classification without verified identity and an approved bounded plan.
+
+Topstep documents account nicknames across account types, so display names alone
+are not authoritative class evidence:
+https://help.topstep.com/en/articles/14434175-topstepx
+Practice account activation/type must be confirmed using the user's platform:
+https://help.topstep.com/en/articles/8284134-practice-account
+
+
+## Account-type decision gate
+
+The user explained that the returned accounts are breached/ineligible accounts
+used for practice. Official Topstep documentation confirms that a breached
+Trading Combine can remain usable for practice (distinct from an XFA, which is
+closed on MLL breach):
+https://help.topstep.com/en/articles/8284204-what-is-the-maximum-loss-limit
+
+The existing execution authorization explicitly refuses Combines. Renaming an
+account must not bypass that restriction. User choice is pending: dedicated
+Practice account via the official add-on, or an explicitly approved separate
+breached-Combine certification mode pinned to one exact verified account ID.
+No Combine exception is implemented, no order envelope is approved, and no
+orders were sent. Preserve all generic/funded/live restrictions. Do not infer
+breach/type from simulated, canTrade, null labels or editable nicknames alone.
+
+
+## Verified publication checkpoint
+
+Code commit `0b84f2cd971911d902cf0e154f19d6c74aa04732` is pushed to the private
+`origin/codex/practice-certification` branch. All four Windows/macOS Python
+3.11/3.12 CI jobs pass **585 tests / 0 failures / 0 errors / 0 skips** on that
+exact commit: https://github.com/Vincent911S/MNQ-PILOT/actions/runs/36512853657
+Local Windows results match. Subsequent documentation-only checkpoint records
+the real account-discovery blocker and decision gate. No trading changes, orders,
+merges, runtime-data publication or certification claim.
