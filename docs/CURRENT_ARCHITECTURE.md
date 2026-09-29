@@ -1,5 +1,25 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## M6 offline research platform - September 28, 2026 HST
+
+[Phase report and usage](M6-RESEARCH-PLATFORM.md): a separate offline evaluator
+records immutable signal-time feature observations, then evaluates every emitted
+candidate in overlapping independent trials and a constrained account simulation.
+It reuses Market.signals, Engine, shared risk sizing and paper fills. The existing
+UI, adaptive selector and production dispatcher are unchanged.
+
+Dedicated append-only evidence storage retains definitions, candidates, outcomes,
+failed runs and one-use holdouts. Chronological validation reuses the existing
+logistic fitter with training-only normalization, validation-only thresholds,
+receipt-availability cutoffs, outcome-horizon purging and embargo. A strict paired
+shadow comparator cannot promote models. Trade-price excursions are labeled;
+independent distributions are never shown as account equity. No runtime DB was
+migrated, broker connected, or strategy/risk/order rule changed.
+
+The new M5 broker adapter remains disabled and unwired. Real-provider readback
+integration and controlled Practice certification remain required before its
+activation. M7 is not started. Verification/publication evidence is in the report.
+
 ## M5 risk/execution boundaries — September 28, 2026 HST
 
 [Phase report](M5-RISK-EXECUTION.md): original risk arithmetic now lives in

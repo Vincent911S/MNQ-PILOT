@@ -14,6 +14,11 @@
 
 ## Phase-level development cadence
 
+- September 28, 2026: M6 research platform is authorized through implementation,
+  tests, documentation and feature-branch publication. Stop before M7. Keep the
+  new broker adapter disabled/unwired; Practice integration and certification
+  remain a separate approval gate. Research cannot change production behavior.
+
 - September 28, 2026: the user authorizes M5 risk/execution boundary extraction,
   offline durable-intent/reconciliation infrastructure and fault testing under
   docs/M5-RISK-EXECUTION.md, through documentation and feature-branch push.

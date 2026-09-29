@@ -1,5 +1,22 @@
 # MNQ PILOT migration roadmap
 
+## Current phase - M6 research platform, September 28, 2026 HST
+
+The user authorized M6 before broker activation. [M6 report](M6-RESEARCH-PLATFORM.md)
+documents the offline implementation: immutable observations/features, overlapping
+independent outcomes, explicit account simulation, MAE/MFE, an append-only
+experiment registry, purged/embargoed chronological validation, frozen one-use
+holdouts and paired observational shadow comparison. Existing calculations are
+reused and production behavior remains unchanged. Exact acceptance tests and CI
+are recorded in the report and handoff.
+
+This is infrastructure acceptance, not a profitable-strategy or live-shadow claim.
+Adequate real-data research, forward evidence and explicit promotion are still
+required. M5 provider readback integration, controlled Practice certification and
+activation remain a separately approved gate; the new adapter stays disabled.
+Stop before M7 or broker activation. This section supersedes historical phase
+instructions below.
+
 ## Current phase — M5 implemented and offline accepted, September 28, 2026 HST
 
 The user authorized M5 risk/execution boundaries. [Phase report](M5-RISK-EXECUTION.md)

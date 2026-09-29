@@ -1,4 +1,39 @@
-# MNQ PILOT session handoff — M5 risk/execution boundaries
+# MNQ PILOT session handoff - M6 offline research platform
+
+## Current checkpoint - M6 local acceptance, September 28, 2026, 14:32 HST
+
+Branch `codex/m6-research-platform`, based on synchronized M5 checkpoint
+`91da5e4a3ffcb338777621f9d929045eb008b70c`. The user authorized M6 before broker
+activation. [M6 report](M6-RESEARCH-PLATFORM.md) lists all 14 changed files,
+interfaces, usage and limitations. Full local offline suite: **576 passed /
+0 failed / 0 errored / 0 skipped**, Windows Python 3.12.10. Exact-commit remote
+and cross-platform verification follows in the publication checkpoint.
+
+M6 adds overlapping independent candidate trials and a separate account
+simulation over the same emitted candidates, reusing existing signals/risk/fills.
+Immutable feature observations, appended outcomes/MAE/MFE, an experiment registry,
+chronological purging/embargo, receipt-time cutoffs, frozen one-use holdouts and
+paired shadow comparison are implemented. Failed runs and exclusions are retained.
+Unknown open/pending exposure across missing data invalidates account results.
+Independent outcome distributions are never reported as executable account equity.
+
+No existing trading module, strategy/risk/order rule, running launcher or adaptive
+selector was changed. No authenticated provider test, Practice launch or runtime
+DB migration occurred. Runtime databases, recordings and backups were preserved
+and remain excluded from Git. New evidence stores are separate and append-only.
+
+Precautions: preserve the evidence store when comparing experiments; independently
+verify dataset identity; predeclare split/cost/horizon assumptions; do not inspect
+or reuse final holdouts during exploration. Receipt continuity is not exchange
+completeness; trade-price excursions are not executable bid/ask evidence. Real
+data research and forward-shadow acceptance remain required before promotion.
+The CLI smoke and unit fixtures are synthetic correctness evidence only.
+
+The new M5 broker adapter remains disabled and unwired. Next recommended work is
+a separately approved provider-readback integration and controlled Practice
+certification/activation plan, using Astra Medium for execution and uncertain
+order outcomes. M7 AI research is also a separately approved phase. Do not begin
+either automatically. This checkpoint supersedes historical next-phase text.
 
 ## Current checkpoint — M5 offline accepted, September 28, 2026, 14:07 HST
 
