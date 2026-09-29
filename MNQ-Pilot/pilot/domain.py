@@ -130,38 +130,11 @@ class Signal:
     setup_context: dict = field(default_factory=dict)
 
 def plan_trade(signal, cfg, balance, loss_floor, day_net, probability=None):
-    return plan_trade_checked(signal,cfg,balance,loss_floor,day_net,probability)[0]
+    """Compatibility wrapper; deterministic planning is owned by pilot.risk."""
+    from .risk import plan_trade as risk_plan_trade
+    return risk_plan_trade(signal,cfg,balance,loss_floor,day_net,probability)
 
 def plan_trade_checked(signal, cfg, balance, loss_floor, day_net, probability=None):
-    """A setup score is NOT a probability. Only an explicitly supplied calibrated model can size risk."""
-    if signal.kind == 'scalp':
-        from .scalps import plan_scalp
-        if not getattr(cfg,'paper_strategy',None):
-            return None,'Scalp models are available only in local paper/replay mode'
-        return plan_scalp(signal,cfg,balance,loss_floor,day_net)
-    risk = cfg.base_trade_risk
-    if probability is not None:
-        if not 0 <= probability <= 1: raise ValueError('Invalid probability')
-        risk = min(cfg.max_trade_risk, cfg.base_trade_risk * (1 + max(0, probability-.5)*2))
-    risk = min(risk, cfg.max_trade_risk, balance-loss_floor-cfg.drawdown_reserve,
-               cfg.bot_daily_loss+day_net, cfg.platform_daily_loss+day_net-cfg.drawdown_reserve)
-    distance = (signal.entry - signal.stop) * signal.side
-    if distance < TICK or not math.isfinite(distance): return None,'Invalid stop distance'
-    cost = cfg.commission_rt + 2*cfg.slippage_ticks*TICK*POINT
-    qty = min(cfg.max_contracts, math.floor(max(0,risk)/(distance*POINT+cost)))
-    # Exact half exit requires an even position; never increase risk for a target template.
-    qty -= qty % 2
-    if qty < 2: return None,'Risk budget cannot support 2 contracts required for the half exit'
-    tp1_ticks = math.ceil(cfg.tp1_position_gross/(qty*POINT*TICK))
-    first = signal.entry + signal.side*tp1_ticks*TICK
-    candidates = sorted({tick_round(x,signal.side) for x in signal.levels if (x-first)*signal.side >= TICK}, reverse=signal.side<0)
-    # Structure-only targets: without a known level beyond TP1, reject the continuation setup.
-    if not candidates: return None,f'No structural runner level beyond TP1 at {first:.2f} (${cfg.tp1_position_gross:g} position gross)'
-    count = min(cfg.runner_targets, qty//2, len(candidates))
-    sizes = [qty//2] + [(qty//2)//count + (i < (qty//2)%count) for i in range(count)]
-    targets = [first]+candidates[:count]
-    return {'side':signal.side, 'entry':signal.entry, 'stop':signal.stop, 'quantity':qty,
-            'risk':round(qty*(distance*POINT+cost),2), 'targets':[
-                {'price':p,'quantity':int(q),'filled':0,'label':f'TP{i+1}'} for i,(p,q) in enumerate(zip(targets,sizes))],
-            'strategy':signal.strategy,'score':signal.score,'features':signal.features,'reason':signal.reason,
-            'created':signal.timestamp,'tp1_gross':qty*abs(first-signal.entry)*POINT},'Accepted: continuation limit entry'
+    """Compatibility wrapper; deterministic planning is owned by pilot.risk."""
+    from .risk import plan_trade_checked as risk_plan_trade_checked
+    return risk_plan_trade_checked(signal,cfg,balance,loss_floor,day_net,probability)

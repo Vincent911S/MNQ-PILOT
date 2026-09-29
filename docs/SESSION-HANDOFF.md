@@ -1,4 +1,33 @@
-# MNQ PILOT session handoff — M4 decision engine
+# MNQ PILOT session handoff — M5 risk/execution boundaries
+
+## Current checkpoint — M5, September 28, 2026 HST
+
+Branch `codex/m5-risk-execution`, based on synchronized M4 checkpoint `373b08a`.
+The user authorized M5 phase work. [M5 report](M5-RISK-EXECUTION.md) lists all 13
+changed files, interfaces, ownership and limits. Full local suite: **541 passed /
+0 failed / 0 errored / 0 skipped**, Windows Python 3.12.10. Final commit/remote and
+Windows/macOS CI evidence will be recorded after publication.
+
+Original risk arithmetic and five paper fill methods were extracted with matching
+ASTs; existing risk/fill/strategy behavior is preserved. Engine now calls the
+shared entry gate and inherited paper-fill owner. M4 remains opt-in shadow.
+New typed account/shadow risk evaluation cannot authorize Practice execution.
+The new durable Practice adapter requires a separate deterministic account-risk
+approval and existing ProjectX authorization, is disabled by default and is not
+wired to any launcher. No authenticated provider call or Practice launch occurred.
+Runtime databases, recordings and backups were neither changed nor published.
+
+Recovery precautions: use one authoritative intent store per reserved account;
+never resend DISPATCHING/UNKNOWN after restart, infer rejection from missing
+orders, or cancel protection to clear a ledger. Require explicit complete/fresh
+normalized broker evidence to reconcile. Actual provider readback integration
+and controlled Practice certification are required before activating the new
+adapter. No claim of real broker safety or authenticated macOS validation is made.
+
+Next recommended phase is **M6 research platform**, after approval with Astra
+Medium for methodology, immutable evidence and chronological validation. Broker
+activation is separate. Stop here; M6 has not started. This section supersedes
+historical next-phase instructions below.
 
 ## Current checkpoint — M4 complete, September 28, 2026, 13:07 HST
 

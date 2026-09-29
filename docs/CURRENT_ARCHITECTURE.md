@@ -1,5 +1,22 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## M5 risk/execution boundaries — September 28, 2026 HST
+
+[Phase report](M5-RISK-EXECUTION.md): original risk arithmetic now lives in
+`pilot.risk`, with compatible domain entry points. Engine uses the shared entry
+gate and `PaperExecutionMixin` for unchanged fill/exit mechanics. AccountSnapshot
+and ShadowRiskDecision provide a fresh typed boundary over opt-in M4 decisions.
+M4 is still not connected to the running trading dispatcher.
+
+A new dedicated IntentStore and disabled-by-default PracticeExecutionAdapter
+provide durable claim-before-send, account reservation and typed reconciliation.
+Neither existing Practice launcher nor dashboard activates them. A separate
+Practice risk approval, existing account/local enable guards and fresh state are
+required. Unknown results never auto-resend; readback never removes protection.
+Normalized authoritative readback collection, controlled Practice certification
+and activation remain separately scoped. No runtime database was migrated.
+Local verification: 541 tests pass; exact-commit CI is recorded in the phase report.
+
 ## M4 decision boundary — September 28, 2026 HST
 
 `pilot.decision` now implements opt-in deterministic shadow arbitration over M3

@@ -1,5 +1,17 @@
 # MNQ PILOT migration roadmap
 
+## Current phase — M5 implementation, September 28, 2026 HST
+
+The user authorized M5 risk/execution boundaries. [Phase report](M5-RISK-EXECUTION.md)
+records shared risk and paper-fill extraction, immutable account/risk records,
+dedicated durable intents, duplicate protection and fail-closed reconciliation.
+Local offline acceptance: 541 passed, no failures/errors/skips. Cross-platform
+verification follows publication. Strategy/risk/order rules remain unchanged.
+The new broker adapter is disabled and unwired; controlled Practice certification,
+readback integration and broker activation remain an explicit separate gate.
+M6 research platform requires user approval and Astra Medium for methodology and
+evidence integrity. M6 has not started. Earlier next-phase sections are historical.
+
 ## Current phase — M4 decision engine, September 28, 2026 HST
 
 The user-authorized M4 scope is complete, including cross-platform acceptance.

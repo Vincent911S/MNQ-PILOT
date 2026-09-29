@@ -14,6 +14,11 @@
 
 ## Phase-level development cadence
 
+- September 28, 2026: the user authorizes M5 risk/execution boundary extraction,
+  offline durable-intent/reconciliation infrastructure and fault testing under
+  docs/M5-RISK-EXECUTION.md, through documentation and feature-branch push.
+  Stop before M6. No broker activation or authenticated Practice run is authorized.
+
 - September 28, 2026: the user authorizes M4 deterministic decision arbitration
   under the roadmap and docs/M4-DECISION-ENGINE.md, through verification,
   documentation and feature-branch publication. Stop before M5; preserve all
