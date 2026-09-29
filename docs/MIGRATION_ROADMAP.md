@@ -1,5 +1,14 @@
 # MNQ PILOT migration roadmap
 
+## Practice certification - in progress, September 28, 2026 HST
+
+The user approved Practice integration after M6. The first deliverable is a
+strictly read-only provider preflight; [plan](PRACTICE-CERTIFICATION.md).
+Actual account evidence and normalized readback remain pending. The new adapter
+is still disabled/unwired. No certification, order-test approval or funded/live
+activation is implied. M7 has not started. This supersedes the historical next-step
+approval status below, but retains all safety and methodology requirements.
+
 ## Current phase - M6 research platform, September 28, 2026 HST
 
 The user authorized M6 before broker activation. [M6 report](M6-RESEARCH-PLATFORM.md)

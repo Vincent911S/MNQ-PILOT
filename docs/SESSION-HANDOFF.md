@@ -1,4 +1,29 @@
-# MNQ PILOT session handoff - M6 offline research platform
+# MNQ PILOT session handoff - Practice certification in progress
+
+## Practice checkpoint - September 28, 2026 HST
+
+Branch `codex/practice-certification`, based on synchronized M6 checkpoint
+`381fb4f9e540dca511cb837eeed9ee4324884f81`. The user authorized this phase after
+an explanation of the separate order-test approval gate. Astra Medium applies.
+[Plan and acceptance gates](PRACTICE-CERTIFICATION.md).
+
+The read-only `MNQ-Pilot/Check-Practice-ReadOnly.cmd` launcher is prepared. It
+prompts for credentials locally, then an exact eligible Practice account ID.
+Transport rejects broker mutations even with inherited enable flags. Reports
+contain bounded account/contract/count/schema evidence, never credentials/raw
+history, under ignored `MNQ-Pilot/reports/practice-certification/`.
+
+Current blocker: user-controlled local credential entry and completion of this
+read-only check. No account, contract, quantity or order-test envelope is approved
+for submission yet. No Practice runner was started, no broker order sent, and no
+runtime database or backup modified. New broker adapter remains disabled/unwired.
+After the user completes the check, inspect the new report and continue normalized
+readback/session integration. Never treat a preflight PASS as certification or
+complete reconciliation evidence. Preserve M5 uncertainty/native-protection rules.
+Do not use the older Start-Practice.cmd runner as a shortcut. Stop before M7 or
+funded/live activation. Full local offline suite: **583 passed / 0 failed / 0 errored / 0 skipped**
+on Windows Python 3.12.10. Publication follows in the checkpoint. Account selection
+is a console ID prompt after the credential dialog, not a second popup.
 
 ## Current checkpoint - M6 offline accepted, September 28, 2026, 14:36 HST
 

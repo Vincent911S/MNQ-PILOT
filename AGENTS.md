@@ -14,6 +14,12 @@
 
 ## Phase-level development cadence
 
+- September 28, 2026: the user authorizes Practice integration/certification after
+  M6. Begin with read-only provider evidence. Present the exact bounded account,
+  contract, size and stop conditions for approval before the first order test,
+  as agreed in the explanation. Preserve all trading/risk rules and backups;
+  stop before funded/live activation or M7. See docs/PRACTICE-CERTIFICATION.md.
+
 - September 28, 2026: M6 research platform is authorized through implementation,
   tests, documentation and feature-branch publication. Stop before M7. Keep the
   new broker adapter disabled/unwired; Practice integration and certification
