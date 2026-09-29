@@ -47,8 +47,14 @@ holdout reuse and shadow pairing. The existing strategy characterization suite
 also passes. Both CLI help paths and a disposable 1,800-print synthetic CLI smoke
 run pass; that smoke has zero emitted candidates, while separate end-to-end
 integration tests exercise nonempty candidates/outcomes. No real research edge
-or authenticated provider behavior is claimed. Cross-platform CI/publication
-will be recorded below after exact-commit verification.
+or authenticated provider behavior is claimed. Implementation commit `58b8aa85e860c3420dbcbadd7036b38d893aa7e9` is pushed to
+`origin/codex/m6-research-platform` in the verified private repository. All four
+Windows/macOS Python 3.11/3.12 jobs pass **576 tests each, zero failures/errors/skips**
+on that exact commit ([CI 36503713738](https://github.com/Vincent911S/MNQ-PILOT/actions/runs/36503713738)). macOS offline behavior is CI-tested;
+authenticated provider/macOS or Practice certification is not claimed. M6 offline
+infrastructure is accepted. A documentation-only checkpoint records this evidence.
+Local and remote matched with a clean tree after the implementation push; no
+merge, force-push, runtime database or recording publication occurred.
 
 ## Entry points and evidence contract
 

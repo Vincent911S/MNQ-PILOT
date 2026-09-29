@@ -7,8 +7,10 @@ documents the offline implementation: immutable observations/features, overlappi
 independent outcomes, explicit account simulation, MAE/MFE, an append-only
 experiment registry, purged/embargoed chronological validation, frozen one-use
 holdouts and paired observational shadow comparison. Existing calculations are
-reused and production behavior remains unchanged. Exact acceptance tests and CI
-are recorded in the report and handoff.
+reused and production behavior remains unchanged. **M6 offline infrastructure is
+accepted:** 576 local tests and all four Windows/macOS Python 3.11/3.12 CI jobs pass
+on `58b8aa8`, with zero failures/errors/skips. Exact evidence is in the report
+and handoff.
 
 This is infrastructure acceptance, not a profitable-strategy or live-shadow claim.
 Adequate real-data research, forward evidence and explicit promotion are still

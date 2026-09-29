@@ -1,13 +1,20 @@
 # MNQ PILOT session handoff - M6 offline research platform
 
-## Current checkpoint - M6 local acceptance, September 28, 2026, 14:32 HST
+## Current checkpoint - M6 offline accepted, September 28, 2026, 14:36 HST
 
 Branch `codex/m6-research-platform`, based on synchronized M5 checkpoint
 `91da5e4a3ffcb338777621f9d929045eb008b70c`. The user authorized M6 before broker
 activation. [M6 report](M6-RESEARCH-PLATFORM.md) lists all 14 changed files,
 interfaces, usage and limitations. Full local offline suite: **576 passed /
-0 failed / 0 errored / 0 skipped**, Windows Python 3.12.10. Exact-commit remote
-and cross-platform verification follows in the publication checkpoint.
+0 failed / 0 errored / 0 skipped**, Windows Python 3.12.10. Implementation commit
+`58b8aa85e860c3420dbcbadd7036b38d893aa7e9` is pushed to `origin/codex/m6-research-platform`
+in the verified private GitHub repository. All four Windows/macOS Python 3.11/3.12
+jobs pass 576 tests each with no failures/errors/skips
+([CI 36503713738](https://github.com/Vincent911S/MNQ-PILOT/actions/runs/36503713738)). Local and remote
+matched and the working tree was clean after the implementation push. This
+subsequent documentation-only checkpoint records that evidence; code is unchanged.
+Nothing was merged or force-pushed. No runtime data was published. Offline macOS
+is CI-verified; authenticated macOS/provider or Practice validation was not run.
 
 M6 adds overlapping independent candidate trials and a separate account
 simulation over the same emitted candidates, reusing existing signals/risk/fills.
