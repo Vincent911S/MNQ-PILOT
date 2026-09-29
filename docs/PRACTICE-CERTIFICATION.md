@@ -118,3 +118,13 @@ exact commit: https://github.com/Vincent911S/MNQ-PILOT/actions/runs/36512853657
 Local Windows results match. Subsequent documentation-only checkpoint records
 the real account-discovery blocker and decision gate. No trading changes, orders,
 merges, runtime-data publication or certification claim.
+
+
+## Account-path decision resolved
+
+The user selected the dedicated Practice-account path and reports creating the
+account. Do not implement a breached-Combine exception or rename accounts to pass
+the guard. Re-run the existing read-only launcher with local credentials and
+select the new Practice ID in the console. Await fresh provider evidence before
+preparing the bounded order-test envelope. The prior discovery report does not
+cover this new account. No order submission or activation is authorized yet.

@@ -13,12 +13,13 @@ Transport rejects broker mutations even with inherited enable flags. Reports
 contain bounded account/contract/count/schema evidence, never credentials/raw
 history, under ignored `MNQ-Pilot/reports/practice-certification/`.
 
-Current blocker: diagnostic returned three simulated/tradeable accounts with
-valid IDs/balances; all fail only NAME_DOES_NOT_IDENTIFY_PRACTICE. User says these are breached/ineligible accounts used for practice. Official
-Topstep documentation confirms practice use of breached Combines. Choice is
-pending between a dedicated Practice account and an explicitly approved separate
-account-pinned breached-Combine certification mode. No Combine exception exists. The
-report remains local/ignored. No account guards were weakened. No account, contract, quantity or order-test envelope is approved
+The user chose a dedicated Practice account and reports creating it. The earlier
+breached-Combine alternative is not authorized and will not be implemented.
+Current blocker: repeat the read-only launcher and verify the newly created
+account's provider identity, contract and empty account evidence. The previous
+report covers only the older accounts and cannot validate the new one.
+Reports remain local/ignored; all existing account guards remain unchanged.
+No account, contract, quantity or order-test envelope is approved
 for submission yet. No Practice runner was started, no broker order sent, and no
 runtime database or backup modified. New broker adapter remains disabled/unwired.
 After the user completes the check, inspect the new report and continue normalized
