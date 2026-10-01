@@ -19,7 +19,9 @@ aggregate quote timestamps conservatively reflect the older side.
 
 Five new regression tests cover the observed partial startup and stale/invalid
 cases. Full local Windows Python 3.12.10 suite: 634 passed / 0 failed / 0 errored /
-0 skipped. CI for this fix is pending. No strategy, risk, order or production-feed
+0 skipped. All four Windows/macOS Python 3.11/3.12 CI jobs passed 634 tests each on
+`2e3ca10`, with zero failures/errors/skips:
+https://github.com/Vincent911S/MNQ-PILOT/actions/runs/36805960666 No strategy, risk, order or production-feed
 code changed. Files changed: MNQ-Pilot/pilot/practice_smoke_feed.py,
 MNQ-Pilot/tests/test_practice_smoke.py, docs/SESSION-HANDOFF.md and
  docs/PRACTICE-SINGLE-ORDER-TEST.md.
