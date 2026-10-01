@@ -175,7 +175,7 @@ operator calendar/news review is also required by console consent.
 
 Windows Python 3.12.10: 629 passed / 0 failed / 0 errored / 0 skipped, including
 41 new tests. Tests use fake broker transports/temporary journals; no authenticated
-order call was made. CI verification remains pending. User's initial read-only
+order call was made. All four Windows/macOS Python 3.11/3.12 CI jobs passed on 02b97de. User's initial read-only
 market preview stopped at quote/trade validation. Safe field-presence, numerical,
 timestamp and subscription diagnostics now distinguish that failure; repeat live
 preview evidence is pending. Do not arm on the basis of offline tests alone.
@@ -193,3 +193,13 @@ Changed files:
 - docs/CURRENT_ARCHITECTURE.md
 - docs/MIGRATION_ROADMAP.md
 - docs/SESSION-HANDOFF.md
+
+## Verified offline publication
+
+Implementation commit `02b97dee68e77752559dcb1a5732c3ffddcf5b0e` is published on
+`origin/codex/practice-certification` in the verified private repository.
+All four Windows/macOS Python 3.11/3.12 CI jobs passed 629 tests each, with zero
+failures/errors/skips: https://github.com/Vincent911S/MNQ-PILOT/actions/runs/36804059759
+Local Windows results match. This confirms offline portability only, not real
+macOS broker access or actual order certification. No merge or runtime-data push.
+The repeat read-only price preview remains pending; local approval is still false.

@@ -1,5 +1,15 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Verified offline publication
+
+Implementation commit `02b97dee68e77752559dcb1a5732c3ffddcf5b0e` is published on
+`origin/codex/practice-certification` in the verified private repository.
+All four Windows/macOS Python 3.11/3.12 CI jobs passed 629 tests each, with zero
+failures/errors/skips: https://github.com/Vincent911S/MNQ-PILOT/actions/runs/36804059759
+Local Windows results match. This confirms offline portability only, not real
+macOS broker access or actual order certification. No merge or runtime-data push.
+The repeat read-only price preview remains pending; local approval is still false.
+
 ## Isolated order diagnostic implementation - September 30, 2026 HST
 
 Auto OCO Brackets is confirmed by the user's screenshot. The dedicated
@@ -23,7 +33,8 @@ Local Windows Python 3.12.10 offline suite: 629 passed / 0 failed / 0 errored /
 preview stopped at market_quote_and_trade with ValueError before order permission.
 Sanitized feed diagnostics were added and a repeat preview is requested; do not
 claim provider quote compatibility or proceed to order approval until inspected.
-CI for this implementation is pending. No authenticated order requests occurred.
+All four Windows/macOS Python 3.11/3.12 CI jobs passed the same 629 tests on
+02b97de (run 36804059759). No authenticated order requests occurred.
 
 ## Single-order test preparation - September 30, 2026 HST
 
