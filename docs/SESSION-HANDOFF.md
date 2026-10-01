@@ -15,10 +15,16 @@ history, under ignored `MNQ-Pilot/reports/practice-certification/`.
 
 The user chose a dedicated Practice account and reports creating it. The earlier
 breached-Combine alternative is not authorized and will not be implemented.
-Current blocker: repeat the read-only launcher and verify the newly created
-account's provider identity, contract and empty account evidence. The previous
-report covers only the older accounts and cannot validate the new one.
-Reports remain local/ignored; all existing account guards remain unchanged.
+The September 30 discovery report returned four accounts, including a new ID;
+all were blocked only by NAME_DOES_NOT_IDENTIFY_PRACTICE. The user confirmed the
+new dedicated account uses the PRAC-V2 numeric naming format. Read-only discovery
+now accepts that bounded format while retaining simulated/canTrade/balance and
+prohibited-class checks. Names remain hints, not authoritative account-type proof.
+Broker execution authorization is unchanged and still rejects this alias.
+Current blocker: rerun the read-only launcher and select the API ID displayed
+beside the new account (do not infer it from the account-name suffix). Verify
+contract and empty-account evidence before further integration. Reports remain
+local/ignored. No breached-Combine exception was implemented.
 No account, contract, quantity or order-test envelope is approved
 for submission yet. No Practice runner was started, no broker order sent, and no
 runtime database or backup modified. New broker adapter remains disabled/unwired.
@@ -26,10 +32,10 @@ After the user completes the check, inspect the new report and continue normaliz
 readback/session integration. Never treat a preflight PASS as certification or
 complete reconciliation evidence. Preserve M5 uncertainty/native-protection rules.
 Do not use the older Start-Practice.cmd runner as a shortcut. Stop before M7 or
-funded/live activation. Full local offline suite: **585 passed / 0 failed / 0 errored / 0 skipped**
-on Windows Python 3.12.10. Code `0b84f2c` is pushed; all four Windows/macOS Python 3.11/3.12 CI jobs
-pass the same 585 tests (CI 36512853657). A documentation-only checkpoint records
-the account-type blocker; certification remains pending. Account selection
+funded/live activation. Latest local offline suite: **588 passed / 0 failed / 0 errored / 0 skipped**
+on Windows Python 3.12.10 (September 30 naming fix). CI for this fix is not yet
+verified. Prior code `0b84f2c` passed all four Windows/macOS Python 3.11/3.12 CI
+jobs with 585 tests (CI 36512853657). Certification remains pending. Account selection
 is a console ID prompt after the credential dialog, not a second popup.
 
 ## Current checkpoint - M6 offline accepted, September 28, 2026, 14:36 HST

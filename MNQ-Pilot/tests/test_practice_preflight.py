@@ -29,6 +29,32 @@ class FakeAPI:
 
 
 class PreflightTests(unittest.TestCase):
+    def test_prac_v2_label_reaches_read_only_preflight(self):
+        for name in ('PRAC-V2-123456 -78901234', 'PRAC-V2-123456-78901234', 'PRAC-V2-123456'):
+            api = FakeAPI()
+            api.account['name'] = name
+            self.assertEqual(account_discovery([api.account])[0]['reasons'], [])
+            report = collect_preflight(api, 123, lambda: NOW)
+            self.assertEqual(report['status'], 'READ_ONLY_PREFLIGHT_PASS')
+            self.assertFalse(report['order_permission'])
+            self.assertFalse(report['certified'])
+
+    def test_prac_v2_partial_prohibited_or_invalid_names_fail(self):
+        for name in ('PRAC', 'PRAC-V2-', 'XFA-PRAC-V2-123-456',
+                     'PRAC-V2-123-456-Funded', 'PRAC-V2-abc-456', 'PRAC-V2-123-456-extra'):
+            with self.subTest(name=name), self.assertRaises(ProjectXError):
+                practice_account([{**ACCOUNT, 'name': name}], 123)
+        with self.assertRaises(ProjectXError):
+            practice_account([{**ACCOUNT, 'name': 'PRAC-V2-123-456', 'simulated': False}], 123)
+
+    def test_prac_alias_does_not_change_broker_authorization(self):
+        api = ProjectX('local', 'local')
+        with patch.dict('os.environ', {'PILOT_PRACTICE_ORDERS': 'YES'}), \
+                patch.object(api, 'accounts', return_value=[{**ACCOUNT, 'name': 'PRAC-V2-123-456'}]):
+            with self.assertRaises(ProjectXError):
+                api.verify_practice(123)
+            self.assertIsNone(api.practice_id)
+
     def test_discovery_explains_missing_fields_without_raw_names_or_secrets(self):
         account = {'id': 123, 'name': 'Private-Combine-name', 'canTrade': True, 'secret': 'never-output'}
         result = account_discovery([account])[0]

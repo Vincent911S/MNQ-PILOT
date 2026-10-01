@@ -128,3 +128,28 @@ the guard. Re-run the existing read-only launcher with local credentials and
 select the new Practice ID in the console. Await fresh provider evidence before
 preparing the bounded order-test envelope. The prior discovery report does not
 cover this new account. No order submission or activation is authorized yet.
+
+
+## Read-only naming compatibility - September 30, 2026 HST
+
+A fresh discovery report returned four accounts, including the newly created
+account; all failed only NAME_DOES_NOT_IDENTIFY_PRACTICE. The user supplied its
+PRAC-V2 numeric name. The checker previously required the literal word practice,
+so it stopped before the console ID-selection prompt.
+
+Read-only discovery now recognizes the bounded PRAC-V2 numeric format (optional
+numeric suffix), without accepting arbitrary PRAC substrings or prohibited class
+labels. Exact account selection, simulated=true, canTrade=true and valid balance
+remain required. This is user-reported naming compatibility, not provider-verified
+account classification. Broker execution authorization is unchanged; a regression
+test confirms it continues to reject this alias even with an order-enable flag.
+No orders, runtime database changes, or certification claims result from this fix.
+
+Changed files: MNQ-Pilot/pilot/practice_preflight.py,
+MNQ-Pilot/tests/test_practice_preflight.py, docs/SESSION-HANDOFF.md and this report.
+Three added regression tests cover the alias, invalid/prohibited names, and
+unchanged execution authorization. Local Windows Python 3.12.10 offline suite:
+588 passed / 0 failed / 0 errored / 0 skipped. CI for this change remains unverified.
+Next: rerun the same read-only launcher, selecting the API ID shown beside the
+new account rather than a numeric suffix inferred from its name. Preserve reports
+locally and inspect the resulting contract/exposure evidence before integration.

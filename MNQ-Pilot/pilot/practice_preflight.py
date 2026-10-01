@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 import math
+import re
 from pathlib import Path
 import uuid
 
@@ -28,6 +29,17 @@ class ReadOnlyPracticeClient(ProjectX):
         raise ProjectXError('Preflight cannot enable Practice order permission')
 
 
+def practice_name_format(name):
+    """Read-only discovery hint, never a broker authorization or account-type proof."""
+    if not isinstance(name, str):
+        return None
+    if 'practice' in name.lower():
+        return 'practice_label'
+    if re.fullmatch(r'PRAC-V2-[0-9]+(?:\s*-\s*[0-9]+)?', name.strip(), re.IGNORECASE):
+        return 'prac_v2_label'
+    return None
+
+
 def practice_account(accounts, account_id):
     if type(account_id) is not int or account_id < 1:
         raise ProjectXError('A positive exact Practice account ID is required')
@@ -36,7 +48,7 @@ def practice_account(accounts, account_id):
         raise ProjectXError('Practice account identity is missing or ambiguous')
     account = matches[0]
     name = account.get('name', '')
-    if (not isinstance(name, str) or 'practice' not in name.lower() or
+    if (not practice_name_format(name) or
             any(x in name.lower() for x in ('xfa', 'express', 'combine', 'live', 'funded')) or
             account.get('simulated') is not True or account.get('canTrade') is not True):
         raise ProjectXError('Selected account is not a verified tradeable Practice account')
@@ -61,7 +73,7 @@ def account_discovery(accounts):
         reasons = []
         if type(identity) is not int or identity <= 0:
             reasons.append('INVALID_ACCOUNT_ID')
-        if 'practice' not in text:
+        if not practice_name_format(name):
             reasons.append('NAME_DOES_NOT_IDENTIFY_PRACTICE')
         refused = [term for term in ('xfa', 'express', 'combine', 'live', 'funded') if term in text]
         if refused:
@@ -75,7 +87,8 @@ def account_discovery(accounts):
         if type(balance) not in (int, float) or not math.isfinite(balance):
             reasons.append('BALANCE_MISSING_OR_INVALID')
         summaries.append({'account_id': identity if type(identity) is int else None,
-                          'name_identifies_practice': 'practice' in text,
+                          'name_identifies_practice': bool(practice_name_format(name)),
+                          'name_format': practice_name_format(name),
                           'refused_name_terms': refused,
                           'simulated': account.get('simulated') if type(account.get('simulated')) is bool else None,
                           'canTrade': account.get('canTrade') if type(account.get('canTrade')) is bool else None,
