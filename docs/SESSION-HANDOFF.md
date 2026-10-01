@@ -1,5 +1,31 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Read-only provider PASS - September 30, 2026, 15:38 HST
+
+The local report preflight-20261001-013821-989db4bd.json records
+READ_ONLY_PREFLIGHT_PASS in 3.785 seconds for the user-selected dedicated
+Practice account and active MNQZ6 contract (tick size 0.25, tick value 0.50).
+The account was simulated/tradeable with a stable balance. Both open-order and
+position reads were empty; current-session order/trade history was empty.
+No issues were reported. Exact account identity and balance remain in the ignored
+local report; no credentials or runtime evidence are published.
+
+This completes the initial bounded read-only provider check only. Order permission
+remains false, certified remains false, and account_snapshot_complete remains
+false. Empty responses do not validate nonempty fill/protection schemas or prove
+history completeness. No broker orders, runtime DB changes or backup changes.
+
+Next: normalized order/fill/protection readback and durable session ownership,
+including an explicit risk baseline and account authorization. Astra Medium is
+recommended for this execution/state-integrity work; await reasoning-level
+confirmation before implementation. Present the concrete account/contract/size,
+exposure and stop/cleanup envelope for approval before any order test. The
+PRAC-V2 read-only alias has not changed the broker execution guard. No M7.
+
+Code checkpoint 4037fb1: 588 local Windows tests passed, zero failures/errors/skips;
+CI for that change remains unverified. This evidence update is documentation-only.
+
+
 ## Practice checkpoint - September 28, 2026 HST
 
 Branch `codex/practice-certification`, based on synchronized M6 checkpoint
