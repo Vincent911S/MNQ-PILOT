@@ -187,3 +187,12 @@ full integration. See [the concrete envelope](PRACTICE-SINGLE-ORDER-TEST.md).
 Auto OCO Brackets setup and exact-envelope approval remain pending. The test
 runner is not implemented/armed; no broker orders have been sent. This narrow
 diagnostic does not authorize autonomous strategy execution or weaken its guards.
+
+
+## Isolated runner prepared
+
+Auto OCO mode is confirmed. The [bounded diagnostic](PRACTICE-SINGLE-ORDER-TEST.md)
+is implemented, with default read-only preview and disabled local order approval.
+Strict quote/trade, account, envelope, journal, readback and reconciliation checks
+remain separate from strategy activation. Nonempty real-provider order evidence
+and the actual order test are still pending; no certification claim is made.

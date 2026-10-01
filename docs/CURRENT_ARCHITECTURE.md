@@ -4,8 +4,10 @@
 
 The user approved Practice integration after M6. The first deliverable is a
 strictly read-only provider preflight; [plan](PRACTICE-CERTIFICATION.md).
-Actual account evidence and normalized readback remain pending. The new adapter
-is still disabled/unwired. No certification, order-test approval or funded/live
+The initial real-provider read-only account check passed. An isolated single-order
+diagnostic and strict normalized readback are implemented offline; real order/fill
+evidence and certification remain pending. See [bounded test](PRACTICE-SINGLE-ORDER-TEST.md).
+The strategy execution adapter is still disabled/unwired. No certification, order-test approval or funded/live
 activation is implied. M7 has not started. This supersedes the historical next-step
 approval status below, but retains all safety and methodology requirements.
 

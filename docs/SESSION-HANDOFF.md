@@ -1,5 +1,30 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Isolated order diagnostic implementation - September 30, 2026 HST
+
+Auto OCO Brackets is confirmed by the user's screenshot. The dedicated
+single-order diagnostic is implemented separately from autonomous strategy
+execution; [usage, envelope and limitations](PRACTICE-SINGLE-ORDER-TEST.md).
+The local pinned manifest remains approved=false. No authenticated order call,
+Practice runner activation, production-rule change, DB migration or backup change.
+The user has been asked to run Check-Practice-Single-Order.cmd for a read-only
+quote/trade preview while offline verification finishes. Actual submission still
+requires approval of the exact one-contract / 40-tick stop/target envelope, then
+local console consent. Do not silently widen to the platform's saved $500/$1000
+preset. Do not launch Test-Practice-Single-Order.cmd yet.
+
+The reservation journal persists across success/failure and refuses every restart;
+never delete it to retry an uncertain test. Ambiguous outcomes retain native
+protection and stop mutations; Ctrl+C is not guaranteed flatten. Native child
+association uses exclusive-account shape/price evidence and is labeled inferred.
+Generic broker authorization and the M5 strategy adapter are unchanged. No M7.
+Local Windows Python 3.12.10 offline suite: 629 passed / 0 failed / 0 errored /
+0 skipped, including 41 new diagnostic tests. The user's first read-only price
+preview stopped at market_quote_and_trade with ValueError before order permission.
+Sanitized feed diagnostics were added and a repeat preview is requested; do not
+claim provider quote compatibility or proceed to order approval until inspected.
+CI for this implementation is pending. No authenticated order requests occurred.
+
 ## Single-order test preparation - September 30, 2026 HST
 
 User confirmed Astra Medium and authorized preparing a controlled Practice order

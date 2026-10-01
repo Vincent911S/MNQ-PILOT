@@ -1,6 +1,6 @@
 # Bounded Practice single-order test
 
-Prepared September 30, 2026 HST. Status: PROPOSED; no order authorization armed.
+Prepared September 30, 2026 HST. Status: IMPLEMENTED OFFLINE; order approval pending.
 This is a broker integration smoke test, not a strategy signal or strategy test.
 The user confirmed Astra Medium for preparation. Existing strategy, risk policy,
 production configuration and autonomous execution remain unchanged.
@@ -111,7 +111,7 @@ or uncertain cleanup is NOT PASS. No retry or second test without explicit revie
 Offline tests must cover rejected orders with IDs, stale/wrong quotes, account
 mismatch, duplicate start/restart, fill/cancel races, missing protection, uncertain
 writes, immediate exits, mismatched fills/P&L and retained protection. Report local
-and CI results separately. This document does not claim the runner exists yet.
+and CI results separately. The runner is implemented; actual broker lifecycle validation remains pending.
 
 ## Provider references
 
@@ -119,3 +119,77 @@ and CI results separately. This document does not claim the runner exists yet.
 - https://gateway.docs.projectx.com/docs/api-reference/order/order-search/
 - https://gateway.docs.projectx.com/docs/api-reference/positions/close-positions/
 - https://gateway.docs.projectx.com/docs/realtime/
+
+
+## Implemented diagnostic (September 30)
+
+The user confirmed Auto OCO Brackets with a screenshot. The saved platform preset
+is not used by the explicit API bracket payload. Existing production modules,
+strategy rules, risk configuration and generic Practice authorization are unchanged.
+
+- `MNQ-Pilot/Check-Practice-Single-Order.cmd` is read-only: pinned account/contract,
+  calendar and fresh quote/trade preview. It saves a local preview or blocked report.
+- `MNQ-Pilot/Test-Practice-Single-Order.cmd` also requires an approved local manifest
+  plus the exact per-run console phrase. The local manifest is currently unapproved.
+  Do not run this launcher until the concrete envelope is approved in the chat.
+- `pilot/practice_smoke.py` owns the fixed envelope, one-use HTTP permissions,
+  exclusive append-only/fsynced account journal and bounded observation/cleanup.
+- `pilot/practice_smoke_feed.py` uses one acknowledged quote/trade connection;
+  faults latch and never reconnect silently. Pre-ack data cannot arm the test.
+- `pilot/practice_smoke_readback.py` validates provider rows and compares fills,
+  actual fees/P&L and balance. Missing financial fields remain unknown.
+
+The local manifest and all reports/journals live under ignored
+`MNQ-Pilot/reports/practice-certification/`. Account/name are pinned from the
+successful preflight, not inferred from an editable name or the simulated flag.
+A generic PRAC-V2 broker permission was not introduced. The original strategy
+adapter remains disabled/unwired. There is no strategy signal fabricated for this
+diagnostic. Existing IntentStore requires strategy-specific plans, so the test
+uses a separate exclusive journal and reuses its identity/time validators.
+
+A journal blocks all subsequent runs, including after clean completion or a crash
+before sending. The runner never deletes/resets it; review is mandatory before any
+second test. Cross-process reservation applies to this diagnostic, not to arbitrary
+other applications. The operator must reserve the account exclusively and stop
+manual/copy-trading/other runner activity. Native child attribution is explicitly
+inferred from the exclusive initially empty account plus side, size and exact
+prices; the API schema does not provide parent-link proof. A single-test PASS is
+not global broker certification or a claim of authoritative native linkage.
+
+If the ask moves before the final HTTP send check, the entry is refused rather
+than chased. API delays can exceed timeout targets. An exception/interrupt or
+uncertain mutation halts writes, preserves protection and attempts only three
+read-only observations before requesting operator inspection. Ctrl+C is therefore
+not a guaranteed flatten button. The successful timeout path closes a reconciled
+single position once; contradictory/malformed evidence is never used for a blind
+compensating order. A round trip that finishes before protection can be observed
+requires review. No automatic second entry, reconnect test, or restart-resend.
+
+The calendar gate reuses the evidence-backed coverage calendar, fails closed on
+unknown holiday/expiry dates, and excludes the final ten minutes of an interval.
+This is diagnostic-session authorization, not a modification of strategy hours;
+operator calendar/news review is also required by console consent.
+
+
+## Verification and changed files
+
+Windows Python 3.12.10: 629 passed / 0 failed / 0 errored / 0 skipped, including
+41 new tests. Tests use fake broker transports/temporary journals; no authenticated
+order call was made. CI verification remains pending. User's initial read-only
+market preview stopped at quote/trade validation. Safe field-presence, numerical,
+timestamp and subscription diagnostics now distinguish that failure; repeat live
+preview evidence is pending. Do not arm on the basis of offline tests alone.
+
+Changed files:
+- MNQ-Pilot/Check-Practice-Single-Order.cmd
+- MNQ-Pilot/Test-Practice-Single-Order.cmd
+- MNQ-Pilot/pilot/practice_smoke.py
+- MNQ-Pilot/pilot/practice_smoke_feed.py
+- MNQ-Pilot/pilot/practice_smoke_readback.py
+- MNQ-Pilot/tests/test_practice_smoke.py
+- MNQ-Pilot/tests/test_practice_smoke_readback.py
+- docs/PRACTICE-SINGLE-ORDER-TEST.md
+- docs/PRACTICE-CERTIFICATION.md
+- docs/CURRENT_ARCHITECTURE.md
+- docs/MIGRATION_ROADMAP.md
+- docs/SESSION-HANDOFF.md

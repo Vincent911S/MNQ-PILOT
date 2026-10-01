@@ -1,0 +1,218 @@
+"""One-connection quote/trade observation for the isolated Practice diagnostic.
+
+No orders, reconnect, warmup, strategy state or existing feed changes.
+"""
+from dataclasses import dataclass, asdict
+from datetime import datetime, timezone
+import json
+import math
+import threading
+import time
+
+from .order_intents import utc
+
+
+class FeedError(ValueError):
+    """Only fixed local diagnostic messages; never raw server error text."""
+
+
+def price(value):
+    if (type(value) not in (int, float) or not math.isfinite(value) or value <= 0
+            or abs(value * 4 - round(value * 4)) > 1e-6):
+        raise FeedError('Invalid MNQ price')
+    return float(value)
+
+
+def event_time(value):
+    if not isinstance(value, str) or len(value) > 64:
+        raise FeedError('Missing event timestamp')
+    try:
+        return utc(datetime.fromisoformat(value.replace('Z', '+00:00')))
+    except ValueError:
+        raise FeedError('Invalid or naive event timestamp') from None
+
+
+@dataclass(frozen=True)
+class Prices:
+    bid: float
+    ask: float
+    trade: float
+    quote_at: datetime
+    trade_at: datetime
+    quote_received: datetime
+    trade_received: datetime
+
+    def checked(self, now):
+        now = utc(now)
+        for value in (self.bid, self.ask, self.trade):
+            price(value)
+        for when in (self.quote_at, self.trade_at, self.quote_received, self.trade_received):
+            if not -1 <= (now - utc(when)).total_seconds() <= 2:
+                raise FeedError('Stale or future market observation')
+        if not 0 <= self.ask - self.bid <= 1:
+            raise FeedError('Crossed or wide quote')
+        if not self.bid - 1 <= self.trade <= self.ask + 1:
+            raise FeedError('Trade and quote disagree')
+        return self
+
+    def evidence(self):
+        return {k: v.isoformat() if isinstance(v, datetime) else v for k, v in asdict(self).items()}
+
+
+class SmokeFeed:
+    """A fault is latched: never silently resumes a disconnected order test."""
+    def __init__(self, api, contract_id, *, connect=None, clock=None):
+        self.api, self.contract_id = api, contract_id
+        self.connect = connect
+        self.clock = clock or (lambda: datetime.now(timezone.utc))
+        self.stop_event = threading.Event()
+        self.lock = threading.RLock()
+        self.socket = None
+        self.thread = None
+        self.fault = False
+        self.fault_reason = None
+        self.observations = []
+        self.acks = set()
+        self.quote = self.trade = None
+
+    def accept(self, message):
+        with self.lock:
+            if not isinstance(message, dict):
+                raise FeedError('Malformed market message')
+            if message.get('type') == 7:
+                raise FeedError('Market connection closed')
+            if message.get('type') == 3 and message.get('invocationId') in ('quotes', 'trades'):
+                if 'error' in message:
+                    raise FeedError('Subscription rejected')
+                self.acks.add(message['invocationId'])
+            if message.get('type') != 1 or self.acks != {'quotes', 'trades'}:
+                return
+            target = message.get('target')
+            if target not in ('GatewayQuote', 'GatewayTrade'):
+                return
+            args = message.get('arguments')
+            if not isinstance(args, list) or len(args) != 2 or args[0] != self.contract_id:
+                raise FeedError('Market contract mismatch')
+            received = utc(self.clock())
+            events = args[1] if isinstance(args[1], list) else [args[1]]
+            if not 1 <= len(events) <= 1000:
+                raise FeedError('Invalid market batch')
+            for row in events:
+                if not isinstance(row, dict):
+                    raise FeedError('Malformed market event')
+                sample = {'kind': target, 'received': received.isoformat(),
+                          'mnq_symbol': row.get('symbol') == 'F.US.MNQ',
+                          'mnq_symbol_id': row.get('symbolId') == 'F.US.MNQ'}
+                for key in ('bestBid', 'bestAsk', 'lastPrice', 'price', 'timestamp', 'lastUpdated'):
+                    value = row.get(key)
+                    sample[key + '_present'] = key in row
+                    if key in ('timestamp', 'lastUpdated'):
+                        try:
+                            sample[key] = event_time(value).isoformat()
+                        except ValueError:
+                            sample[key + '_valid'] = False
+                    elif type(value) in (int, float) and math.isfinite(value):
+                        sample[key] = value
+                self.observations.append(sample)
+                self.observations = self.observations[-20:]
+                when = event_time(row.get('timestamp'))
+                if target == 'GatewayQuote':
+                    if row.get('symbol') != 'F.US.MNQ':
+                        raise FeedError('Quote symbol mismatch')
+                    if self.quote and when < self.quote[2]:
+                        raise FeedError('Regressing quote time')
+                    self.quote = (price(row.get('bestBid')), price(row.get('bestAsk')), when, received)
+                else:
+                    if row.get('symbolId') != 'F.US.MNQ':
+                        raise FeedError('Trade symbol mismatch')
+                    if self.trade and when < self.trade[1]:
+                        raise FeedError('Regressing trade time')
+                    self.trade = (price(row.get('price')), when, received)
+
+    def snapshot(self):
+        with self.lock:
+            if self.fault or not self.quote or not self.trade or self.acks != {'quotes', 'trades'}:
+                raise FeedError('Fresh quote/trade evidence unavailable')
+            b, a, qt, qr = self.quote
+            p, tt, tr = self.trade
+            return Prices(b, a, p, qt, tt, qr, tr).checked(self.clock())
+
+    def diagnostics(self):
+        with self.lock:
+            return {'acknowledged': sorted(self.acks), 'fault': self.fault,
+                    'fault_reason': self.fault_reason,
+                    'has_quote': self.quote is not None, 'has_trade': self.trade is not None,
+                    'observations': list(self.observations)}
+
+    def start(self):
+        if self.thread is not None:
+            raise FeedError('Feed cannot restart')
+        self.thread = threading.Thread(target=self._run, daemon=True)
+        self.thread.start()
+
+    def stop(self):
+        self.stop_event.set()
+        with self.lock:
+            self.fault = True
+            ws = self.socket
+        if ws:
+            ws.close()
+        if self.thread:
+            self.thread.join(timeout=12)
+
+    def _run(self):
+        try:
+            import websocket
+            connect = self.connect or websocket.create_connection
+            ws = connect('wss://rtc.topstepx.com/hubs/market',
+                         header={'Authorization': 'Bearer ' + self.api.token},
+                         timeout=1, enable_multithread=True)
+            with self.lock:
+                self.socket = ws
+            if self.stop_event.is_set():
+                return
+            ws.send('{"protocol":"json","version":1}\x1e')
+            started = ping = time.monotonic()
+            buffer, handshake = '', False
+            while not self.stop_event.is_set():
+                if time.monotonic() - started > 15 and self.acks != {'quotes', 'trades'}:
+                    raise FeedError('Subscription timeout')
+                try:
+                    raw = ws.recv()
+                except websocket.WebSocketTimeoutException:
+                    raw = None
+                if raw == '' or raw == b'':
+                    raise FeedError('Socket closed')
+                if raw is not None:
+                    if len(raw) > 1024 * 1024:
+                        raise FeedError('Oversized market frame')
+                    buffer += raw.decode('utf-8') if isinstance(raw, bytes) else raw
+                    if len(buffer) > 1024 * 1024:
+                        raise FeedError('Oversized partial market frame')
+                    while '\x1e' in buffer:
+                        item, buffer = buffer.split('\x1e', 1)
+                        if not item:
+                            continue
+                        msg = json.loads(item)
+                        if not handshake:
+                            if msg != {}:
+                                raise FeedError('Invalid handshake')
+                            handshake = True
+                            for kind in ('quotes', 'trades'):
+                                ws.send(json.dumps({'type': 1, 'invocationId': kind,
+                                    'target': 'SubscribeContract' + kind.title(),
+                                    'arguments': [self.contract_id]}) + '\x1e')
+                        else:
+                            self.accept(msg)
+                if time.monotonic() - ping > 8:
+                    ws.send('{"type":6}\x1e')
+                    ping = time.monotonic()
+        except Exception as exc:
+            with self.lock:
+                self.fault = True
+                # ValueError messages produced by parsing libraries can echo
+                # provider data. Only our fixed FeedError text is retained.
+                self.fault_reason = str(exc) if type(exc) is FeedError else type(exc).__name__
+        finally:
+            if self.socket:
+                self.socket.close()
