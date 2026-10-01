@@ -29,7 +29,9 @@ was made. Local approval remains false and the rejected-order journal is preserv
 in place. The existing current-session activity check and persistent reservation
 continue to block another test; do not clear these simply to retry. Real fill and
 native-protection certification remain pending. Full local Windows Python 3.12.10 suite: 637 passed / 0 failed / 0 errored /
-0 skipped. CI for this correction is pending.
+0 skipped. All four Windows/macOS Python 3.11/3.12 CI jobs also passed 637 tests
+on correction commit 16bb1ea:
+https://github.com/Vincent911S/MNQ-PILOT/actions/runs/36806897100
 
 ## Order attempt rejected - September 30, 2026, 16:35-16:36 HST
 
