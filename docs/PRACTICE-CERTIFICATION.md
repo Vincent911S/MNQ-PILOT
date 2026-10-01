@@ -196,3 +196,23 @@ is implemented, with default read-only preview and disabled local order approval
 Strict quote/trade, account, envelope, journal, readback and reconciliation checks
 remain separate from strategy activation. Nonempty real-provider order evidence
 and the actual order test are still pending; no certification claim is made.
+
+## Real-provider price preview PASS - September 30, 2026, 16:08 HST
+
+Inspected local ignored report smoke-preview-4f370459a6ad4010aed75c63d34e8862.json:
+READ_ONLY_PREVIEW_PASS for the pinned dedicated Practice account and MNQZ6.
+Bid/ask spread was two ticks; last trade was inside the spread. Provider quote
+and trade observations were about 0.19 seconds old at report capture, with
+approximately 0.157-second receipt delay. These are internally consistent API
+observations, not independent cross-feed price verification or a fill test.
+The fresh account/contract/calendar checks completed on this preview path.
+
+Local manifest remains approved=false; report order_permission=false and
+certified=false. No smoke account journal exists and no order was attempted.
+The earlier local_manifest stops correspond to the unapproved execution path;
+the read-only launcher succeeded. The first earlier quote/trade failure remains
+unexplained because that run lacked detailed diagnostics; this successful run
+demonstrates current connectivity, not proof that intermittent failures are fixed.
+Next gate is explicit approval of the documented one-contract / 40-tick native
+stop and target / 15-second entry expiry / 30-second hold-target envelope before
+arming the isolated Test launcher. Never substitute the saved platform preset.
