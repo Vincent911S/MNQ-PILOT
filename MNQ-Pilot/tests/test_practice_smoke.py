@@ -154,6 +154,66 @@ class JournalContext:
 
 
 class FeedTests(unittest.TestCase):
+    def quote(self, feed, when=NOW, **fields):
+        feed.accept({'type': 1, 'target': 'GatewayQuote', 'arguments': [CONTRACT,
+            {'symbol': 'F.US.MNQ', 'timestamp': when.isoformat(), **fields}]})
+
+    def test_observed_ask_only_startup_waits_for_bid_and_trade(self):
+        feed = self.make()
+        for kind in ('quotes', 'trades'):
+            feed.accept({'type': 3, 'invocationId': kind})
+        self.quote(feed, bestAsk=30849.)
+        self.assertFalse(feed.fault)
+        with self.assertRaises(ValueError):
+            feed.snapshot()
+        self.quote(feed, bestBid=30848.75)
+        with self.assertRaises(ValueError):
+            feed.snapshot()
+        feed.accept({'type': 1, 'target': 'GatewayTrade', 'arguments': [CONTRACT,
+            {'symbolId': 'F.US.MNQ', 'price': 30849., 'timestamp': NOW.isoformat()}]})
+        self.assertEqual(feed.snapshot().bid, 30848.75)
+
+    def test_partial_update_does_not_refresh_the_omitted_side(self):
+        feed = self.make()
+        self.populate(feed)
+        later = NOW + timedelta(seconds=3)
+        feed.clock = lambda: later
+        self.quote(feed, later, bestAsk=23000.)
+        feed.accept({'type': 1, 'target': 'GatewayTrade', 'arguments': [CONTRACT,
+            {'symbolId': 'F.US.MNQ', 'price': 23000., 'timestamp': later.isoformat()}]})
+        with self.assertRaises(ValueError):
+            feed.snapshot()
+        self.assertEqual(feed.bid[1:], (NOW, NOW))
+        self.quote(feed, later, bestBid=22999.75)
+        evidence = feed.snapshot().evidence()
+        self.assertEqual(evidence['bid_at'], later.isoformat())
+        self.assertEqual(evidence['ask_at'], later.isoformat())
+
+    def test_non_price_patch_does_not_refresh_either_side(self):
+        feed = self.make()
+        self.populate(feed)
+        previous = (feed.bid, feed.ask)
+        self.quote(feed, NOW + timedelta(seconds=1), lastPrice=23000.)
+        self.assertEqual((feed.bid, feed.ask), previous)
+
+    def test_null_invalid_and_regressing_updates_are_not_applied(self):
+        feed = self.make()
+        self.populate(feed)
+        previous = (feed.bid, feed.ask)
+        for fields in ({'bestAsk': None}, {'bestBid': 0}, {'bestBid': 22999.5, 'bestAsk': 23000.1}):
+            with self.assertRaises(ValueError):
+                self.quote(feed, **fields)
+            self.assertEqual((feed.bid, feed.ask), previous)
+        with self.assertRaises(ValueError):
+            self.quote(feed, NOW - timedelta(seconds=1), bestAsk=23000.)
+
+    def test_future_partial_side_cannot_hide_behind_older_quote_time(self):
+        feed = self.make()
+        self.populate(feed)
+        self.quote(feed, NOW + timedelta(seconds=2), bestAsk=23000.)
+        with self.assertRaises(ValueError):
+            feed.snapshot()
+
     def make(self):
         return SmokeFeed(SimpleNamespace(token='local'), CONTRACT, clock=lambda: NOW)
 

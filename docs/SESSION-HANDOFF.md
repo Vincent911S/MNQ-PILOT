@@ -1,5 +1,37 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Partial quote fix - September 30, 2026 HST
+
+The approved order attempt stopped during market quote/trade startup, before any
+mutation intent. Its preserved account journal contains only the reserved event.
+The saved blocked report shows an ask-only GatewayQuote patch: bestAsk present,
+bestBid absent. The diagnostic incorrectly treated every quote as a full bid/ask
+snapshot, causing Invalid MNQ price. No broker order was sent by that attempt.
+
+The diagnostic now accumulates bid and ask independently within the single
+acknowledged connection. Missing fields retain their previous values AND original
+provider/receipt timestamps; unrelated quote fields refresh neither side. Both
+sides and an actual trade must still satisfy the two-second freshness bound.
+Explicit null/zero/off-tick values, per-side timestamp regression, future data,
+wrong identity, crossed/wide markets and feed faults still prevent entry. Updates
+are validated before either side changes. Evidence includes separate side times;
+aggregate quote timestamps conservatively reflect the older side.
+
+Five new regression tests cover the observed partial startup and stale/invalid
+cases. Full local Windows Python 3.12.10 suite: 634 passed / 0 failed / 0 errored /
+0 skipped. CI for this fix is pending. No strategy, risk, order or production-feed
+code changed. Files changed: MNQ-Pilot/pilot/practice_smoke_feed.py,
+MNQ-Pilot/tests/test_practice_smoke.py, docs/SESSION-HANDOFF.md and
+ docs/PRACTICE-SINGLE-ORDER-TEST.md.
+
+The user-approved envelope is unchanged, but the local manifest has been set to
+approved=false during verification (prior manifest separately preserved). The
+reserved journal is untouched and continues to block the Test launcher. A new
+read-only Check preview is requested. After successful verification, reconcile
+and preserve/archive the proven pre-send reservation before preparing another
+user-controlled attempt; do not silently delete it or reset uncertain outcomes.
+No authenticated order test or certification is claimed.
+
 ## Bounded order test approved - September 30, 2026 HST
 
 The user explicitly approved the concrete single-order envelope: the pinned

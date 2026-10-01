@@ -41,12 +41,18 @@ class Prices:
     trade_at: datetime
     quote_received: datetime
     trade_received: datetime
+    bid_at: datetime | None = None
+    ask_at: datetime | None = None
+    bid_received: datetime | None = None
+    ask_received: datetime | None = None
 
     def checked(self, now):
         now = utc(now)
         for value in (self.bid, self.ask, self.trade):
             price(value)
-        for when in (self.quote_at, self.trade_at, self.quote_received, self.trade_received):
+        for when in (self.quote_at, self.trade_at, self.quote_received, self.trade_received,
+                     self.bid_at or self.quote_at, self.ask_at or self.quote_at,
+                     self.bid_received or self.quote_received, self.ask_received or self.quote_received):
             if not -1 <= (now - utc(when)).total_seconds() <= 2:
                 raise FeedError('Stale or future market observation')
         if not 0 <= self.ask - self.bid <= 1:
@@ -73,7 +79,7 @@ class SmokeFeed:
         self.fault_reason = None
         self.observations = []
         self.acks = set()
-        self.quote = self.trade = None
+        self.bid = self.ask = self.trade = None
 
     def accept(self, message):
         with self.lock:
@@ -119,9 +125,20 @@ class SmokeFeed:
                 if target == 'GatewayQuote':
                     if row.get('symbol') != 'F.US.MNQ':
                         raise FeedError('Quote symbol mismatch')
-                    if self.quote and when < self.quote[2]:
-                        raise FeedError('Regressing quote time')
-                    self.quote = (price(row.get('bestBid')), price(row.get('bestAsk')), when, received)
+                    # GatewayQuote is a patch: absent sides are unchanged, not
+                    # missing prices or proof that a previously seen side is fresh.
+                    # Validate all present sides before publishing either one.
+                    updates = {}
+                    for field, side in (('bestBid', 'bid'), ('bestAsk', 'ask')):
+                        if field not in row:
+                            continue
+                        value = price(row[field])  # explicit null/zero is invalid
+                        prior = getattr(self, side)
+                        if prior and when < prior[1]:
+                            raise FeedError('Regressing quote side time')
+                        updates[side] = (value, when, received)
+                    for side, value in updates.items():
+                        setattr(self, side, value)
                 else:
                     if row.get('symbolId') != 'F.US.MNQ':
                         raise FeedError('Trade symbol mismatch')
@@ -131,17 +148,21 @@ class SmokeFeed:
 
     def snapshot(self):
         with self.lock:
-            if self.fault or not self.quote or not self.trade or self.acks != {'quotes', 'trades'}:
+            if self.fault or not self.bid or not self.ask or not self.trade or self.acks != {'quotes', 'trades'}:
                 raise FeedError('Fresh quote/trade evidence unavailable')
-            b, a, qt, qr = self.quote
+            b, bt, br = self.bid
+            a, at, ar = self.ask
             p, tt, tr = self.trade
-            return Prices(b, a, p, qt, tt, qr, tr).checked(self.clock())
+            return Prices(b, a, p, min(bt, at), tt, min(br, ar), tr,
+                          bt, at, br, ar).checked(self.clock())
 
     def diagnostics(self):
         with self.lock:
             return {'acknowledged': sorted(self.acks), 'fault': self.fault,
                     'fault_reason': self.fault_reason,
-                    'has_quote': self.quote is not None, 'has_trade': self.trade is not None,
+                    'has_quote': self.bid is not None and self.ask is not None,
+                    'has_bid': self.bid is not None, 'has_ask': self.ask is not None,
+                    'has_trade': self.trade is not None,
                     'observations': list(self.observations)}
 
     def start(self):
