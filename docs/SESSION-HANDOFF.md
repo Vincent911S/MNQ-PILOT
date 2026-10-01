@@ -1,5 +1,27 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Partial-quote live preview verified - September 30, 2026, 16:33 HST
+
+The ignored smoke-preview-9e36d9049a494936b9506590796cc90c.json report passed for
+the pinned Practice account and MNQZ6. Bid and ask carried different event and
+receipt times; the older side was approximately 0.336 seconds old at capture.
+Both sides and the real trade satisfied freshness and spread checks. This is
+observed partial-update compatibility, not order/fill certification.
+
+The prior blocked journal was audited: exactly one reserved event, no mutation
+intent or acknowledgement. Its bytes matched the recorded SHA-256. It was renamed
+to a unique ignored smoke-presend-reservation archive and verified byte-for-byte;
+no evidence was deleted. A local review record preserves the archive and hash.
+The unchanged user-approved envelope was restored to approved=true for another
+user-controlled launch. No broker call was made during preparation. This is not
+an automatic retry of a submitted/uncertain order: the prior run never dispatched.
+
+Next: user runs Test-Practice-Single-Order.cmd with local credentials and the same
+exact confirmation phrase. Inspect its result before any further attempt. One
+MNQ buy limit, 40-tick native stop/target, 15-second entry expiry, 30-second holding
+target; no widening, autonomous entries or mutation retry. Existing 634-test local
+and four-platform CI results remain current; this checkpoint changes docs only.
+
 ## Partial quote fix - September 30, 2026 HST
 
 The approved order attempt stopped during market quote/trade startup, before any
