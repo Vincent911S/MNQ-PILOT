@@ -256,3 +256,24 @@ exact confirmation phrase. Inspect its result before any further attempt. One
 MNQ buy limit, 40-tick native stop/target, 15-second entry expiry, 30-second holding
 target; no widening, autonomous entries or mutation retry. Existing 634-test local
 and four-platform CI results remain current; this checkpoint changes docs only.
+
+## Order attempt rejected - September 30, 2026, 16:35-16:36 HST
+
+The user-run test returned REVIEW_REQUIRED. Its preserved journal records one
+Order/place mutation intent, then a ProjectXError; no mutation acknowledgement.
+Three halt readbacks show the matching custom-tagged parent with broker status 5
+(rejected), fillVolume=0 and filledPrice=null. All show zero trades, positions and
+open orders; balance stayed at the preflight value. This confirms a rejected,
+unfilled order and repeated flat observations for that attempt, not certification.
+No cancellation, closure, duplicate entry or automatic retry occurred.
+
+The exact broker rejection reason was not retained: the current diagnostic saves
+exception type only, and history normalization lacks a rejection-reason field.
+Do not assume the cause was bracket mode, risk settings, price or API entitlement.
+The user has been asked to inspect the rejected order's reason in TopstepX after
+the API test ended. Exact account/order identity remains in local ignored evidence.
+The journal must stay in place. Local approved=false was restored and the prior
+manifest preserved. Do not archive/reset the submitted-attempt reservation or
+retry until the cause is reviewed and another test is explicitly authorized.
+No code changes, strategy changes or runtime DB changes. Existing offline result
+is 634 tests passed locally and all four Windows/macOS CI jobs. Phase NOT CERTIFIED.
