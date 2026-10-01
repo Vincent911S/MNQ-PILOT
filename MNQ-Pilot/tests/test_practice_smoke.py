@@ -53,6 +53,21 @@ def snapshot(*, filled=True, position=True, protection=True, flat=False):
 
 
 class TransportTests(unittest.TestCase):
+    def test_long_stop_ticks_are_negative_without_changing_distance(self):
+        payload = ENV.payload(23000., 'test')
+        self.assertEqual(payload['stopLossBracket'], {'ticks': -40, 'type': 4})
+        self.assertEqual(payload['takeProfitBracket'], {'ticks': 40, 'type': 1})
+        self.assertEqual(payload['limitPrice'] + payload['stopLossBracket']['ticks'] * .25, 22990.)
+
+    def test_previous_positive_stop_payload_is_refused_before_send(self):
+        client = SmokeClient('local', 'local', ENV)
+        payload = ENV.payload(23000., 'test')
+        payload['stopLossBracket']['ticks'] = 40
+        with patch.object(ProjectX, '_request') as request:
+            with self.assertRaises(ValueError):
+                client.mutate(None, 'Order/place', payload)
+            request.assert_not_called()
+
     def test_transport_direct_paths_and_inherited_flags_do_not_enable_writes(self):
         client = SmokeClient('local', 'local', ENV)
         client.practice_id = 123

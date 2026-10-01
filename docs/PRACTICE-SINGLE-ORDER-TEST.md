@@ -237,3 +237,34 @@ read-only Check preview is requested. After successful verification, reconcile
 and preserve/archive the proven pre-send reservation before preparing another
 user-controlled attempt; do not silently delete it or reset uncertain outcomes.
 No authenticated order test or certification is claimed.
+
+## Broker stop-offset correction - September 30, 2026 HST
+
+The user supplied the rejected order's provider reason: "Invalid stop loss ticks
+(40). Ticks should be less than zero when longing." This identifies a signed
+stop-offset serialization defect in the diagnostic and the shared ProjectX
+bracket adapter. It does not indicate an account, feed or strategy-signal defect.
+
+The diagnostic long bracket now sends stopLossBracket.ticks=-40 and
+ takeProfitBracket.ticks=+40. Shared ProjectX.bracket serializes the stop as
+-side * absolute_stop_ticks: negative below a long entry, positive above a short
+entry. Existing geometry validation still uses positive distances. Target offsets
+are unchanged; no claim of live short-side or target certification is made.
+The official order-place reference describes integer ticks without specifying the
+long-stop sign; the reported broker rejection is the direct evidence for this fix:
+https://gateway.docs.projectx.com/docs/api-reference/order/order-place/
+
+Files changed: MNQ-Pilot/pilot/practice_smoke.py, MNQ-Pilot/pilot/projectx.py,
+MNQ-Pilot/tests/test_practice_smoke.py, MNQ-Pilot/tests/test_core.py,
+docs/SESSION-HANDOFF.md and docs/PRACTICE-SINGLE-ORDER-TEST.md. Tests cover the
+correct long distance/sign, rejection of the old positive diagnostic stop before
+transport, and unchanged short-stop direction. The old test expectation encoded
+the faulty unsigned long stop and has been corrected.
+
+Order payload serialization changed; intended stop/target prices, strategy, risk
+limits, position sizing and autonomous activation did not. No broker call or retry
+was made. Local approval remains false and the rejected-order journal is preserved
+in place. The existing current-session activity check and persistent reservation
+continue to block another test; do not clear these simply to retry. Real fill and
+native-protection certification remain pending. Full local Windows Python 3.12.10 suite: 637 passed / 0 failed / 0 errored /
+0 skipped. CI for this correction is pending.

@@ -94,7 +94,9 @@ class ProjectX:
         if stop_ticks<1 or target_ticks<1 or plan['quantity']<1:raise ProjectXError('Invalid bracket')
         return self.call('Order/place',{'accountId':account_id,'contractId':contract_id,'type':1,
             'side':0 if plan['side']==1 else 1,'size':plan['quantity'],'limitPrice':plan['entry'],
-            'customTag':tag,'stopLossBracket':{'ticks':stop_ticks,'type':4},
+            # Provider requires the stop offset below entry for a long; the
+            # absolute distance still drives geometry validation above.
+            'customTag':tag,'stopLossBracket':{'ticks':-plan['side']*stop_ticks,'type':4},
             'takeProfitBracket':{'ticks':target_ticks,'type':1}})
     def tighten_stop(self,account_id,order,new_price):
         if order.get('type')!=4 or order.get('stopPrice') is None:raise ProjectXError('Only a known stop may be tightened')

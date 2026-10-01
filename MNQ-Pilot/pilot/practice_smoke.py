@@ -52,7 +52,7 @@ class Envelope:
         text_id(tag)
         return {'accountId': self.account_id, 'contractId': self.contract_id,
                 'type': 1, 'side': 0, 'size': 1, 'limitPrice': ask, 'customTag': tag,
-                'stopLossBracket': {'ticks': 40, 'type': 4},
+                'stopLossBracket': {'ticks': -40, 'type': 4},
                 'takeProfitBracket': {'ticks': 40, 'type': 1}}
 
 
