@@ -1,5 +1,21 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Single-order test preparation - September 30, 2026 HST
+
+User confirmed Astra Medium and authorized preparing a controlled Practice order
+test. [Concrete proposed envelope](PRACTICE-SINGLE-ORDER-TEST.md): exact locally
+verified account, MNQZ6, one buy limit at fresh ask, 40-tick native stop/target,
+15-second entry expiry and 30-second holding target, no retries. Actual writes
+await approval of that envelope and a tested isolated diagnostic runner.
+The existing autonomous Practice launcher is unsuitable and remains unstarted.
+Provider documentation identifies Auto OCO Brackets as a prerequisite; user
+confirmation is pending. Do not remove protection to bypass Position Brackets
+rejection. No code, strategy/risk/order rules, runtime databases or backups changed.
+The previous preflight PASS remains valid as historical bounded read-only evidence,
+not order certification. Next work is this minimal test path, not full autonomous
+activation. M7 remains out of scope. Current code test result remains 588 local
+passes with zero failures/errors/skips; no new tests run for this docs-only change.
+
 ## Read-only provider PASS - September 30, 2026, 15:38 HST
 
 The local report preflight-20261001-013821-989db4bd.json records

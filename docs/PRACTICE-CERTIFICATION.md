@@ -180,3 +180,10 @@ PRAC-V2 read-only alias has not changed the broker execution guard. No M7.
 Code checkpoint 4037fb1: 588 local Windows tests passed, zero failures/errors/skips;
 CI for that change remains unverified. This evidence update is documentation-only.
 
+## Controlled smoke-test preparation
+
+The user confirmed Astra Medium and requested a single Practice order test before
+full integration. See [the concrete envelope](PRACTICE-SINGLE-ORDER-TEST.md).
+Auto OCO Brackets setup and exact-envelope approval remain pending. The test
+runner is not implemented/armed; no broker orders have been sent. This narrow
+diagnostic does not authorize autonomous strategy execution or weaken its guards.
