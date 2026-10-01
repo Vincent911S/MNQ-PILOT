@@ -216,3 +216,21 @@ demonstrates current connectivity, not proof that intermittent failures are fixe
 Next gate is explicit approval of the documented one-contract / 40-tick native
 stop and target / 15-second entry expiry / 30-second hold-target envelope before
 arming the isolated Test launcher. Never substitute the saved platform preset.
+
+## Bounded order test approved - September 30, 2026 HST
+
+The user explicitly approved the concrete single-order envelope: the pinned
+Practice account, MNQZ6, buy one at a fresh-ask limit, native 40-tick stop and
+40-tick target, 15-second entry expiry and 30-second holding target, no retries.
+Fees/slippage and uncertain-response limitations were included in the approval.
+The ignored local manifest is now approved=true; a separate local approval record
+preserves the prior manifest and exact scope. No test reservation existed at
+activation. No launcher was started or authenticated broker mutation made by the
+assistant. Autonomous strategy execution remains disabled.
+
+Next: user opens Test-Practice-Single-Order.cmd, enters credentials locally, and
+confirms the exact console phrase. Keep the Practice account exclusive and Auto
+OCO mode enabled; do not use the legacy autonomous Practice launcher. Inspect the
+resulting persistent journal before any second test. Never delete/reset a journal
+to bypass an uncertain outcome. Live test/fill/protection evidence remains pending.
+Code remains 02b97de with 629 tests passing locally and all four offline CI jobs.
