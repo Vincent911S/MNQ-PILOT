@@ -1,5 +1,20 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Visual Trading Desk approval - October 2, 2026 HST
+
+The user approved [Visual Trading Desk phases 1-3](VISUAL-TRADING-DESK-PLAN.md):
+observational runtime/evidence integration, chart-linked operations UI, then M7
+supervised AI research. [Phase 1](VISUAL-DESK-PHASE1.md) now adds a bounded
+observational M3/M4 worker and separate activity journal to App, with completed-bar
+immutable capture and an additive snapshot. Local offline verification is 649
+passed, zero failed/errored/skipped; publication/CI is recorded in its report.
+Phases 2-3 have not started. Phases 4-6 remain proposed. Existing trading rules and disabled
+broker-adapter status remain unchanged. Practice certification is still pending.
+This current authorization supersedes historical stop-before-M7 instructions
+only within the bounded plan; historical implementation statements below remain
+checkpoint records. The new backend runtime exists; the new UI and AI/news agents
+do not yet exist. M4 remains observational and is not the trading dispatcher.
+
 ## Practice certification - in progress, September 28, 2026 HST
 
 The user approved Practice integration after M6. The first deliverable is a

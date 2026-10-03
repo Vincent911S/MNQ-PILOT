@@ -1,5 +1,53 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Visual Trading Desk Phase 1 locally verified - October 2, 2026 HST
+
+Branch: `codex/visual-desk-phase1`, from checkpoint `85ad8c1`.
+[Implementation report](VISUAL-DESK-PHASE1.md) contains the exact file list,
+acceptance evidence and publication/CI status. Local Windows Python 3.12.10:
+**649 passed / 0 failed / 0 errored / 0 skipped**. Full 1,347-frame deterministic
+replay retains the characterized 140-candidate hash. Source resets, queue loss,
+storage failure, bounded shutdown, launcher cleanup and no-lookahead views are
+covered; observer errors cannot alter the existing paper input path.
+
+App now captures frozen frames at completed-bar boundaries, then a bounded worker
+evaluates existing M3 specialists and M4 shadow arbitration. A separate ignored
+hash-chained activity journal persists outputs before publication. The additive
+`visual_desk` snapshot preserves original IDs and exposes freshness/availability.
+Bootstrap plain Prints without receipt provenance are explicitly skipped.
+Synthetic demo events are labeled synthetic; live depth remains unconnected.
+
+Strategy/risk/order rules and legacy adaptive behavior are unchanged. No broker
+or external AI call, runtime database migration, real-data recording publication
+or Practice retry occurred. Existing Practice evidence and approval gates remain
+intact; fill/native-protection certification is still pending.
+
+Stop at this phase boundary. Next approved phase is Phase 2: chart-linked activity
+and agent operations UI. Phase 3 includes supervised research plus the requested
+News and Market Context Agent. Phases 4-6 remain proposed. Astra Medium is
+recommended for Phase 2's replay/time-of-availability and event-to-chart integration
+review; scoped UI implementation can use Sol. No next-phase work has begun.
+
+## Visual Trading Desk phases 1-3 approved - October 2, 2026 HST
+
+User approved [the proposed plan](VISUAL-TRADING-DESK-PLAN.md). Phase 1 is in
+progress on `codex/visual-desk-phase1`, based on clean checkpoint `85ad8c1`.
+Phases 2-3 are approved future work; phases 4-6 remain proposals. Report and stop
+at each phase boundary. M7 implementation is now authorized only within phase 3.
+No implementation acceptance is implied by this authorization checkpoint.
+
+The user additionally requested ongoing news/current-event scanning and sector/
+equity sentiment judgments. Include the News and Market Context Agent in phase 3
+under the plan's provenance, bounded scheduling/budget and research-only authority
+contract. This is an approved requirement, not an implemented or activated feed.
+
+Existing trading path, risk and execution rules remain authoritative. Practice
+certification still lacks real fill/native protection evidence after the signed
+stop correction; its ignored journals/backups and local approval state must stay
+preserved. This approval does not authorize a new order test or broker activation.
+The most recent verified suite remains 637 passed, zero failed/errored/skipped;
+new phase tests/results will be recorded separately at completion.
+
 ## Broker stop-offset correction - September 30, 2026 HST
 
 The user supplied the rejected order's provider reason: "Invalid stop loss ticks

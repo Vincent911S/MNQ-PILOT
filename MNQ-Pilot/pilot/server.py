@@ -20,6 +20,9 @@ from .history_plan import plan_history,BudgetedHistoryClient,HistoryBudgetExceed
 from .coverage_calendar import default_calendar
 from .market_state import HistoryCancellation,StreamEvidence,historical_handoff,reset_market
 from .replay_bundle import BundleCapture
+from .agent_contracts import EvaluationContext
+from .agent_interfaces import capture_market_frame
+from .visual_runtime import VisualAgentRuntime, visual_code_digest
 
 ROOT=Path(__file__).resolve().parent.parent
 
@@ -42,16 +45,58 @@ class App:
         self.history_cancel=None;self.history_retry=False;self.receipt_sequence=0;self.gap_open=False;self.last_stream_evidence=None
         self.capture_requested=False;self.replay_capture=None;self.capture_error=None
         self.chart_history=[];self.history_diagnostic=None
+        self.visual_code_version=visual_code_digest()
+        self.visual_agents=VisualAgentRuntime(root)
+        self.visual_observer_fallback=None
+
+    def observe(self,method,*args,**kwargs):
+        """Keep the additive observer outside the existing paper failure path."""
+        try:return getattr(self.visual_agents,method)(*args,**kwargs)
+        except Exception as error:
+            self.visual_observer_fallback={
+                'kind':type(error).__name__,'reason':'observer_hook_failed'}
+            return False
 
     def trace(self,kind,**payload):
         if self.replay_capture:self.replay_capture.append(kind,**payload)
 
-    def apply_print(self,p):
+    def apply_print(self,p,event=None):
         if self.replay_capture:self.replay_capture.printed(p)
+        market=self.engine.market
+        prior_current=market.current.timestamp if market.current is not None else None
         try:self.engine.on_print(p)
         except Exception:
             if self.replay_capture:self.replay_capture.invalidate('Engine input failed during capture')
             raise
+        market=self.engine.market
+        completed=(prior_current is not None and market.current is not None and
+                   market.current.timestamp!=prior_current and bool(market.bars) and
+                   market.bars[-1].timestamp==prior_current)
+        if not completed:return
+        if event is None:
+            # Historical bootstrap intentionally retains plain Prints.  Never
+            # attach the newest receipt identity to an older buffered print.
+            self.observe('record_missing_provenance',
+                chart_bar_anchor=prior_current, source=self.engine.source)
+            return
+        frame=None
+        try:
+            evaluated_at=event.received_at
+            expires_at=min(event.timestamp,event.received_at)+timedelta(seconds=self.engine.cfg.stale_seconds)
+            context=EvaluationContext.for_event(
+                event,self.engine.cfg,epoch_id=event.connection_id,
+                evaluated_at=evaluated_at,expires_at=expires_at,
+                input_basis=('synthetic_trade_replay' if event.provider=='synthetic'
+                             else 'observed_trade_prints'),
+                config_version='runtime-config-schema-v1',
+                code_version=self.visual_code_version)
+            frame=capture_market_frame(
+                market,event,context,
+                paused=self.engine.data_paused or self.stop_feed.is_set())
+            self.observe('submit',frame,evaluated_at=evaluated_at)
+        except Exception as error:
+            self.observe('record_capture_error',
+                reason='CAPTURE_ERROR_'+type(error).__name__.upper(),frame=frame)
 
     def paper_flatten(self,price,ts,reason='Manual flatten'):
         self.trace('flatten',price=price,timestamp=ts.isoformat(),reason=reason)
@@ -88,6 +133,7 @@ class App:
             if any(worker and worker.is_alive() for worker in workers):
                 raise RuntimeError('Stop and join application workers before closing journals')
             self.close_lab()
+            self.visual_agents.close()
             self.journal.close()
 
     def close_lab(self):
@@ -163,6 +209,7 @@ class App:
                         if self.replay_capture:
                             self.trace('history',seam=seam.isoformat(),applied_at=datetime.now(timezone.utc).isoformat(),
                                        contract_id=contract['id'],connection_id=self.connection_id,rows=[asdict(b) for b in rows])
+                        self.observe('invalidate','HISTORY_HANDOFF_RESET')
                         self.engine.market=market
                         self.start_lab(context)
                         # All prints before seam are already summarized in the historical bars.
@@ -188,7 +235,8 @@ class App:
                         self.history_quality=dict(contract_id=contract['id'],retrieval_status='budget_exhausted',
                             reason=str(error),retrieval_plan=plan.report([],calendar),budget_used=budget.report())
                     # Missing history must not fabricate prices or order-flow evidence.
-                    self.trace('reset');self.engine.market=Market(self.engine.cfg);self.start_lab()
+                    self.trace('reset');self.observe('invalidate','HISTORY_FAILURE_RESET')
+                    self.engine.market=Market(self.engine.cfg);self.start_lab()
                     for p in self.history_buffer:
                         self.apply_print(p)
                         if self.lab:self.lab.submit(p)
@@ -199,6 +247,7 @@ class App:
         if self.thread and self.thread.is_alive():raise ValueError('Stop the current feed before changing source')
         if self.history_thread and self.history_thread.is_alive():raise ValueError('Wait for the history worker to stop before changing source')
         if self.engine.position:raise ValueError('Flatten the current paper position before changing source')
+        self.observe('invalidate','SOURCE_CHANGED')
         self.replay_capture=None;self.capture_error=None
         self.chart_history=[];self.history_diagnostic=None
         self.close_lab()
@@ -230,6 +279,7 @@ class App:
     def transport_epoch(self,client,contract):
         with self.lock:
             self.invalidate_history()
+            self.observe('invalidate','TRANSPORT_EPOCH_CHANGED')
             self.connection_id=secrets.token_hex(16);self.receipt_sequence=0;self.gap_open=False
             self.last_market_event=None;self.last_received=None
             self.stream_evidence('epoch_started','Trade subscription requested; acknowledgement/continuity not asserted')
@@ -251,6 +301,7 @@ class App:
                 if self.engine.position:self.engine.position['data_gap']=True
                 # Rewarm from an explicitly new observed segment; missing trades
                 # must not silently contaminate full-session VWAP/price levels.
+                self.observe('invalidate','MARKET_GAP_RESET')
                 reset_market(self.engine)
                 self.engine.event('data_pause',message+'; waiting for 10 seconds of fresh prints, then indicator warmup')
                 self.engine.save()
@@ -296,7 +347,7 @@ class App:
                         apply_selection(self.engine,selection)
                     else:apply_selection(self.engine,{'champion':None})
                     self.lab.submit(p)
-            self.last_received=time.monotonic();self.apply_print(p)
+            self.last_received=time.monotonic();self.apply_print(p,event=event)
     def receive_event(self,event):
         with self.lock:
             if self.stop_feed.is_set() or not self.contract or event.contract_id!=self.contract['id'] or event.connection_id!=self.connection_id:
@@ -317,11 +368,17 @@ class App:
         # Each demo is an isolated synthetic account, never a continuation of an earlier run.
         self.replace_engine(self.root/'data'/f'demo-{time.time_ns()}.sqlite',self.cfg,'demo')
         self.engine.armed=True;self.engine.halt=None;self.connection='Synthetic replay'
+        self.contract={'name':'Synthetic MNQ demo','id':'MNQ-DEMO'}
+        self.connection_id='synthetic-'+secrets.token_hex(16);self.receipt_sequence=0
         def run():
             try:
                 for p in demo_prints():
                     if self.stop_feed.is_set():break
-                    self.receive(p)
+                    self.receipt_sequence+=1
+                    self.receive_event(TradeEvent(
+                        self.contract['id'],self.connection_id,self.receipt_sequence,
+                        p.timestamp,p.timestamp,p.price,p.volume,p.side,
+                        provider='synthetic'))
                     self.stop_feed.wait(1/self.speed)
                 with self.lock:
                     self.feed_complete=True;self.engine.armed=False;self.engine.pending=None
@@ -371,6 +428,7 @@ class App:
             self.thread=threading.Thread(target=run,daemon=True);self.thread.start()
     def stop(self):
         with self.lock:
+            self.observe('invalidate','FEED_STOPPED')
             self.stop_feed.set()
             record_stop=self.engine.source=='shadow' and not self.gap_open
             self.gap_open=True;self.history_retry=False
@@ -394,7 +452,15 @@ class App:
                             'basis':'Display-only historical OHLC and observed market bars; gaps are not filled',
                             'controls_trading':False}
             state['chart']['historical_bars']=min(len(history),max(0,100-len(live)))
+            visual_desk=self.observe('snapshot',as_of=datetime.now(timezone.utc))
+            if not isinstance(visual_desk,dict):
+                visual_desk={'schema_version':1,'status':'failed','controls_trading':False,
+                             'risk_approved':False,'execution_authorized':False,
+                             'diagnostic':self.visual_observer_fallback}
+            elif self.visual_observer_fallback:
+                visual_desk={**visual_desk,'hook_diagnostic':self.visual_observer_fallback}
             state.update(connection=self.connection,feed_complete=self.feed_complete,contract=self.contract,
+                 visual_desk=visual_desk,
                  adaptive={'enabled':self.adaptive_enabled,**(self.lab.snapshot() if self.lab else {'status':'Connect real data to run the research worker','champion':None})},
                  history_status=self.history_status,history_loading=self.bootstrap,
                  history_diagnostic=self.history_diagnostic,
@@ -474,6 +540,7 @@ class App:
                 if self.engine.source=='shadow':
                     if (old_session=='all')!=(session=='all'):
                         self.replace_engine(self.root/'data'/('shadow-independent.sqlite' if session=='all' else 'shadow.sqlite'),cfg,'shadow')
+                    self.observe('invalidate','SESSION_CONFIGURATION_RESET')
                     self.engine.cfg=cfg;self.engine.market=Market(cfg)
                     self.engine.last_signal=None;self.engine.last_reason='Session changed; collecting fresh bars for warmup'
                     self.engine.adaptive_key=None;self.engine.allowed_strategies=None
@@ -490,6 +557,7 @@ class App:
                 temp=self.root/'config.json.tmp';temp.write_text(json.dumps(asdict(cfg),indent=2));temp.replace(self.root/'config.json')
                 self.cfg=cfg;self.engine.cfg=paper_config(cfg,self.paper_session,self.paper_strategy) if self.engine.source=='shadow' else cfg
                 self.engine.market.cfg=self.engine.cfg
+                self.observe('invalidate','RISK_CONFIGURATION_CHANGED')
                 self.engine.adaptive_key=None;self.engine.allowed_strategies=None
                 if self.engine.source=='shadow' and self.client and self.thread and self.thread.is_alive():self.begin_history(self.client,self.contract)
                 else:self.start_lab()
@@ -567,6 +635,10 @@ def main():
     threading.Thread(target=watch,daemon=True).start()
     try:http.serve_forever()
     except KeyboardInterrupt:app.stop()
-    finally:http.server_close()
+    finally:
+        http.server_close()
+        # The legacy watchdog remains daemon-owned.  Close only the new
+        # observer here so its bounded worker finishes before its journal.
+        app.visual_agents.close()
 
 if __name__=='__main__':main()

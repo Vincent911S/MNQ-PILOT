@@ -21,7 +21,7 @@ class TradeEvent:
     def __post_init__(self):
         if not isinstance(self.contract_id,str) or not self.contract_id or not isinstance(self.connection_id,str) or not self.connection_id or type(self.sequence) is not int or self.sequence < 1:
             raise ValueError('Trade event requires contract, connection and positive receipt sequence')
-        if self.provider != 'projectx' or self.schema_version != 1:
+        if self.provider not in ('projectx', 'synthetic') or self.schema_version != 1:
             raise ValueError('Unsupported trade event schema/provider')
         value = self.to_print()
         object.__setattr__(self, 'timestamp', value.timestamp)

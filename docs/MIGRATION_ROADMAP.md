@@ -1,5 +1,23 @@
 # MNQ PILOT migration roadmap
 
+## Current authorization - Visual Trading Desk, October 2, 2026 HST
+
+The user approved phases 1-3 of [the Visual Trading Desk plan](VISUAL-TRADING-DESK-PLAN.md),
+through verification and feature-branch publication. Phase 1 (shared observational
+runtime/activity record) is implemented and locally verified: 649 tests passed,
+zero failed/errored/skipped. [Phase report](VISUAL-DESK-PHASE1.md) records exact
+publication/CI evidence. Phase 2 is chart-linked operations UI;
+phase 3 implements M7 supervised research on M6. Report/stop at phase boundaries.
+Phases 2-3 are approved but not started; the next phase is Phase 2 after this report.
+Phases 4-6 are proposed only. This extends the existing architecture and does not
+renumber M0-M7. No strategy/risk/order change, broker activation, new authenticated
+order test or self-promotion is authorized. Practice certification remains pending.
+This section supersedes earlier next-step authorization statements below.
+The user also approved a Phase 3 News and Market Context Agent: ongoing bounded
+news/current-event monitoring, sector/equity sentiment and attributable research
+judgments. Source availability times, uncertainty and no-trading-authority limits
+are explicit in the plan; the feed is not yet implemented or activated.
+
 ## Practice certification - in progress, September 28, 2026 HST
 
 The user approved Practice integration after M6. The first deliverable is a

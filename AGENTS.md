@@ -14,6 +14,22 @@
 
 ## Phase-level development cadence
 
+- October 2, 2026: the user approves Visual Trading Desk phases 1-3 under
+  docs/VISUAL-TRADING-DESK-PLAN.md, through implementation, tests, documentation
+  and feature-branch publication. Phase 1 integrates an observational agent
+  runtime/activity record; phase 2 adds chart-linked operations UI; phase 3 adds
+  bounded M7 AI research. Report and stop at each phase boundary. This supersedes
+  earlier stop-before-M7 instructions only within this approved scope. Phases
+  4-6 remain proposed, not authorized. Preserve existing strategy/risk/order
+  behavior; no broker activation, new order test, production promotion or
+  external paid AI service activation is implied. Practice certification and
+  all preserved evidence remain separate.
+- The same approval includes a Phase 3 News and Market Context Agent for ongoing
+  news/current-event monitoring and sector/equity sentiment judgments. Use bounded
+  polling, source/availability provenance and typed uncertainty. Initially these
+  assessments inform research/supervision only; they do not change trade selection
+  or risk. See the plan for source, cost and historical-leakage requirements.
+
 - September 28, 2026: the user authorizes Practice integration/certification after
   M6. Begin with read-only provider evidence. Present the exact bounded account,
   contract, size and stop conditions for approval before the first order test,
