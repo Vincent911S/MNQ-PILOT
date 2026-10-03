@@ -1,5 +1,18 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Visual command center refresh — October 3, 2026 HST
+
+User-requested visual follow-up to completed Visual Desk phases 1–3, on
+`codex/visual-desk-command-center` from `72111be`. Compact color-coded topology,
+central Supervisor, clickable readiness history, recorded journal event chart and
+candle volume are implemented. [Report](VISUAL-COMMAND-CENTER.md) lists files,
+boundaries and verification: 716 Python + 7 JS passed, zero failed/errored/skipped;
+synthetic desktop/phone browser checks passed. Backend/trading behavior unchanged;
+no provider, model, broker activation or runtime migration. Existing databases and
+backups preserved. Phase 4–6 remain unapproved. Model/source setup and bounded real
+service validation remain the next separately approved integration work.
+
+
 ## Visual Trading Desk Phase 3 complete within offline scope - October 2, 2026 HST
 
 Checkpoint prepared at 2026-10-02T17:39:28-10:00. Branch

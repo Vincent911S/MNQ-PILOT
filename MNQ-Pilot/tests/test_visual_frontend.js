@@ -9,13 +9,14 @@ function fakeContext() {
   const noOp = () => {};
   return {clearRect:noOp,setTransform:noOp,beginPath:noOp,moveTo:noOp,lineTo:noOp,
     stroke:noOp,fill:noOp,closePath:noOp,fillRect:noOp,fillText:noOp,save:noOp,
-    restore:noOp,setLineDash:noOp};
+    restore:noOp,setLineDash:noOp,measureText:value=>({width:String(value).length*6})};
 }
 
 function fakeElement(id = '', tagName = 'DIV') {
   const classes = new Set(id === 'master' ? ['active'] : []);
+  const style = {setProperty(name,value){this[name]=value}};
   return {id,tagName,value:'',textContent:'',hidden:false,disabled:false,dataset:{},
-    style:{},children:[],width:0,height:0,href:'',target:'',rel:'',classList:{
+    style,children:[],width:0,height:0,href:'',target:'',rel:'',classList:{
       contains:value=>classes.has(value),add:value=>classes.add(value),remove:value=>classes.delete(value),
       toggle:(value,enabled)=>enabled?classes.add(value):classes.delete(value)},
     addEventListener(){},setAttribute(){},replaceChildren(...values){this.children=values},
@@ -47,7 +48,7 @@ async function boot({supervision, supervisionError = false, mode = 'live'} = {})
   const source=fs.readFileSync(path.join(__dirname,'..','dist','desk.js'),'utf8');
   vm.runInNewContext(source,{document,window,fetch,console,Intl,Date,Number,JSON,String,Array,Math,Promise,URL},{filename:'desk.js'});
   for(let index=0;index<6;index+=1)await new Promise(resolve=>setImmediate(resolve));
-  return{getElement,fetchCalls,panel};
+  return{getElement,fetchCalls,panel,window};
 }
 
 const disabled={schema_version:1,status:'disabled',controls_trading:false,
@@ -113,4 +114,42 @@ test('archive selection never polls current supervision',async()=>{
   const page=await boot({supervision:disabled,mode:'archive'});
   assert.equal(page.fetchCalls.filter(value=>value==='/api/supervision').length,0);
   assert.match(page.getElement('desk-supervision-scope').textContent,/polling is paused/);
+});
+
+test('evidence derivation keeps missing sequence absent and groups recorded kinds',async()=>{
+  const page=await boot({supervision:disabled});
+  const api=page.window.__deskEvidence;
+  const buckets=api.evidenceBuckets([
+    {sequence:null,kind:'decision'}, {kind:'strategy'},
+    {sequence:4,kind:'technical_outcome'}, {sequence:5,kind:'decision'},
+    {sequence:6,kind:'order_flow_observation'},
+  ],2);
+  assert.equal(buckets.length,2);
+  assert.deepEqual(JSON.parse(JSON.stringify(buckets)),[
+    {from:4,to:5,total:2,counts:{technical:1,decision:1}},
+    {from:6,to:6,total:1,counts:{orderflow:1}},
+  ]);
+});
+
+test('recorded frame readiness never invents absent specialist output',async()=>{
+  const page=await boot({supervision:disabled});
+  const api=page.window.__deskEvidence;
+  const frame={recorded_status:'ready',observations:{technical:{status:'ready'},regime:null},decision:{decision_id:'d-1'}};
+  assert.equal(api.frameNodeStatus(frame,'technical'),'ready');
+  assert.equal(api.frameNodeStatus(frame,'regime'),'unavailable');
+  assert.equal(api.frameNodeStatus(frame,'decision'),'recorded');
+  assert.equal(api.frameNodeStatus(frame,'orderflow'),'unavailable');
+});
+
+test('journal prefix follows sequence through selected frame despite later write times',async()=>{
+  const page=await boot({supervision:disabled});
+  const records=[
+    {sequence:10,kind:'task',occurred_at:'2026-10-02T18:01:00Z'},
+    {sequence:11,kind:'outcome',frame_id:'frame-1',occurred_at:'2026-10-02T18:01:01Z'},
+    {sequence:12,kind:'decision',frame_id:'frame-1',occurred_at:'2026-10-02T18:01:02Z'},
+    {sequence:13,kind:'task',occurred_at:'2026-10-02T18:02:00Z'},
+    {sequence:14,kind:'outcome',frame_id:'frame-2',occurred_at:'2026-10-02T18:02:01Z'},
+  ];
+  const prefix=page.window.__deskEvidence.journalPrefix(records,['frame-1']);
+  assert.deepEqual(prefix.map(record=>record.sequence),[10,11,12]);
 });

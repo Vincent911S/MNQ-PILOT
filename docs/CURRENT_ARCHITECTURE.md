@@ -1,5 +1,13 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Visual command center presentation refresh — October 3, 2026 HST
+
+[Visual refresh](VISUAL-COMMAND-CENTER.md) adds frontend-only readiness history,
+journal sequence counts and candle volume around the existing agent topology.
+All data comes from existing read-only payloads. Ownership, API, quantitative
+methods and execution boundaries are unchanged. No new service is activated.
+
+
 ## Visual Trading Desk Phase 3 implemented - October 2, 2026 HST
 
 [Phase 3](VISUAL-DESK-PHASE3.md) adds a standalone M7 research/news process,

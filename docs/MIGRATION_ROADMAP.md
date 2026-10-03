@@ -1,5 +1,13 @@
 # MNQ PILOT migration roadmap
 
+## Visual refresh follow-up — October 3, 2026 HST
+
+The user-requested [command center refresh](VISUAL-COMMAND-CENTER.md) is a scoped
+presentation follow-up to Visual Desk phases 1–3. It does not begin Phase 4,
+activate AI/news services or change the migration sequence. Local acceptance:
+716 Python + 7 JavaScript tests passed; synthetic desktop/phone UI verified.
+
+
 ## Phase 3 complete within offline scope - October 2, 2026 HST
 
 Visual Trading Desk Phase 3 / M7 implementation is complete on

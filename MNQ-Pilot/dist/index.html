@@ -58,6 +58,16 @@
 </aside>
 </div>
 
+<section class="panel desk-activity-panel" aria-labelledby="desk-activity-title">
+<div class="panel-heading"><div><span class="eyebrow">RECORDED AGENT WORK</span><h2 id="desk-activity-title">Evidence lanes</h2></div><span id="desk-activity-basis" class="muted small">No recorded frames</span></div>
+<div class="desk-activity-layout">
+<div id="desk-activity-matrix" class="desk-activity-matrix" role="img" aria-label="Recorded readiness by specialist and frame"><p class="muted small">No recorded specialist evidence.</p></div>
+<div class="desk-throughput"><div class="desk-throughput-heading"><span>Durable events by sequence</span><strong id="desk-throughput-count">—</strong></div><canvas id="desk-throughput-chart" role="img" aria-label="Counts of actual durable journal events across recorded sequence buckets"></canvas><p id="desk-throughput-empty">No durable event sequence.</p><div id="desk-kind-legend" class="desk-kind-legend"></div></div>
+</div>
+<div class="desk-evidence-key" aria-label="Evidence color key"><span>Ready / recorded</span><span>Warming / stale</span><span>Invalid / failed</span><span>Unavailable</span></div>
+<p class="desk-map-note">Each cell is a recorded component state at or before the selected frame. Event bars show the durable journal sequence prefix through that frame; unavailable components remain visible.</p>
+</section>
+
 <div class="desk-evidence-grid">
 <section class="panel desk-chart-panel" aria-labelledby="desk-chart-title"><div class="panel-heading"><div><span class="eyebrow">FRAME-LINKED MARKET</span><h2 id="desk-chart-title">MNQ candlesticks</h2></div><span id="desk-chart-basis" class="muted small">No recorded bars</span></div><div class="desk-chart-wrap"><canvas id="desk-chart" role="img" aria-label="Candlesticks from the selected recorded frame with a shadow decision marker"></canvas><p id="desk-chart-empty">Select a frame with recorded bars.</p></div><div class="chart-footer"><span id="desk-chart-time">—</span><span>Shadow markers are observational · candles are not trade prints</span></div></section>
 <section class="panel desk-timeline-panel" aria-labelledby="desk-timeline-title"><div class="panel-heading"><div><span class="eyebrow">DURABLE EVIDENCE</span><h2 id="desk-timeline-title">Activity timeline</h2></div><span id="desk-timeline-count" class="muted small">No records</span></div><div id="desk-timeline" class="desk-timeline"><p class="muted small">The activity endpoint is unavailable.</p></div></section>

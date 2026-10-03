@@ -50,6 +50,18 @@ class VisualFrontendTests(unittest.TestCase):
         self.assertIn('.desk-node.event-pulse{animation:desk-event-pulse .9s ease-out 1}', self.style)
         self.assertNotIn('.desk-node{animation:', self.style)
 
+    def test_activity_visuals_use_as_of_recorded_evidence(self):
+        self.assertIn('id="desk-activity-matrix"', self.index)
+        self.assertIn('id="desk-throughput-chart"', self.index)
+        self.assertIn('function evidenceBuckets(records, maximum = 24)', self.script)
+        self.assertIn('hasValue(record && record.sequence)', self.script)
+        self.assertIn('function asOfFrames()', self.script)
+        self.assertIn('function asOfRecords()', self.script)
+        self.assertIn('model.selectedIndex >= 0 ? frames.slice(0, model.selectedIndex + 1) : []', self.script)
+        self.assertIn('Number(record.sequence) <= cutoffSequence', self.script)
+        self.assertIn("ctx.fillText('RECORDED VOLUME'", self.script)
+        self.assertNotIn('setInterval(drawThroughput', self.script)
+
     def test_research_scope_is_visible(self):
         for field in ('contract_id', 'model_version', 'evaluation_mode', 'simulation_basis'):
             self.assertIn(field, self.script)

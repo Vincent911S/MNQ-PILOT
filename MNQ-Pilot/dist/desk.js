@@ -28,6 +28,8 @@
     strategy: 'Strategy', decision: 'Decision', supervisor: 'Supervisor', risk: 'Risk',
     execution: 'Execution', research: 'Research', news: 'News + context',
   };
+  const activityNodes = ['data', 'technical', 'regime', 'orderflow', 'strategy', 'decision'];
+  const activityColors = {data: '#58d9ff', technical: '#61e7c8', regime: '#b993ff', orderflow: '#ffad62', strategy: '#f6dd61', decision: '#ff6f9f', other: '#687b91'};
 
   function masterVisible() {
     return byId('master') && byId('master').classList.contains('active');
@@ -49,6 +51,53 @@
 
   function statusLabel(value) {
     return statusOf(value).replaceAll('_', ' ').toUpperCase();
+  }
+
+  function frameNodeStatus(frame, name) {
+    if (!frame) return 'unavailable';
+    if (name === 'data') return statusOf(frame.recorded_status || 'recorded');
+    if (name === 'technical') return statusOf(frame.observations && frame.observations.technical);
+    if (name === 'regime') return statusOf(frame.observations && frame.observations.regime);
+    if (name === 'orderflow') return statusOf(frame.observations && (frame.observations.order_flow || frame.observations.orderflow));
+    if (name === 'strategy') return statusOf(frame.strategy);
+    if (name === 'decision') return frame.decision ? 'recorded' : 'unavailable';
+    return 'unavailable';
+  }
+
+  function recordKind(record) {
+    const kind = String(record && record.kind || '').toLowerCase();
+    if (kind.includes('order_flow') || kind.includes('orderflow')) return 'orderflow';
+    if (kind.includes('technical')) return 'technical';
+    if (kind.includes('regime')) return 'regime';
+    if (kind.includes('strategy')) return 'strategy';
+    if (kind.includes('decision')) return 'decision';
+    if (kind.includes('frame') || kind.includes('capture')) return 'data';
+    return 'other';
+  }
+
+  function evidenceBuckets(records, maximum = 24) {
+    const valid = asArray(records).filter(record => hasValue(record && record.sequence) && Number.isFinite(Number(record.sequence)))
+      .slice().sort((a, b) => Number(a.sequence) - Number(b.sequence));
+    if (!valid.length) return [];
+    const size = Math.max(1, Math.ceil(valid.length / Math.max(1, maximum)));
+    const buckets = [];
+    for (let offset = 0; offset < valid.length; offset += size) {
+      const group = valid.slice(offset, offset + size);
+      const counts = {};
+      group.forEach(record => { const kind = recordKind(record); counts[kind] = (counts[kind] || 0) + 1; });
+      buckets.push({from: Number(group[0].sequence), to: Number(group[group.length - 1].sequence), total: group.length, counts});
+    }
+    return buckets;
+  }
+
+  function journalPrefix(records, frameIds) {
+    const allowed = new Set(asArray(frameIds).filter(hasValue).map(String));
+    if (!allowed.size) return [];
+    const values = asArray(records);
+    const matchingSequences = values.filter(record => hasValue(record && record.frame_id) && allowed.has(String(record.frame_id)) && hasValue(record.sequence) && Number.isFinite(Number(record.sequence))).map(record => Number(record.sequence));
+    if (!matchingSequences.length) return values.filter(record => hasValue(record && record.frame_id) && allowed.has(String(record.frame_id)));
+    const cutoffSequence = Math.max(...matchingSequences);
+    return values.filter(record => hasValue(record && record.sequence) && Number.isFinite(Number(record.sequence)) && Number(record.sequence) <= cutoffSequence);
   }
 
   function setStatus(element, value) {
@@ -459,7 +508,9 @@
     let min = Math.min(...prices), max = Math.max(...prices);
     const padding = Math.max(.5, (max - min) * .09);
     min -= padding; max += padding;
-    const left = 10, right = width - 70, top = 15, bottom = height - 29;
+    const volumes = bars.map(bar => hasValue(bar.volume) && Number.isFinite(Number(bar.volume)) && Number(bar.volume) >= 0 ? Number(bar.volume) : null);
+    const hasVolume = volumes.some(volume => volume !== null);
+    const left = 10, right = width - 70, top = 15, bottom = hasVolume ? height - 84 : height - 29;
     const y = price => top + (max - price) / Math.max(.000001, max - min) * (bottom - top);
     const step = Math.max(1, (right - left) / bars.length);
     ctx.font = '10px Segoe UI';
@@ -479,6 +530,18 @@
       const bodyWidth = Math.max(2, Math.min(9, step * .55));
       ctx.fillRect(x - bodyWidth / 2, Math.min(y(bar.open), y(bar.close)), bodyWidth, Math.max(1, Math.abs(y(bar.close) - y(bar.open))));
     });
+    if (hasVolume) {
+      const volumeTop = bottom + 15, volumeBottom = height - 29;
+      const volumeMax = Math.max(...volumes.filter(volume => volume !== null), 1);
+      ctx.fillStyle = '#718397'; ctx.fillText('RECORDED VOLUME', left, volumeTop - 4);
+      volumes.forEach((volume, index) => {
+        if (volume === null) return;
+        const x = left + (index + .5) * step;
+        const barHeight = volume === 0 ? 1 : volume / volumeMax * (volumeBottom - volumeTop);
+        ctx.fillStyle = bars[index].close >= bars[index].open ? 'rgba(99,213,204,.38)' : 'rgba(227,120,138,.38)';
+        ctx.fillRect(x - Math.max(1, Math.min(7, step * .4)) / 2, volumeBottom - barHeight, Math.max(1, Math.min(7, step * .4)), barHeight);
+      });
+    }
     const anchor = frame && frame.chart_bar_anchor;
     const decision = frame && frame.decision;
     if (!source.fallback && hasValue(anchor) && decision) {
@@ -548,6 +611,76 @@
       }); else button.disabled = true;
       timeline.append(button);
     });
+  }
+
+  function asOfFrames() {
+    const frames = asArray(model.data && model.data.frames);
+    return model.selectedIndex >= 0 ? frames.slice(0, model.selectedIndex + 1) : [];
+  }
+
+  function asOfRecords() {
+    const records = asArray(model.data && model.data.records);
+    return journalPrefix(records, asOfFrames().map(frame => frame && frame.frame_id));
+  }
+
+  function renderActivityMatrix() {
+    const container = byId('desk-activity-matrix');
+    if (!container) return;
+    container.replaceChildren();
+    const frames = asOfFrames().slice(-30);
+    setText('desk-activity-basis', frames.length ? `${frames.length} frames through selected evidence` : 'No recorded frames');
+    if (!frames.length) {
+      const empty = document.createElement('p'); empty.className = 'muted small'; empty.textContent = 'No recorded specialist evidence.'; container.append(empty); return;
+    }
+    const table = document.createElement('div'); table.className = 'desk-lane-grid';
+    table.style.setProperty('--desk-frame-count', String(frames.length));
+    activityNodes.forEach(name => {
+      const label = document.createElement('button'); label.type = 'button'; label.className = 'desk-lane-label';
+      label.textContent = nodeNames[name]; label.addEventListener('click', () => { model.selectedNode = name; renderNodes(); renderInspector(); });
+      table.append(label);
+      frames.forEach(frame => {
+        const cell = document.createElement('button'); cell.type = 'button'; cell.className = 'desk-lane-cell';
+        const state = frameNodeStatus(frame, name); cell.dataset.status = state;
+        if (frame === selectedFrame()) cell.classList.add('selected');
+        const absoluteIndex = asArray(model.data.frames).indexOf(frame);
+        cell.setAttribute('aria-label', `${nodeNames[name]}, frame ${absoluteIndex + 1}, ${statusLabel(state)}`);
+        cell.title = `${nodeNames[name]} · ${statusLabel(state)} · ${timeLabel(frame.event_time || frame.occurred_at)}`;
+        cell.addEventListener('click', () => { model.selectedNode = name; selectFrame(absoluteIndex, false); });
+        table.append(cell);
+      });
+    });
+    container.append(table);
+  }
+
+  function drawThroughput() {
+    const canvas = byId('desk-throughput-chart');
+    if (!canvas || !masterVisible()) return;
+    const records = asOfRecords();
+    const buckets = evidenceBuckets(records);
+    const empty = byId('desk-throughput-empty'); empty.hidden = Boolean(buckets.length);
+    setText('desk-throughput-count', buckets.length ? `${records.length} records through frame` : '—');
+    const legend = byId('desk-kind-legend'); legend.replaceChildren();
+    const kinds = [...new Set(buckets.flatMap(bucket => Object.keys(bucket.counts)))];
+    kinds.forEach(kind => { const item = document.createElement('span'); item.style.setProperty('--kind-color', activityColors[kind]); item.textContent = kind === 'orderflow' ? 'order flow' : kind; legend.append(item); });
+    const {context: ctx, width, height} = canvasSize(canvas); ctx.clearRect(0, 0, width, height);
+    if (!buckets.length) return;
+    const left = 12, right = width - 8, top = 12, bottom = height - 22;
+    const max = Math.max(...buckets.map(bucket => bucket.total), 1);
+    const gap = Math.max(2, Math.min(7, (right - left) / buckets.length * .16));
+    const barWidth = Math.max(2, (right - left) / buckets.length - gap);
+    buckets.forEach((bucket, index) => {
+      const x = left + index * ((right - left) / buckets.length) + gap / 2;
+      let y = bottom;
+      kinds.forEach(kind => {
+        const count = bucket.counts[kind] || 0; if (!count) return;
+        const h = count / max * (bottom - top); y -= h;
+        ctx.fillStyle = activityColors[kind]; ctx.globalAlpha = .82; ctx.fillRect(x, y, barWidth, h);
+      });
+    });
+    ctx.globalAlpha = 1; ctx.fillStyle = '#708296'; ctx.font = '10px Segoe UI';
+    ctx.fillText(`#${buckets[0].from}`, left, height - 5);
+    const last = `#${buckets[buckets.length - 1].to}`; const widthOfLast = ctx.measureText ? ctx.measureText(last).width : 35;
+    ctx.fillText(last, Math.max(left, right - widthOfLast), height - 5);
   }
 
   function percentValue(value) {
@@ -1031,7 +1164,7 @@
 
   function renderAll() {
     renderSummary(); renderFrameControls(); renderNodes(); renderInspector();
-    renderTimeline(); renderSentiment(); renderResearch(); renderSupervision(); drawDeskChart();
+    renderActivityMatrix(); renderTimeline(); renderSentiment(); renderResearch(); renderSupervision(); drawDeskChart(); drawThroughput();
   }
 
   function pulseNewRecords(records) {
@@ -1190,10 +1323,11 @@
       model.app = event.detail;
       if (masterVisible()) { renderSummary(); drawDeskChart(); if (model.selectedNode === 'risk' || model.selectedNode === 'execution') renderInspector(); }
     });
-    window.addEventListener('resize', () => { if (masterVisible()) { drawDeskChart(); drawMonteCarlo(selectedResearch() && selectedResearch().monte_carlo); } });
+    window.addEventListener('resize', () => { if (masterVisible()) { drawDeskChart(); drawThroughput(); drawMonteCarlo(selectedResearch() && selectedResearch().monte_carlo); } });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && masterVisible()) refreshDesk(true); });
   }
 
+  window.__deskEvidence = {evidenceBuckets, frameNodeStatus, journalPrefix, recordKind};
   window.activateMasterDesk = () => { renderAll(); refreshDesk(true); };
   bindEvents();
   renderAll();
