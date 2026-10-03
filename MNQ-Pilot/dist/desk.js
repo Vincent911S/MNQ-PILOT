@@ -21,6 +21,9 @@
     lastResearchFetch: 0,
     lastSupervisionFetch: 0,
     supervisionFetchedAt: null,
+    neuronField: null,
+    fieldLabelTimer: null,
+    playbackSession: 0,
   };
 
   const nodeNames = {
@@ -30,6 +33,11 @@
   };
   const activityNodes = ['data', 'technical', 'regime', 'orderflow', 'strategy', 'decision'];
   const activityColors = {data: '#58d9ff', technical: '#61e7c8', regime: '#b993ff', orderflow: '#ffad62', strategy: '#f6dd61', decision: '#ff6f9f', other: '#687b91'};
+  const recordNodeMappings = [
+    ['order_flow', 'orderflow'], ['orderflow', 'orderflow'], ['technical', 'technical'], ['regime', 'regime'],
+    ['strategy', 'strategy'], ['decision', 'decision'], ['research', 'research'], ['news', 'news'],
+    ['frame', 'data'], ['capture', 'data'], ['task', 'supervisor'], ['runtime', 'supervisor'],
+  ];
 
   function masterVisible() {
     return byId('master') && byId('master').classList.contains('active');
@@ -284,6 +292,7 @@
       const state = nodeState(name);
       button.classList.toggle('selected', name === model.selectedNode);
       button.dataset.status = state;
+      button.title = `${nodeNames[name]} · ${state.replaceAll('_', ' ')}`;
       const label = button.querySelector('em');
       if (label && name !== 'risk' && name !== 'execution') {
         const frame = selectedFrame();
@@ -293,25 +302,7 @@
         label.textContent = `${prefix}${state.replaceAll('_', ' ').toUpperCase()}`;
       }
     });
-    renderActiveLink();
-  }
-
-  function renderActiveLink() {
-    const group = byId('desk-active-link');
-    if (!group) return;
-    group.replaceChildren();
-    const paths = {
-      data: 'M115 305 L290 105 M115 305 L290 235 M115 305 L290 375 M115 305 L290 505',
-      technical: 'M115 305 L290 105 L500 305', regime: 'M115 305 L290 235 L500 305',
-      orderflow: 'M115 305 L290 375 L500 305', strategy: 'M115 305 L290 505 L500 305',
-      supervisor: 'M290 105 L500 305 M290 235 L500 305 M290 375 L500 305 M290 505 L500 305',
-      decision: 'M500 305 L710 305', risk: 'M500 305 L710 125', execution: 'M500 305 L710 485',
-      research: 'M500 305 L710 125 L890 105', news: 'M500 305 L710 485 L890 505',
-    };
-    if (!paths[model.selectedNode]) return;
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', paths[model.selectedNode]);
-    group.append(path);
+    if (model.neuronField) model.neuronField.setSelected(model.selectedNode);
   }
 
   function inspectorPayload() {
@@ -569,6 +560,16 @@
     else model.selectedIndex = Math.max(0, Math.min(frames.length - 1, Number(index)));
     model.followLatest = Boolean(followLatest && model.selectedIndex === frames.length - 1);
     renderAll();
+    if (!followLatest) flashSelectedPlayback();
+  }
+
+  function flashSelectedPlayback() {
+    const frame = selectedFrame();
+    if (!frame || !model.neuronField) return;
+    const key = `${model.playbackSession}:${model.selectedRun || 'current'}:${frame.frame_id || model.selectedIndex}`;
+    ['data','technical','regime','orderflow','strategy','decision']
+      .filter(name => frameNodeStatus(frame, name) !== 'unavailable')
+      .forEach(name => model.neuronField.flash(name, 'playback', key));
   }
 
   function renderFrameControls() {
@@ -1173,20 +1174,16 @@
     const latest = Math.max(...sequences);
     if (model.lastSequence === null) { model.lastSequence = latest; return; }
     if (latest <= model.lastSequence) return;
-    const mappings = [
-      ['order_flow', 'orderflow'], ['orderflow', 'orderflow'], ['technical', 'technical'], ['regime', 'regime'],
-      ['strategy', 'strategy'], ['decision', 'decision'], ['research', 'research'], ['frame', 'data'],
-      ['capture', 'data'], ['task', 'supervisor'], ['runtime', 'supervisor'],
-    ];
     asArray(records).filter(record => Number(record.sequence) > model.lastSequence && record.task_id).forEach(record => {
       const kind = String(record.kind || '').toLowerCase();
-      const match = mappings.find(([needle]) => kind.includes(needle));
+      const match = recordNodeMappings.find(([needle]) => kind.includes(needle));
       if (!match) return;
       const button = document.querySelector(`[data-desk-node="${match[1]}"]`);
       if (!button) return;
       button.classList.remove('event-pulse');
       void button.offsetWidth;
       button.classList.add('event-pulse');
+      if (model.neuronField) model.neuronField.flash(match[1], 'live', `${model.data && model.data.run_id || 'current'}:${record.sequence}`);
       window.setTimeout(() => button.classList.remove('event-pulse'), 950);
     });
     model.lastSequence = latest;
@@ -1293,17 +1290,37 @@
     const frames = asArray(model.data && model.data.frames);
     if (!frames.length) return;
     if (model.selectedIndex >= frames.length - 1) model.selectedIndex = -1;
+    model.playbackSession += 1;
     model.followLatest = false;
     model.playTimer = window.setInterval(() => {
       const currentFrames = asArray(model.data && model.data.frames);
       if (model.selectedIndex >= currentFrames.length - 1) { stopPlayback(); return; }
-      model.selectedIndex += 1;
-      renderAll();
+      selectFrame(model.selectedIndex + 1, false);
     }, 900);
     setText('desk-play', 'Pause playback');
   }
 
   function bindEvents() {
+    const fieldCanvas = byId('desk-neuron-field');
+    const motionButton = byId('desk-motion');
+    const activityLabel = byId('desk-field-activity');
+    if (fieldCanvas && typeof window.createNeuronField === 'function') {
+      model.neuronField = window.createNeuronField(fieldCanvas, {onActivity: mode => {
+        if (!activityLabel) return;
+        activityLabel.textContent = mode === 'playback' ? 'RECORDED PLAYBACK PULSE' : 'NEW ATTRIBUTED RECORD';
+        activityLabel.dataset.mode = mode;
+        if (model.fieldLabelTimer) window.clearTimeout(model.fieldLabelTimer);
+        model.fieldLabelTimer = window.setTimeout(() => { activityLabel.textContent = 'AMBIENT TOPOLOGY · DECORATIVE'; delete activityLabel.dataset.mode; }, 1400);
+      }});
+      if (motionButton && model.neuronField && model.neuronField.isPaused()) { motionButton.textContent = 'Resume motion'; motionButton.setAttribute('aria-pressed', 'true'); }
+    }
+    if (!model.neuronField && motionButton) { motionButton.disabled = true; motionButton.textContent = 'Motion unavailable'; }
+    if (motionButton) motionButton.addEventListener('click', () => {
+      if (!model.neuronField) return;
+      const paused = model.neuronField.setPaused(!model.neuronField.isPaused());
+      motionButton.textContent = paused ? 'Resume motion' : 'Pause motion';
+      motionButton.setAttribute('aria-pressed', String(paused));
+    });
     document.querySelectorAll('[data-desk-node]').forEach(button => button.addEventListener('click', () => {
       model.selectedNode = button.dataset.deskNode; renderNodes(); renderInspector();
     }));
@@ -1325,10 +1342,12 @@
     });
     window.addEventListener('resize', () => { if (masterVisible()) { drawDeskChart(); drawThroughput(); drawMonteCarlo(selectedResearch() && selectedResearch().monte_carlo); } });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && masterVisible()) refreshDesk(true); });
+    window.addEventListener('pagehide', () => { if (model.neuronField) model.neuronField.destroy(); });
   }
 
   window.__deskEvidence = {evidenceBuckets, frameNodeStatus, journalPrefix, recordKind};
-  window.activateMasterDesk = () => { renderAll(); refreshDesk(true); };
+  window.activateMasterDesk = () => { if (model.neuronField) model.neuronField.setActive(true); renderAll(); refreshDesk(true); };
+  window.suspendMasterDesk = () => { stopPlayback(); if (model.neuronField) model.neuronField.setActive(false); };
   bindEvents();
   renderAll();
   refreshDesk(true);

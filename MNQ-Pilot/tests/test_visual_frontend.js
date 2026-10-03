@@ -8,8 +8,20 @@ const vm = require('node:vm');
 function fakeContext() {
   const noOp = () => {};
   return {clearRect:noOp,setTransform:noOp,beginPath:noOp,moveTo:noOp,lineTo:noOp,
-    stroke:noOp,fill:noOp,closePath:noOp,fillRect:noOp,fillText:noOp,save:noOp,
+    stroke:noOp,fill:noOp,arc:noOp,closePath:noOp,fillRect:noOp,fillText:noOp,save:noOp,
+    createRadialGradient(){return{addColorStop:noOp}},
     restore:noOp,setLineDash:noOp,measureText:value=>({width:String(value).length*6})};
+}
+
+function bootNeuronField({reduced=false}={}) {
+  const listeners={document:{},window:{}};
+  const document={hidden:false,addEventListener(name,fn){listeners.document[name]=fn},removeEventListener(name){delete listeners.document[name]}};
+  let nextRaf=0,cancelled=[];
+  const window={devicePixelRatio:3,matchMedia(){return{matches:reduced}},requestAnimationFrame(){nextRaf+=1;return nextRaf},cancelAnimationFrame(id){cancelled.push(id)},addEventListener(name,fn){listeners.window[name]=fn},removeEventListener(name){delete listeners.window[name]}};
+  const canvas=fakeElement('desk-neuron-field','CANVAS');
+  const source=fs.readFileSync(path.join(__dirname,'..','dist','neuron-field.js'),'utf8');
+  vm.runInNewContext(source,{document,window,performance:{now:()=>100},Date,Number,Math,Set,parseInt},{filename:'neuron-field.js'});
+  return {field:window.createNeuronField(canvas),document,window,listeners,cancelled,canvas};
 }
 
 function fakeElement(id = '', tagName = 'DIV') {
@@ -31,7 +43,7 @@ function allChildren(root) {
 }
 const renderedText = root => allChildren(root).map(value=>value.textContent||'').filter(Boolean).join(' | ');
 
-async function boot({supervision, supervisionError = false, mode = 'live'} = {}) {
+async function boot({supervision, supervisionError = false, mode = 'live', noCanvas = false} = {}) {
   const elements = new Map();
   const getElement = id => {if(!elements.has(id))elements.set(id,fakeElement(id));return elements.get(id)};
   const panel = fakeElement('supervision-panel');
@@ -40,6 +52,7 @@ async function boot({supervision, supervisionError = false, mode = 'live'} = {})
     createElement(tag){return fakeElement('',String(tag).toUpperCase())},
     createElementNS(_,tag){return fakeElement('',String(tag).toUpperCase())},addEventListener(){}};
   const window = {devicePixelRatio:1,addEventListener(){},setInterval(){return 1},clearInterval(){},setTimeout(){return 1}};
+  if (noCanvas) window.createNeuronField = () => null;
   const fetchCalls=[];
   const fetch=async url=>{fetchCalls.push(String(url));
     if(String(url).startsWith('/api/supervision')){if(supervisionError)throw Error('private upstream text must not render');return{ok:true,async json(){return supervision}}}
@@ -55,6 +68,13 @@ const disabled={schema_version:1,status:'disabled',controls_trading:false,
   configuration:{model_status:'disabled',news_status:'disabled'},jobs:[],
   news:{status:'disabled',documents:[],assessments:[],sources:[]},proposals:[],reviews:[],budgets:{},
   limitations:['Services require explicit configuration.']};
+
+test('missing canvas context leaves the desk usable with motion disabled',async()=>{
+  const page=await boot({supervision:disabled,noCanvas:true});
+  assert.equal(page.getElement('desk-motion').disabled,true);
+  assert.equal(page.getElement('desk-motion').textContent,'Motion unavailable');
+  assert.equal(page.getElement('desk-supervision-status').textContent,'DISABLED');
+});
 
 test('master desk boots with disabled supervision and no frame',async()=>{
   const page=await boot({supervision:disabled});
@@ -152,4 +172,42 @@ test('journal prefix follows sequence through selected frame despite later write
   ];
   const prefix=page.window.__deskEvidence.journalPrefix(records,['frame-1']);
   assert.deepEqual(prefix.map(record=>record.sequence),[10,11,12]);
+});
+
+test('neuron field is dense, bounded, and has no initial evidence pulse',()=>{
+  const page=bootNeuronField();
+  assert.ok(page.field._state.neurons.length>=300);
+  assert.ok(page.field._state.neurons.length<400);
+  assert.equal(page.field._state.signals.length,0);
+  assert.equal(page.canvas.width,1600); // CSS width 800 at capped 2x DPR
+  assert.ok(page.field._state.edges.length<400);
+  page.field.destroy();
+});
+
+test('neuron evidence flashes deduplicate records and keep particles bounded',()=>{
+  const page=bootNeuronField();
+  assert.equal(page.field.flash('technical','live','sequence-11'),true);
+  assert.equal(page.field.flash('technical','live','sequence-11'),false);
+  assert.equal(page.field._state.signals.length,2);
+  for(let index=0;index<100;index+=1)page.field.flash('news','playback',`frame-${index}`);
+  assert.ok(page.field._state.signals.length<=32);
+  assert.equal(page.field.flash('missing','live','sequence-12'),false);
+  page.field.destroy();
+});
+
+test('reduced motion and page visibility stop the animation lifecycle',()=>{
+  const page=bootNeuronField({reduced:true});
+  assert.equal(page.field.isPaused(),true);
+  assert.equal(page.field._state.raf,null);
+  page.field.setPaused(false);
+  assert.notEqual(page.field._state.raf,null);
+  page.field.setActive(false);
+  assert.equal(page.field._state.raf,null);
+  page.field.setActive(true);
+  assert.notEqual(page.field._state.raf,null);
+  page.document.hidden=true;page.listeners.document.visibilitychange();
+  assert.equal(page.field._state.raf,null);
+  assert.ok(page.cancelled.length>=1);
+  page.field.destroy();
+  assert.equal(page.field._state.disposed,true);
 });

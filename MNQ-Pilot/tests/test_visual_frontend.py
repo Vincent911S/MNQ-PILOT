@@ -12,6 +12,7 @@ class VisualFrontendTests(unittest.TestCase):
     def setUpClass(cls):
         cls.index = (ROOT / 'dist' / 'index.html').read_text(encoding='utf-8')
         cls.script = (ROOT / 'dist' / 'desk.js').read_text(encoding='utf-8')
+        cls.neurons = (ROOT / 'dist' / 'neuron-field.js').read_text(encoding='utf-8')
         cls.style = (ROOT / 'dist' / 'style.css').read_text(encoding='utf-8')
 
     def test_master_is_default_and_legacy_workspace_remains_available(self):
@@ -20,6 +21,7 @@ class VisualFrontendTests(unittest.TestCase):
         self.assertIn('data-tab="overview"', self.index)
         self.assertIn('<section id="overview" class="tab">', self.index)
         self.assertIn('<script src="/desk.js" defer></script>', self.index)
+        self.assertIn('<script src="/neuron-field.js" defer></script>', self.index)
 
     def test_new_desk_has_no_inline_handlers_or_unescaped_html_sink(self):
         master = self.index.split('<section id="master"', 1)[1].split(
@@ -47,8 +49,22 @@ class VisualFrontendTests(unittest.TestCase):
 
     def test_event_pulse_requires_a_new_recorded_task(self):
         self.assertIn('Number(record.sequence) > model.lastSequence && record.task_id', self.script)
-        self.assertIn('.desk-node.event-pulse{animation:desk-event-pulse .9s ease-out 1}', self.style)
-        self.assertNotIn('.desk-node{animation:', self.style)
+        self.assertIn('.desk-node.event-pulse{animation:neuron-label-pulse .9s ease-out 1}', self.style)
+        self.assertIn("model.neuronField.flash(match[1], 'live'", self.script)
+        self.assertNotIn('state.signals.push', self.script)
+
+    def test_neuron_field_separates_decorative_motion_from_evidence(self):
+        self.assertIn('id="desk-neuron-field"', self.index)
+        self.assertIn('AMBIENT TOPOLOGY · DECORATIVE', self.index)
+        self.assertIn('newly attributed records or explicit recorded-frame playback', self.index)
+        self.assertIn("flash(node,mode='live',key='')", self.neurons)
+        self.assertIn('if(identity&&state.seen.has(identity))return false', self.neurons)
+        self.assertIn('state.signals=state.signals.slice(-32)', self.neurons)
+        self.assertIn('document.hidden', self.neurons)
+        self.assertIn('setActive', self.neurons)
+        self.assertIn('window.suspendMasterDesk', self.script)
+        self.assertIn('selectFrame(model.selectedIndex + 1, false)', self.script)
+        self.assertIn('(prefers-reduced-motion: reduce)', self.neurons)
 
     def test_activity_visuals_use_as_of_recorded_evidence(self):
         self.assertIn('id="desk-activity-matrix"', self.index)

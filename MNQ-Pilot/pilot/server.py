@@ -636,7 +636,7 @@ def handler(app):
                 self.respond(200,{'trades':app.journal.trades(),'decisions':app.journal.decisions(),'source':app.engine.source,
                                  'version':'0.7.0','settings':asdict(app.engine.cfg),'recent_events':app.journal.recent()});return
             if self.path=='/api/session':self.respond(200,{'token':app.token});return
-            files={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','application/javascript'),'/backtest.js':('backtest.js','application/javascript'),'/desk.js':('desk.js','application/javascript'),'/style.css':('style.css','text/css')}
+            files={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','application/javascript'),'/backtest.js':('backtest.js','application/javascript'),'/desk.js':('desk.js','application/javascript'),'/neuron-field.js':('neuron-field.js','application/javascript'),'/style.css':('style.css','text/css')}
             if self.path not in files:self.respond(404,{'error':'Not found'});return
             name,ctype=files[self.path];self.respond(200,(app.root/'dist'/name).read_bytes(),ctype)
         def do_POST(self):

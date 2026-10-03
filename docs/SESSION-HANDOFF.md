@@ -1,5 +1,21 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Animated neuron field — October 3, 2026 HST
+
+User-requested visual refinement implemented on `codex/visual-neuron-field`,
+from clean checkpoint `8e59afc`. [Report](VISUAL-NEURON-FIELD.md) records the
+322-point colorful field, attributed/playback pulses, motion controls, file list
+and limits. Windows: 717 Python + 11 JS passed, zero failed/errored/skipped.
+Synthetic desktop/390px QA passed. Remote CI and macOS GUI remain unverified for
+this refinement. No trading/research method, broker/model/source activation or
+runtime data changes; server change is only the new static script route.
+The loopback synthetic preview at http://127.0.0.1:18766 uses
+`reports/phase3-qa/preview.py`; entries/adaptive research are disabled. It may be
+left open for user inspection; stop only that preview when no longer needed.
+The user's explanation of large strategy search is recorded as context, not an
+implemented or accepted capability. Phases 4–6 remain outside this task.
+
+
 ## Visual command center refresh — October 3, 2026 HST
 
 User-requested visual follow-up to completed Visual Desk phases 1–3, on

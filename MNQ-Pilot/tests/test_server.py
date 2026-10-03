@@ -18,7 +18,7 @@ class ServerTests(unittest.TestCase):
         self.addCleanup(self.server.shutdown)
         self.url=f'http://127.0.0.1:{self.server.server_port}'
     def test_workspace_and_assets_serve(self):
-        for path in ['/','/app.js','/backtest.js','/style.css']:
+        for path in ['/','/app.js','/backtest.js','/desk.js','/neuron-field.js','/style.css']:
             with urlopen(self.url+path) as r:self.assertEqual(r.status,200);self.assertGreater(len(r.read()),100)
     def test_state_is_paper_only_and_contains_no_credentials(self):
         with urlopen(self.url+'/api/state') as r:s=json.load(r)

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MNQ Pilot — Trading workspace</title><meta name="description" content="Local MNQ research, replay and risk management workspace."><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script><script src="/desk.js" defer></script><script src="/backtest.js" defer></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MNQ Pilot — Trading workspace</title><meta name="description" content="Local MNQ research, replay and risk management workspace."><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script><script src="/neuron-field.js" defer></script><script src="/desk.js" defer></script><script src="/backtest.js" defer></script></head>
 <body><div class="app">
 <aside class="sidebar"><a class="brand" href="/" aria-label="MNQ Pilot home"><span class="mark">P</span><span>PILOT<small>MNQ / SYSTEMS</small></span></a>
 <nav aria-label="Workspace"><button class="nav active" data-tab="master"><span>⌘</span> Master desk</button><button class="nav" data-tab="overview"><span>◫</span> Workspace</button><button class="nav" data-tab="journal"><span>≡</span> Trade journal</button><button class="nav" data-tab="risk"><span>◇</span> Risk settings</button><button class="nav" data-tab="backtest"><span>▷</span> Backtesting</button><button class="nav" data-tab="research"><span>⌁</span> Research lab</button></nav>
@@ -28,12 +28,9 @@
 
 <div class="desk-primary-grid">
 <section class="panel desk-map-panel" aria-labelledby="desk-map-title">
-<div class="panel-heading"><div><span class="eyebrow">RECORDED OPERATIONS MAP</span><h2 id="desk-map-title">Agent topology</h2></div><span class="muted small">Select a node to inspect its actual input and output</span></div>
+<div class="panel-heading"><div><span class="eyebrow">RECORDED OPERATIONS MAP</span><h2 id="desk-map-title">Neural agent field</h2></div><div class="desk-field-controls"><span id="desk-field-activity" class="desk-field-activity">AMBIENT TOPOLOGY · DECORATIVE</span><button id="desk-motion" class="desk-motion" type="button" aria-pressed="false">Pause motion</button></div></div>
 <div class="desk-map" id="desk-map">
-<svg class="desk-links" viewBox="0 0 1000 610" preserveAspectRatio="none" role="img" aria-label="Structural connections between the recorded market-data, specialist, decision, and oversight components">
-<g class="desk-link-base"><path d="M115 305 L290 105 M115 305 L290 235 M115 305 L290 375 M115 305 L290 505 M290 105 L500 305 M290 235 L500 305 M290 375 L500 305 M290 505 L500 305 M500 305 L710 125 M500 305 L710 305 M500 305 L710 485 M710 125 L890 105 M710 305 L890 305 M710 485 L890 505"/></g>
-<g id="desk-active-link" class="desk-link-active" aria-hidden="true"></g>
-</svg>
+<canvas id="desk-neuron-field" class="desk-neuron-field" role="img" aria-label="Decorative neural topology of individual points clustered around eleven selectable agents. Bright pulses represent attributed recorded evidence only."></canvas>
 <button class="desk-node node-data" type="button" data-desk-node="data"><span>Market data</span><small>Frame + provenance</small><em>—</em></button>
 <button class="desk-node node-technical" type="button" data-desk-node="technical"><span>Technical</span><small>Shared features</small><em>—</em></button>
 <button class="desk-node node-regime" type="button" data-desk-node="regime"><span>Regime</span><small>Classification</small><em>—</em></button>
@@ -46,7 +43,7 @@
 <button class="desk-node node-research" type="button" data-desk-node="research"><span>Research</span><small>Ledger + supervised</small><em>—</em></button>
 <button class="desk-node node-news" type="button" data-desk-node="news"><span>News + context</span><small>Source + model status</small><em>DISABLED</em></button>
 </div>
-<p class="desk-map-note">Lines show component structure. A brief pulse appears only when a newly recorded journal event names the corresponding task.</p>
+<p class="desk-map-note">Fine branches and gentle drift are decorative topology motion. Bright traveling signals appear only for newly attributed records or explicit recorded-frame playback; they do not show hidden reasoning or a trained neural network.</p>
 </section>
 
 <aside class="panel desk-inspector" aria-labelledby="desk-inspector-title">

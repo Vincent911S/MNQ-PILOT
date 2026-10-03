@@ -1,5 +1,13 @@
 # MNQ PILOT migration roadmap
 
+## Neuron-field visual refinement — October 3, 2026 HST
+
+The user-requested colorful individual-neuron animation is implemented as a
+presentation follow-up; [report](VISUAL-NEURON-FIELD.md). Local verification:
+717 Python + 11 JS passed; synthetic desktop/phone checks passed. This does not
+start the proposed later phases or implement autonomous large strategy discovery.
+
+
 ## Visual refresh follow-up — October 3, 2026 HST
 
 The user-requested [command center refresh](VISUAL-COMMAND-CENTER.md) is a scoped

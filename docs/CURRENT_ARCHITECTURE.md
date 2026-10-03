@@ -1,5 +1,13 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Animated neuron presentation — October 3, 2026 HST
+
+[Neuron-field refinement](VISUAL-NEURON-FIELD.md) adds a passive canvas renderer
+for the existing observational agents. `desk.js` supplies explicit evidence or
+playback pulses; the renderer owns only bounded visual animation. Static asset
+serving includes `neuron-field.js`. Trading/research ownership is unchanged.
+
+
 ## Visual command center presentation refresh — October 3, 2026 HST
 
 [Visual refresh](VISUAL-COMMAND-CENTER.md) adds frontend-only readiness history,
