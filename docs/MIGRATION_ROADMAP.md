@@ -1,13 +1,14 @@
 # MNQ PILOT migration roadmap
 
-## Phase 3 implemented and locally accepted - October 2, 2026 HST
+## Phase 3 complete within offline scope - October 2, 2026 HST
 
 Visual Trading Desk Phase 3 / M7 implementation is complete on
 `codex/visual-desk-phase3`, from synchronized Phase 2 checkpoint `36e7b12`.
 [Phase 3 report](VISUAL-DESK-PHASE3.md) covers bounded standalone supervised
 research, attributable news context, typed hypotheses, explicit M6 registration
-and current-only dashboard status. Local acceptance: 714 Python + 4 JavaScript
-tests passed, zero failed/errored/skipped. Publication/CI closeout is recorded there.
+and current-only dashboard status. Implementation `94255db` is published to private
+origin. Local and all four Windows/macOS Python 3.11/3.12 CI jobs passed 715 Python +
+4 JavaScript tests each, zero failed/errored/skipped. Exact CI evidence is there.
 
 Model/news services are disabled and unactivated; real model/source availability,
 quality and local-only configuration still require explicit setup/validation.

@@ -2,7 +2,7 @@
 
 Authorized October 2, 2026 HST under VISUAL-TRADING-DESK-PLAN.md.
 Baseline: clean, synchronized `36e7b125b3c361bcd715087e6aa6ceff3bf51612`.
-Branch: `codex/visual-desk-phase3`. Status: implemented and locally offline-accepted; publication/CI closeout pending.
+Branch: `codex/visual-desk-phase3`. Status: implemented and offline-accepted; private publication and all four Windows/macOS CI jobs verified.
 Architecture/integration review requires Astra Medium; scoped implementation uses Sol.
 
 ## Ownership and authority
@@ -163,7 +163,7 @@ remain explicit setup/acceptance gates. No profitable edge is established.
 
 ## Acceptance results and remaining limits
 
-Local Windows Python 3.12.10: **714 passed / 0 failed / 0 errored / 0 skipped**.
+Local Windows Python 3.12.10: **715 passed / 0 failed / 0 errored / 0 skipped**.
 JavaScript VM integration: **4 passed / 0 failed / 0 skipped**; syntax and
 whitespace checks passed. Synthetic desktop/390px phone browser checks verified
 disabled/populated/error states, source and claim links, no horizontal overflow,
@@ -189,9 +189,9 @@ Remaining limits:
   Schema-valid output is still untrusted and needs review. No live scanning is
   running by default. Locally pin model weights and verify cloud is disabled
   before sending selected private research summaries to a local inference service.
-- News is publisher headline/summary metadata, not full article access. Duplicates
-  are grouped by normalized title; this is neither semantic deduplication nor proof
-  of independent confirmation. Missing event times stay unknown. Default freshness
+- News is publisher headline/summary metadata, not full article access. Story groups use normalized titles; window deduplication requires matching title
+  and summary, preserving different/conflicting summaries under the same headline.
+  This is neither semantic deduplication nor proof of independent confirmation. Missing event times stay unknown. Default freshness
   is 24 hours, with explicit per-job bounds; this is not a calibrated market-impact
   horizon. Mixed/conflicting coverage and the selected source universe remain visible.
 - DNS answers are checked for public destinations, including allowlisted redirects,
@@ -238,7 +238,17 @@ Remaining limits:
 
 ## Publication
 
-Feature branch: `codex/visual-desk-phase3`. Local acceptance is complete;
-implementation commit, private-origin publication and exact-commit Windows/macOS
-CI results will be recorded in the closeout checkpoint. No merge, history rewrite
-or runtime-data publication is authorized or planned. Stop before Phase 4.
+Feature branch: `codex/visual-desk-phase3`. Implementation commit:
+`94255db4a4d8eafcb6f2d7423b00f47aa124a976`, published to private `origin` with matching remote SHA and upstream
+tracking. All four Windows/macOS Python 3.11/3.12 jobs passed **715 Python +
+4 JavaScript tests each**, zero failed/errored/skipped.
+[Exact-commit CI](https://github.com/Vincent911S/MNQ-PILOT/actions/runs/37093638401) was checked against job-log test counts, not only badges.
+Initial implementation was `375b874`; the final `94255db` correction preserves
+differing claims with matching headlines and adds its regression test. Local
+verification matches the final counts. This docs-only closeout checkpoint follows
+the tested implementation commit; final local/remote synchronization and a clean
+working tree are verified after publication. No merge, force push, history rewrite,
+secret, runtime database, recording, generated report or backup publication occurred.
+Phase 3 is complete within the approved offline infrastructure scope. Model/news
+activation and semantic-quality validation remain explicit integration gates.
+Stop before Phase 4; phases 4-6 still require approval.

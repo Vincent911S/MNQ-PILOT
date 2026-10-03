@@ -17,9 +17,9 @@ no real feed, model, cloud service or broker was activated. Legacy adaptive, M6,
 strategy, risk and order ownership are unchanged. Proposal registration is not
 scientific evaluation, holdout consumption or production promotion.
 
-Local offline acceptance: 714 Python + 4 JavaScript tests passed, zero failures,
-errors or skips; desktop/phone synthetic UI checks passed. Publication/CI closeout
-is recorded in the phase report. Earlier unstarted-M7 statements below are
+Local and all four Windows/macOS Python 3.11/3.12 CI jobs passed 715 Python +
+4 JavaScript tests each, zero failures/errors/skips, on `94255db`. Desktop/phone
+synthetic UI checks passed. Private publication/CI evidence is in the phase report. Earlier unstarted-M7 statements below are
 historical checkpoints. Phases 4-6 remain proposed, not authorized.
 
 ## Visual Trading Desk approval - October 2, 2026 HST

@@ -15,8 +15,9 @@ October 2 update: Phase 2 is complete within the expanded
 The user approved the specific initial directional-balance and Monte Carlo methods
 after review; both remain research-only.
 
-Phase 3 is implemented and locally offline-accepted: 714 Python + 4 JavaScript
-tests passed, zero failed/errored/skipped. [Phase 3 report](VISUAL-DESK-PHASE3.md)
+Phase 3 is implemented and offline-accepted on published `94255db`: 715 Python +
+4 JavaScript tests passed locally and in each of four Windows/macOS CI jobs, zero
+failed/errored/skipped. [Phase 3 report](VISUAL-DESK-PHASE3.md)
 records the bounded supervisor/news service, M6 handoff, tests and publication
 status. Model/news activation and real-service quality remain explicit gates; no
 service was activated. Stop here; phases 4-6 remain proposed.

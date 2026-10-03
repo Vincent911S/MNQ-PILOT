@@ -1,13 +1,18 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
-## Visual Trading Desk Phase 3 implemented - October 2, 2026 HST
+## Visual Trading Desk Phase 3 complete within offline scope - October 2, 2026 HST
 
-Checkpoint prepared at 2026-10-02T17:22:00-10:00. Branch
+Checkpoint prepared at 2026-10-02T17:39:28-10:00. Branch
 `codex/visual-desk-phase3`, from the clean synchronized Phase 2 checkpoint
 `36e7b125b3c361bcd715087e6aa6ceff3bf51612`. Implementation and local offline
-acceptance are complete: **714 Python tests + 4 JavaScript tests passed**,
-zero failed/errored/skipped. Feature-branch publication and exact-commit CI
-verification are the remaining closeout steps; no merge is planned.
+acceptance are complete: **715 Python tests + 4 JavaScript tests passed**,
+zero failed/errored/skipped. Implementation commit `94255db4a4d8eafcb6f2d7423b00f47aa124a976`
+is published to private `origin` with matching remote SHA and upstream tracking.
+All four Windows/macOS Python 3.11/3.12 CI jobs passed **715 Python + 4 JavaScript
+tests each**, zero failures/errors/skips ([CI](https://github.com/Vincent911S/MNQ-PILOT/actions/runs/37093638401)).
+This docs-only closeout checkpoint follows that implementation commit. Final local/
+remote synchronization and clean working tree are verified after publication.
+No merge occurred.
 
 [Phase 3 report and operator guide](VISUAL-DESK-PHASE3.md) records the complete
 scope, changed files, resource bounds and limitations. M7 now owns an explicitly
@@ -28,8 +33,8 @@ The existing adaptive loop, M6 evaluator and trading/strategy/risk/order behavio
 are unchanged. Runtime databases, backups and credentials were untouched. No broker
 activation, Practice retry, runtime migration, model installation or live feed call
 occurred. Existing Practice fill/native-protection certification remains separate.
-Local desktop/phone synthetic browser checks passed. macOS exact-commit CI is
-pending; no macOS GUI or real model/provider validation is claimed.
+Local desktop/phone synthetic browser checks passed. macOS offline behavior is
+CI-tested; no macOS GUI or real model/provider validation is claimed.
 
 Stop at Phase 3. Phases 4-6 remain proposals requiring approval. Recommended next
 work is explicit local model/source selection and bounded real research-service
