@@ -69,3 +69,11 @@ entries disarmed and adaptive research disabled; no real provider/model was invo
 No backend, API, research method, trading rule or existing runtime data changed.
 This refresh does not complete Practice certification or activate news/models.
 macOS GUI and real-session animation remain untested in this visual-only check.
+
+## Publication checkpoint
+
+Implementation commit `e98c0d9` was pushed to private `origin` on
+`codex/visual-desk-command-center` with upstream tracking. This documentation-only
+checkpoint normalizes report line endings and records publication. Remote CI for
+this new branch has not been verified in this session; local counts above are
+confirmed. No merge or history rewrite occurred.
