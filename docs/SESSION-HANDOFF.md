@@ -1,11 +1,15 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
-## Visual Trading Desk Phase 2 implementation - October 2, 2026 HST
+## Visual Trading Desk Phase 2 complete - October 2, 2026 HST
 
 Checkpoint prepared: 2026-10-02T16:21:50-10:00. Branch `codex/visual-desk-phase2`,
 from clean Phase 1 checkpoint `f3ac839`. Phase 2 implementation and local
-acceptance are complete; private feature-branch publication/CI verification is
-pending and will be recorded in the final documentation checkpoint.
+acceptance are complete. Implementation commit `ba4527a4928b819dee8ca33e0505002e4c3af970`
+is published to private `origin` with upstream tracking and verified matching SHA.
+All four Windows/macOS Python 3.11/3.12 CI jobs passed **678 Python + 1 JavaScript
+test each**, zero failures/errors/skips ([CI](https://github.com/Vincent911S/MNQ-PILOT/actions/runs/37089595756)).
+This docs-only closeout commit follows that code commit. Local/remote final state
+and clean working tree are verified after publication. No merge occurred.
 
 The new default Master desk shows a central supervisor and clickable specialists,
 frame-linked MNQ candles, actual recorded tasks/decisions, bounded archive playback,
@@ -22,8 +26,8 @@ resource bounds and acceptance details: [Phase 2 report](VISUAL-DESK-PHASE2.md).
 
 Local Windows: **678 Python tests passed / 0 failed / 0 errored / 0 skipped**;
 **1 JavaScript startup test passed**, syntax checks passed. Synthetic desktop/phone
-browser QA passed. macOS results for this phase await CI; no new authenticated/live
-validation is claimed. Existing runtime databases/backups/credentials were untouched.
+browser QA passed. macOS offline behavior is CI-tested; no new authenticated/live
+provider or macOS GUI validation is claimed. Existing runtime databases/backups/credentials were untouched.
 Trading/strategy/risk/order and legacy adaptive behavior are unchanged. No broker
 activation, Practice retry, runtime migration or merge occurred.
 

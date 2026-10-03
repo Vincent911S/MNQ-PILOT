@@ -9,12 +9,31 @@ observational M3/M4 worker and separate activity journal to App, with completed-
 immutable capture and an additive snapshot. Local offline verification is 649
 passed, zero failed/errored/skipped; all four Windows/macOS Python 3.11/3.12 CI
 jobs also passed 649 each on `ee816ff`. Phase 1 is complete within observational scope.
-Phase 2 is implemented and undergoing final acceptance; see [Phase 2 report](VISUAL-DESK-PHASE2.md). Phase 3 has not started. Phases 4-6 remain proposed. Existing trading rules and disabled
+Phase 2 is complete within observational scope; see [Phase 2 report](VISUAL-DESK-PHASE2.md).
+Local and all four Windows/macOS CI jobs passed 678 Python tests plus 1 JavaScript
+startup test, zero failures/errors/skips, on `ba4527a`. Phase 3 has not started. Phases 4-6 remain proposed. Existing trading rules and disabled
 broker-adapter status remain unchanged. Practice certification is still pending.
 This current authorization supersedes historical stop-before-M7 instructions
 only within the bounded plan; historical implementation statements below remain
 checkpoint records. The backend observational runtime and Phase 2 master UI now exist; AI/news agents
 do not yet exist. M4 remains observational and is not the trading dispatcher.
+
+### Phase 2 master desk boundaries
+
+The default Master desk adds central-supervisor topology and specialist inspection,
+frame-linked candles, durable timeline/replay controls and research metrics. Browser
+requests are read-only: `/api/visual-desk` projects verified activity journals;
+`/api/desk-research` analyzes the current local closed-trade ledger. `desk_quant.py`
+implements the specifically approved versioned directional-balance and moving-block
+Monte Carlo methods. No sentiment is supplied for stale/missing inputs. Ledger
+analytics are not as-of inputs to historical frames; scopes are labeled separately.
+
+Each new outcome carries at most 100 completed candles from its frozen frame.
+Pre-existing journals lacking chart context remain readable with unavailable charts;
+no migration occurs. The API verifies hashes and identity before publishing complete
+outcome/decision pairs; active partial tails, bounded responses and archive errors
+are explicit. The UI retains all original workspace controls, and its shadow
+supervisor cannot submit broker orders or change paper trading rules.
 
 ## Practice certification - in progress, September 28, 2026 HST
 

@@ -3,7 +3,7 @@
 Authorized October 2, 2026 HST. Baseline: clean `f3ac839` on
 `codex/visual-desk-phase1`. Implementation branch: `codex/visual-desk-phase2`.
 Architecture, replay integrity and quantitative review: Astra Medium. Scoped
-frontend/backend implementation: Sol. Status: implemented; publication verification pending.
+frontend/backend implementation: Sol. Status: complete within the approved observational/research scope.
 
 ## Approved product scope
 
@@ -186,6 +186,15 @@ news/context scanning are not implemented or running. Phases 4-6 remain proposal
   runtime databases, backups and credentials were not loaded or modified. No
   runtime data is staged/published.
 
-Private feature-branch publication and exact-commit CI results will be recorded
-in the following documentation checkpoint. No merge or Phase 3 start is authorized
-by completion of this phase.
+Implementation commit: `ba4527a4928b819dee8ca33e0505002e4c3af970` on
+`codex/visual-desk-phase2`, pushed to private `origin` with matching remote SHA
+and upstream configured. [Exact-commit CI](https://github.com/Vincent911S/MNQ-PILOT/actions/runs/37089595756) passed all four
+Windows/macOS Python 3.11/3.12 jobs: **678 Python tests + 1 JavaScript test each**,
+zero failures/errors/skips. Both Python summaries and JavaScript pass counts were
+read from the job logs. macOS offline behavior is CI-tested; authenticated macOS
+provider/UI behavior is not claimed.
+
+This docs-only acceptance checkpoint follows the verified implementation commit.
+The final local/remote SHA and clean working tree are checked after its push.
+No merge, force push, runtime data publication or next-phase implementation occurred.
+Stop here; Phase 3 remains unstarted.

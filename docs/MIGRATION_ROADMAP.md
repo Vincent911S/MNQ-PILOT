@@ -9,7 +9,9 @@ locally and in each of four Windows/macOS CI jobs, zero failed/errored/skipped.
 [Phase report](VISUAL-DESK-PHASE1.md) records exact
 publication/CI evidence. Phase 2 is chart-linked operations UI;
 phase 3 implements M7 supervised research on M6. Report/stop at phase boundaries.
-Phase 2 is implemented and undergoing final acceptance; [report](VISUAL-DESK-PHASE2.md).
+Phase 2 is complete within its observational/research scope; [report](VISUAL-DESK-PHASE2.md).
+Implementation `ba4527a`: 678 Python + 1 JavaScript test passed locally and in each
+of four Windows/macOS CI jobs, zero failed/errored/skipped. Stop at this boundary.
 Phase 3 (supervised research/news context) remains approved but unstarted.
 Phases 4-6 are proposed only. This extends the existing architecture and does not
 renumber M0-M7. No strategy/risk/order change, broker activation, new authenticated

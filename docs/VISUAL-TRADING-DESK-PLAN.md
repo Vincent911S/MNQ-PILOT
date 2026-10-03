@@ -10,7 +10,7 @@ in each of four Windows/macOS CI jobs, zero failed, errored or skipped.
 See [Phase 1 report](VISUAL-DESK-PHASE1.md) for publication/CI
 status and limits. Phase 2 status is recorded below; Phase 3 remains approved and unstarted.
 
-October 2 update: Phase 2 is now in progress under the expanded
+October 2 update: Phase 2 is complete within the expanded
 [master dashboard and approved quant-method contract](VISUAL-DESK-PHASE2.md).
 The user approved the specific initial directional-balance and Monte Carlo methods
 after review; both remain research-only. Phase 3 remains approved but unstarted.
