@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from pilot.news_context import FeedSource, parse_feed
-from pilot.research_supervisor import ResearchSupervisor, SupervisorStore, SupervisorError, supervision_document
+from pilot.research_supervisor import ResearchSupervisor, SupervisorStore, SupervisorError, supervision_document, serve_supervisor
 from test_research_supervisor import enabled, FakeAdapter, ContextAdapter, import_fixture
 
 UTC = timezone.utc
@@ -94,6 +94,25 @@ class SupervisorAcceptanceTests(unittest.TestCase):
             self.assertEqual(document['reviews'], [])
             self.assertEqual(document['jobs'][0]['status'], 'failed')
             self.assertIsNotNone(document['jobs'][0]['output_sha256'])
+
+    def test_same_headline_different_claims_survive_news_window_deduplication(self):
+        feed = b'<rss><channel><item><guid>a</guid><title>Policy outlook</title><description>Publisher expects easing.</description></item><item><guid>b</guid><title>Policy outlook</title><description>Publisher expects tightening.</description></item></channel></rss>'
+        prompts = []
+        class CaptureContext(ContextAdapter):
+            def generate(self, prompt, **kwargs):
+                prompts.append(json.loads(prompt))
+                return super().generate(prompt, **kwargs)
+        source = {'source_id': 'fixture', 'publisher': 'Fixture',
+                  'url': 'https://example.test/feed', 'allowed_hosts': ['example.test']}
+        with tempfile.TemporaryDirectory() as directory:
+            with SupervisorStore(Path(directory) / 'm7.sqlite') as store:
+                store.configure(enabled(news_sources=(source,)))
+                with patch('pilot.research_supervisor.fetch_feed', side_effect=lambda _: (feed, datetime.now(UTC))):
+                    serve_supervisor(store, max_iterations=1, adapter=CaptureContext())
+        documents = prompts[0]['frozen_input']['documents']
+        self.assertEqual(len(documents), 2)
+        self.assertEqual(documents[0]['story_group'], documents[1]['story_group'])
+        self.assertNotEqual(documents[0]['summary'], documents[1]['summary'])
 
     def test_valid_citation_outside_display_cap_is_not_falsely_stale(self):
         now = datetime.now(UTC) - timedelta(seconds=10)
