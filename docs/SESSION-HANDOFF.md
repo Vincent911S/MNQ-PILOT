@@ -1,8 +1,16 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
-## Visual Trading Desk Phase 1 locally verified - October 2, 2026 HST
+## Visual Trading Desk Phase 1 complete - October 2, 2026 HST
 
 Branch: `codex/visual-desk-phase1`, from checkpoint `85ad8c1`.
+Implementation commit: `ee816ffd89cac6351e945fe39455aed43170b8bf`, published with
+matching remote SHA and upstream tracking to private `origin`. No branches merged.
+All four Windows/macOS Python 3.11/3.12 jobs passed on that exact implementation
+commit: **649 passed each, zero failed/errored/skipped**
+([CI](https://github.com/Vincent911S/MNQ-PILOT/actions/runs/37086818287)). This
+docs-only closeout checkpoint follows that code commit. Local/remote final state
+is verified after publication; no runtime data is included. Offline macOS is
+CI-tested; no new authenticated/live-session result is claimed.
 [Implementation report](VISUAL-DESK-PHASE1.md) contains the exact file list,
 acceptance evidence and publication/CI status. Local Windows Python 3.12.10:
 **649 passed / 0 failed / 0 errored / 0 skipped**. Full 1,347-frame deterministic

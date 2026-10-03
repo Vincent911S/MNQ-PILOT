@@ -5,8 +5,9 @@ Approved by the user October 2, 2026, Pacific/Honolulu. Starting checkpoint:
 `codex/visual-desk-phase1`. Architecture/integration review: Astra Medium.
 The existing M0-M6 architecture and preserved Git history remain authoritative.
 
-Phase 1 implementation is locally verified: 649 tests passed, zero failed,
-errored or skipped. See [Phase 1 report](VISUAL-DESK-PHASE1.md) for publication/CI
+Phase 1 is complete within its observational scope: 649 tests passed locally and
+in each of four Windows/macOS CI jobs, zero failed, errored or skipped.
+See [Phase 1 report](VISUAL-DESK-PHASE1.md) for publication/CI
 status and limits. Phases 2-3 have not started; their authorization remains valid.
 
 ## Authorization and cadence

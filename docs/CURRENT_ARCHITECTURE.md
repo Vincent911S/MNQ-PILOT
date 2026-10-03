@@ -7,7 +7,8 @@ observational runtime/evidence integration, chart-linked operations UI, then M7
 supervised AI research. [Phase 1](VISUAL-DESK-PHASE1.md) now adds a bounded
 observational M3/M4 worker and separate activity journal to App, with completed-bar
 immutable capture and an additive snapshot. Local offline verification is 649
-passed, zero failed/errored/skipped; publication/CI is recorded in its report.
+passed, zero failed/errored/skipped; all four Windows/macOS Python 3.11/3.12 CI
+jobs also passed 649 each on `ee816ff`. Phase 1 is complete within observational scope.
 Phases 2-3 have not started. Phases 4-6 remain proposed. Existing trading rules and disabled
 broker-adapter status remain unchanged. Practice certification is still pending.
 This current authorization supersedes historical stop-before-M7 instructions

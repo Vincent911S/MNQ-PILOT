@@ -3,7 +3,7 @@
 Implementation report, October 2, 2026 HST. Branch:
 `codex/visual-desk-phase1`, based on `85ad8c1`.
 Authorization: [approved phases 1-3](VISUAL-TRADING-DESK-PLAN.md).
-Local offline acceptance passed; publication/CI evidence is recorded below.
+Phase 1 is complete within its observational scope; publication/CI evidence is below.
 
 ## Implemented boundary
 
@@ -74,7 +74,16 @@ sandbox passed. No cleanup suppression was introduced to accommodate the sandbox
 
 Final local Windows Python 3.12.10 suite: **649 passed / 0 failed / 0 errored /
 0 skipped** (50.501 seconds), including 12 new runtime/integration tests.
-`git diff --check` passes. Exact-commit publication/CI: pending verification.
+`git diff --check` passes. Implementation commit
+`ee816ffd89cac6351e945fe39455aed43170b8bf` is published to
+`origin/codex/visual-desk-phase1` in the verified private repository; remote SHA
+matches and upstream tracking is configured. No merge or history rewrite occurred.
+Exact-commit [Windows/macOS CI](https://github.com/Vincent911S/MNQ-PILOT/actions/runs/37086818287)
+passed all four jobs: Windows/macOS with Python 3.11.9/3.12.10, **649 passed in each,
+zero failed/errored/skipped**. Job logs were checked for their test summaries.
+macOS offline compatibility is CI-tested; authenticated provider/macOS and
+integrated live-session latency are not certified. A docs-only checkpoint records
+this evidence after the implementation commit. No runtime artifact was staged.
 
 The full 1,347-frame synthetic replay preserves all 140 continuation-family
 candidates and their characterized signal hash:

@@ -4,8 +4,9 @@
 
 The user approved phases 1-3 of [the Visual Trading Desk plan](VISUAL-TRADING-DESK-PLAN.md),
 through verification and feature-branch publication. Phase 1 (shared observational
-runtime/activity record) is implemented and locally verified: 649 tests passed,
-zero failed/errored/skipped. [Phase report](VISUAL-DESK-PHASE1.md) records exact
+runtime/activity record) is complete within observational scope: 649 tests passed
+locally and in each of four Windows/macOS CI jobs, zero failed/errored/skipped.
+[Phase report](VISUAL-DESK-PHASE1.md) records exact
 publication/CI evidence. Phase 2 is chart-linked operations UI;
 phase 3 implements M7 supervised research on M6. Report/stop at phase boundaries.
 Phases 2-3 are approved but not started; the next phase is Phase 2 after this report.
