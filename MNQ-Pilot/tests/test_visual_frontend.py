@@ -1,4 +1,4 @@
-"""Static safety and integration checks for the read-only Phase 2 desk."""
+"""Static safety and integration checks for the read-only visual desk."""
 from pathlib import Path
 import re
 import unittest
@@ -31,10 +31,19 @@ class VisualFrontendTests(unittest.TestCase):
     def test_desk_is_read_only_and_historical_state_is_separated(self):
         self.assertIn("fetch(`/api/visual-desk${query}`", self.script)
         self.assertIn("fetch('/api/desk-research'", self.script)
+        self.assertIn("fetch('/api/supervision'", self.script)
         self.assertNotIn("method: 'POST'", self.script)
         self.assertIn('current paper state is not overlaid', self.script)
         self.assertIn("boundary: 'legacy_local_paper'", self.script)
         self.assertIn('shadow_decision_executed: false', self.script)
+
+    def test_supervision_is_current_only_bounded_and_https_safe(self):
+        self.assertIn("now - model.lastSupervisionFetch < 15000", self.script)
+        self.assertIn("if (!masterVisible() || !supervisionIsLive())", self.script)
+        self.assertIn("parsed.protocol === 'https:'", self.script)
+        self.assertIn("!parsed.username && !parsed.password", self.script)
+        self.assertIn('Current research context is separate from frame sentiment', self.index)
+        self.assertIn('No automatic promotion or trading control', self.index)
 
     def test_event_pulse_requires_a_new_recorded_task(self):
         self.assertIn('Number(record.sequence) > model.lastSequence && record.task_id', self.script)

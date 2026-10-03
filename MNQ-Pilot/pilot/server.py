@@ -604,6 +604,14 @@ def handler(app):
                 except VisualWorkspaceError as e:
                     self.respond(400,{'error':e.code})
                 return
+            if parsed.path=='/api/supervision':
+                if parsed.query:self.respond(400,{'error':'invalid_query'});return
+                try:
+                    from .research_supervisor import supervision_document
+                    self.respond(200,supervision_document(app.root))
+                except Exception:
+                    self.respond(500,{'error':'supervision_snapshot_failed'})
+                return
             if parsed.path=='/api/desk-research':
                 if parsed.query:self.respond(400,{'error':'invalid_query'});return
                 try:

@@ -1,5 +1,27 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Visual Trading Desk Phase 3 implemented - October 2, 2026 HST
+
+[Phase 3](VISUAL-DESK-PHASE3.md) adds a standalone M7 research/news process,
+explicitly operated through `tools/run_supervisor.py`; App never starts it or waits
+for its work. `research_supervisor.py` owns the separate versioned SQLite store,
+persistent budgets/claims, frozen registered evidence, strict research-only outputs,
+uncertain-model recovery lock and human-selected M6 proposal registration.
+`news_context.py` owns bounded allowlisted RSS/Atom metadata, receipt availability,
+linked revisions/retractions, entity mappings and typed context assessments.
+
+The additive read-only `/api/supervision` endpoint creates no missing store.
+The master desk shows actual current service/job/source/proposal evidence separately
+from archived market frames and Phase 2 technical balance. Services remain disabled;
+no real feed, model, cloud service or broker was activated. Legacy adaptive, M6,
+strategy, risk and order ownership are unchanged. Proposal registration is not
+scientific evaluation, holdout consumption or production promotion.
+
+Local offline acceptance: 714 Python + 4 JavaScript tests passed, zero failures,
+errors or skips; desktop/phone synthetic UI checks passed. Publication/CI closeout
+is recorded in the phase report. Earlier unstarted-M7 statements below are
+historical checkpoints. Phases 4-6 remain proposed, not authorized.
+
 ## Visual Trading Desk approval - October 2, 2026 HST
 
 The user approved [Visual Trading Desk phases 1-3](VISUAL-TRADING-DESK-PLAN.md):
@@ -11,12 +33,12 @@ passed, zero failed/errored/skipped; all four Windows/macOS Python 3.11/3.12 CI
 jobs also passed 649 each on `ee816ff`. Phase 1 is complete within observational scope.
 Phase 2 is complete within observational scope; see [Phase 2 report](VISUAL-DESK-PHASE2.md).
 Local and all four Windows/macOS CI jobs passed 678 Python tests plus 1 JavaScript
-startup test, zero failures/errors/skips, on `ba4527a`. Phase 3 has not started. Phases 4-6 remain proposed. Existing trading rules and disabled
+startup test, zero failures/errors/skips, on `ba4527a`. Phase 3 is implemented as described above. Phases 4-6 remain proposed. Existing trading rules and disabled
 broker-adapter status remain unchanged. Practice certification is still pending.
 This current authorization supersedes historical stop-before-M7 instructions
 only within the bounded plan; historical implementation statements below remain
 checkpoint records. The backend observational runtime and Phase 2 master UI now exist; AI/news agents
-do not yet exist. M4 remains observational and is not the trading dispatcher.
+now exist as disabled research services. M4 remains observational and is not the trading dispatcher.
 
 ### Phase 2 master desk boundaries
 

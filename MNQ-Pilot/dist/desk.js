@@ -5,17 +5,22 @@
     app: null,
     data: null,
     research: null,
+    supervision: null,
     selectedRun: '',
     selectedIndex: -1,
     selectedNode: 'supervisor',
     followLatest: true,
     loading: false,
     researchLoading: false,
+    supervisionLoading: false,
     requestVersion: 0,
     researchVersion: 0,
+    supervisionVersion: 0,
     lastSequence: null,
     playTimer: null,
     lastResearchFetch: 0,
+    lastSupervisionFetch: 0,
+    supervisionFetchedAt: null,
   };
 
   const nodeNames = {
@@ -218,8 +223,8 @@
     if (name === 'strategy') return statusOf(frame && frame.strategy);
     if (name === 'decision') return frame && frame.decision ? (isCurrentFrame(frame) ? statusOf(frame.recorded_status || 'recorded') : 'recorded') : 'unavailable';
     if (name === 'supervisor') return frame ? (isCurrentFrame(frame) ? statusOf((model.data && model.data.runtime) || frame.recorded_status, 'ready') : 'recorded') : statusOf(model.data && model.data.runtime);
-    if (name === 'research') return statusOf(selectedResearch() || model.research);
-    if (name === 'news') return 'planned';
+    if (name === 'research') return statusOf(model.supervision && model.supervision.configuration && model.supervision.configuration.model_status || model.supervision || 'unavailable');
+    if (name === 'news') return statusOf(model.supervision && model.supervision.configuration && model.supervision.configuration.news_status || model.supervision && model.supervision.news || 'unavailable');
     if (name === 'risk' || name === 'execution') return 'separate';
     return 'unavailable';
   }
@@ -231,7 +236,13 @@
       button.classList.toggle('selected', name === model.selectedNode);
       button.dataset.status = state;
       const label = button.querySelector('em');
-      if (label && name !== 'news' && name !== 'risk' && name !== 'execution') label.textContent = state.replaceAll('_', ' ').toUpperCase();
+      if (label && name !== 'risk' && name !== 'execution') {
+        const frame = selectedFrame();
+        const detached = !supervisionIsLive() || Boolean(frame && !isCurrentFrame(frame));
+        const current = detached && (name === 'research' || name === 'news') ? 'CURRENT ' : '';
+        const prefix = name === 'research' ? `LEDGER · ${current}AI ` : current;
+        label.textContent = `${prefix}${state.replaceAll('_', ' ').toUpperCase()}`;
+      }
     });
     renderActiveLink();
   }
@@ -266,6 +277,12 @@
       task_id: frame.task_id, generation: frame.generation,
       runtime: isCurrentFrame(frame) ? model.data && model.data.runtime : undefined,
       archive_note: isCurrentFrame(frame) ? undefined : 'Current live runtime omitted from historical/as-of inspector',
+      slow_research_layer: isCurrentFrame(frame) && model.supervision ? {
+        status: model.supervision.status,
+        model_status: model.supervision.configuration && model.supervision.configuration.model_status,
+        news_status: model.supervision.configuration && model.supervision.configuration.news_status,
+        controls_trading: false,
+      } : undefined,
       recorded_decision_id: frame.decision_id || (frame.decision && frame.decision.decision_id),
     } : model.data && model.data.runtime;
     if (name === 'risk') return isCurrentFrame(frame) && model.app ? {
@@ -279,11 +296,29 @@
       boundary: 'legacy_local_paper', shadow_decision_executed: false,
       execution: model.app.execution, pending: model.app.pending, position: model.app.position,
     } : {status: 'not_shown_for_historical_frame', boundary: 'legacy_local_paper', shadow_decision_executed: false};
-    if (name === 'research') return selectedResearch() || model.research;
-    if (name === 'news') return {
-      status: 'planned_phase_3', authority: 'research_and_explanatory_context_only',
-      active_news_feed: false, note: 'No news or AI context agent is running in Phase 2.',
+    if (name === 'research' && !isCurrentFrame(frame)) return {
+      status: 'current_research_context_not_attached_to_historical_frame',
+      note: 'Use the separately labeled current ledger and slow research panels below.',
+      controls_trading: false,
     };
+    if (name === 'research') return {
+      ledger_analysis: selectedResearch() || model.research,
+      supervised_research: model.supervision ? {
+        status: model.supervision.status,
+        model_status: model.supervision.configuration && model.supervision.configuration.model_status,
+        jobs: asArray(model.supervision.jobs).length,
+        proposals: asArray(model.supervision.proposals).length,
+        controls_trading: false,
+      } : {status: 'unavailable', controls_trading: false},
+    };
+    if (name === 'news') return isCurrentFrame(frame) && model.supervision ? {
+      status: model.supervision.news && model.supervision.news.status,
+      source_status: model.supervision.configuration && model.supervision.configuration.news_status,
+      documents: newsRecords(model.supervision.news, 'documents').length,
+      assessments: newsRecords(model.supervision.news, 'assessments').length,
+      sources: newsRecords(model.supervision.news, 'sources').length,
+      authority: 'research_and_explanatory_context_only', controls_trading: false,
+    } : {status: 'current_context_not_attached_to_historical_frame', controls_trading: false};
     return null;
   }
 
@@ -328,11 +363,11 @@
       orderflow: 'Recorded order-flow observation only. Missing depth is never inferred as zero.',
       strategy: 'M3 strategy evaluation against the selected frozen frame.',
       decision: 'M4 shadow arbitration. It cannot approve risk or authorize execution.',
-      supervisor: 'Coordinates this observational record and its provenance. It has no trading authority.',
+      supervisor: 'This node is the deterministic frame coordinator. The slower AI research layer is shown separately below and has no trading authority.',
       risk: 'The legacy local paper risk boundary is separate from the shadow decision record.',
       execution: 'The legacy local paper execution state is separate; no shadow decision is shown as executed.',
-      research: 'Phase 2 analysis derived from the bounded local trade ledger. It cannot promote a strategy or place an order.',
-      news: 'The News and Market Context AI agent is planned for Phase 3 and is not running here.',
+      research: 'Local ledger evidence and current supervised research stay separate from frame decisions. Neither can self-promote or place an order.',
+      news: 'Current source and model status only. News interpretations are research context and are never combined with frame directional-balance percentages.',
     };
     setText('desk-inspector-summary', summaries[model.selectedNode]);
     const facts = byId('desk-inspector-facts');
@@ -699,9 +734,304 @@
     ctx.fillStyle = '#708296'; ctx.fillText('Session path', right - 62, height - 7);
   }
 
+  function firstValue(value, names) {
+    if (!value || typeof value !== 'object') return null;
+    for (const name of names) if (hasValue(value[name])) return value[name];
+    return null;
+  }
+
+  function compactValue(value) {
+    if (!hasValue(value)) return null;
+    if (Array.isArray(value)) return value.slice(0, 8).map(compactValue).filter(Boolean).join(', ');
+    if (typeof value === 'object') return Object.entries(value).slice(0, 8).map(([key, item]) => `${String(key).replaceAll('_', ' ')}: ${valueLabel(item)}`).join('; ');
+    return valueLabel(value);
+  }
+
+  function latestTime(values, fields) {
+    const candidates = [];
+    asArray(values).forEach(value => fields.forEach(field => {
+      const candidate = value && value[field];
+      if (!hasValue(candidate)) return;
+      const instant = new Date(candidate).getTime();
+      if (Number.isFinite(instant)) candidates.push({instant, value: candidate});
+    }));
+    candidates.sort((left, right) => right.instant - left.instant);
+    return candidates.length ? candidates[0].value : null;
+  }
+
+  function supervisionIsLive() {
+    return Boolean(model.data && model.data.mode === 'live' && model.selectedRun === '');
+  }
+
+  function safeHttps(value) {
+    if (typeof value !== 'string' || !value.trim()) return null;
+    try {
+      const parsed = new URL(value);
+      return parsed.protocol === 'https:' && parsed.hostname && !parsed.username && !parsed.password ? parsed.href : null;
+    } catch (_) { return null; }
+  }
+
+  function unwrapped(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+    if (!value.payload || typeof value.payload !== 'object' || Array.isArray(value.payload)) return value;
+    return {...value, ...value.payload};
+  }
+
+  function newsRecords(news, name) {
+    if (!news || typeof news !== 'object') return [];
+    const direct = news[name];
+    if (Array.isArray(direct)) return direct.map(unwrapped);
+    const latest = unwrapped(news.latest);
+    return latest && Array.isArray(latest[name]) ? latest[name].map(unwrapped) : [];
+  }
+
+  function compactStatus(element, value) {
+    const status = statusOf(value);
+    element.textContent = status.replaceAll('_', ' ').toUpperCase();
+    element.dataset.status = status;
+  }
+
+  function sourceIdentity(source) {
+    if (typeof source === 'string') return source;
+    return firstValue(source, ['source_id', 'id', 'name', 'source', 'publisher', 'title', 'evidence_id']) || 'Source';
+  }
+
+  function sourceUrl(source) {
+    if (typeof source === 'string') return source;
+    return firstValue(source, ['url', 'source_url', 'citation_url', 'link']);
+  }
+
+  function sourceMap() {
+    const news = model.supervision && model.supervision.news;
+    const sources = newsRecords(news, 'sources').concat(newsRecords(news, 'documents'));
+    const mapping = new Map();
+    sources.forEach(source => {
+      if (!source || typeof source !== 'object') return;
+      ['source_id', 'evidence_id', 'id', 'name'].forEach(key => { if (hasValue(source[key])) mapping.set(String(source[key]), source); });
+    });
+    return mapping;
+  }
+
+  function linksFor(item, mapping) {
+    const values = [];
+    asArray(item && (item.sources || item.citations || item.links)).forEach(value => values.push(value));
+    asArray(item && item.source_ids).forEach(id => values.push(mapping.get(String(id)) || {source_id: id}));
+    asArray(item && item.evidence_ids).forEach(id => values.push({...unwrapped(mapping.get(String(id)) || {evidence_id: id}), _citationRole: 'Supports'}));
+    asArray(item && item.contradictory_evidence_ids).forEach(id => values.push({...unwrapped(mapping.get(String(id)) || {evidence_id: id}), _citationRole: 'Contradicts'}));
+    const direct = item && sourceUrl(item);
+    if (direct) values.push(item);
+    const seen = new Set();
+    return values.filter(value => {
+      const key = `${sourceIdentity(value)}|${sourceUrl(value) || ''}`;
+      if (seen.has(key)) return false;
+      seen.add(key); return true;
+    });
+  }
+
+  function appendCompactItem(container, item) {
+    const card = document.createElement('article'); card.className = 'desk-compact-item';
+    const head = document.createElement('div'); head.className = 'desk-compact-item-head';
+    const title = document.createElement('strong'); title.textContent = item.title || 'Untitled record';
+    const status = document.createElement('span'); status.className = 'desk-mini-status'; compactStatus(status, item.status || 'unknown');
+    head.append(title, status); card.append(head);
+    if (item.description) { const description = document.createElement('p'); description.textContent = item.description; card.append(description); }
+    if (item.time) { const time = document.createElement('time'); time.textContent = timeLabel(item.time); card.append(time); }
+    if (asArray(item.links).length) {
+      const links = document.createElement('div'); links.className = 'desk-source-links';
+      item.links.forEach(source => {
+        const safe = safeHttps(sourceUrl(source));
+        if (safe) {
+          const anchor = document.createElement('a'); anchor.className = 'desk-source-link';
+          anchor.href = safe; anchor.target = '_blank'; anchor.rel = 'noopener noreferrer';
+          anchor.textContent = `${source._citationRole ? `${source._citationRole}: ` : ''}${sourceIdentity(source)}`; links.append(anchor);
+        } else {
+          const unavailable = document.createElement('span'); unavailable.className = 'desk-source-unlinked';
+          unavailable.textContent = `${source._citationRole ? `${source._citationRole}: ` : ''}${sourceIdentity(source)} · citation unavailable`; links.append(unavailable);
+        }
+      });
+      card.append(links);
+    }
+    container.append(card);
+  }
+
+  function renderCompactEmpty(container, text) {
+    const empty = document.createElement('p'); empty.className = 'muted small'; empty.textContent = text; container.append(empty);
+  }
+
+  function renderSupervisionJobs(supervision) {
+    const container = byId('desk-supervision-jobs'); container.replaceChildren();
+    const jobs = asArray(supervision && supervision.jobs);
+    if (!jobs.length) { renderCompactEmpty(container, 'No current job evidence.'); return; }
+    jobs.slice().reverse().slice(0, 30).forEach(job => {
+      const identity = firstValue(job, ['job_id', 'id']);
+      const kind = firstValue(job, ['kind', 'job_kind', 'type']);
+      const method = [firstValue(job, ['method', 'model']), firstValue(job, ['method_version', 'model_version'])].filter(Boolean).join(' · ');
+      appendCompactItem(container, {
+        title: [kind, identity].filter(Boolean).join(' · ') || 'Research job', status: job.status,
+        description: [firstValue(job, ['reason', 'summary', 'message']), method,
+          job.deadline_at ? `Deadline ${timeLabel(job.deadline_at)}` : null,
+          job.input_sha256 ? `Input ${String(job.input_sha256).slice(0, 12)}` : null,
+          job.output_sha256 ? `Output ${String(job.output_sha256).slice(0, 12)}` : null].filter(Boolean).join(' · '),
+        time: firstValue(job, ['completed_at', 'created_at', 'started_at']), links: [],
+      });
+    });
+  }
+
+  function renderSupervisionInterpretations(supervision) {
+    const container = byId('desk-supervision-interpretations'); container.replaceChildren();
+    const news = supervision && supervision.news;
+    const assessments = newsRecords(news, 'assessments');
+    if (!assessments.length) { renderCompactEmpty(container, 'No attributed news or market-context interpretations.'); return; }
+    const mapping = sourceMap();
+    assessments.slice().reverse().slice(0, 30).forEach(item => {
+      const entities = asArray(item.entities).concat(asArray(item.sectors)).join(', ');
+      const dimensions = [firstValue(item, ['direction', 'sentiment']), firstValue(item, ['relevance']),
+        firstValue(item, ['horizon', 'time_horizon']), firstValue(item, ['uncertainty'])].filter(Boolean).join(' · ');
+      const attribution = [firstValue(item, ['method', 'model']), firstValue(item, ['method_version', 'model_version']), hasValue(item.schema_version) ? `schema ${item.schema_version}` : null].filter(Boolean).join(' · ');
+      appendCompactItem(container, {
+        title: entities || firstValue(item, ['label', 'headline', 'title', 'assessment_id', 'id']) || 'Market-context interpretation',
+        status: item.status || (item.stale === true ? 'stale' : 'recorded'),
+        description: [dimensions, attribution].filter(Boolean).join(' · '),
+        time: firstValue(item, ['generated_at', 'as_of', 'first_received_at', 'created_at']), links: linksFor(item, mapping),
+      });
+      asArray(item.claims).slice(0, 30).forEach(claim => appendCompactItem(container, {
+        title: String(firstValue(claim, ['kind']) || 'claim').replaceAll('_', ' '),
+        status: item.stale === true ? 'stale' : 'attributed',
+        description: firstValue(claim, ['text']) || 'Claim text unavailable.',
+        time: item.as_of,
+        links: asArray(claim.evidence_ids).map(id => {
+          const evidence = unwrapped(mapping.get(String(id)) || {evidence_id: id});
+          const contradicts = asArray(item.contradictory_evidence_ids).map(String).includes(String(id));
+          return {...evidence, _citationRole: contradicts ? 'Contradicts' : 'Supports'};
+        }),
+      }));
+    });
+  }
+
+  function renderSupervisionProposals(supervision) {
+    const container = byId('desk-supervision-proposals'); container.replaceChildren();
+    const entries = asArray(supervision && supervision.proposals).map(item => ({item, kind: 'Proposal'}))
+      .concat(asArray(supervision && supervision.reviews).map(item => ({item, kind: 'Review'})));
+    if (!entries.length) { renderCompactEmpty(container, 'No proposals or reviews. Human review remains required.'); return; }
+    entries.slice().reverse().slice(0, 30).forEach(({item, kind}) => {
+      const method = [firstValue(item, ['method', 'model']), firstValue(item, ['method_version', 'model_version'])].filter(Boolean).join(' · ');
+      const proposalDetails = kind === 'Proposal' ? [
+        compactValue(item.rationale) ? `Rationale: ${compactValue(item.rationale)}` : null,
+        compactValue(item.falsification) ? `Falsification: ${compactValue(item.falsification)}` : null,
+        compactValue(item.evaluation_plan) ? `Evaluation: ${compactValue(item.evaluation_plan)}` : null,
+        compactValue(item.required_data) ? `Required data: ${compactValue(item.required_data)}` : null,
+        compactValue(item.feature_availability) ? `Feature availability: ${compactValue(item.feature_availability)}` : null,
+        compactValue(item.intended_comparison) ? `Comparison: ${compactValue(item.intended_comparison)}` : null,
+        compactValue(item.cost_model) ? `Costs: ${compactValue(item.cost_model)}` : null,
+        compactValue(item.acceptance_criteria) ? `Acceptance: ${compactValue(item.acceptance_criteria)}` : null,
+        item.model_sha256 ? `Model ${String(item.model_sha256).slice(0, 12)}` : null,
+        item.prompt_sha256 ? `Prompt ${String(item.prompt_sha256).slice(0, 12)}` : null,
+      ] : [compactValue(item.observations), compactValue(item.limitations)];
+      appendCompactItem(container, {
+        title: `${kind} · ${firstValue(item, ['title', 'hypothesis', 'proposal_id', 'review_id', 'id']) || 'Untitled'}`,
+        status: item.status || item.review_status || 'recorded',
+        description: [firstValue(item, ['summary', 'interpretation', 'reason', 'outcome']), method, ...proposalDetails,
+          kind === 'Proposal' ? 'Human review required; no automatic promotion.' : 'Review record only; no automatic activation.'].filter(Boolean).join(' · '),
+        time: firstValue(item, ['reviewed_at', 'completed_at', 'created_at']), links: linksFor(item, sourceMap()),
+      });
+    });
+  }
+
+  function renderSupervisionSources(supervision) {
+    const container = byId('desk-supervision-sources'); container.replaceChildren();
+    const news = supervision && supervision.news;
+    const entries = newsRecords(news, 'sources').map(item => ({item, kind: 'Source'}))
+      .concat(newsRecords(news, 'documents').map(item => ({item, kind: 'Document'})));
+    if (!entries.length) { renderCompactEmpty(container, 'No configured source or document evidence.'); return; }
+    entries.slice().reverse().slice(0, 40).forEach(({item, kind}) => {
+      const source = typeof item === 'object' && item !== null ? item : {name: String(item)};
+      const digest = firstValue(source, ['content_sha256', 'hash', 'document_hash', 'sha256']);
+      const provenance = [firstValue(source, ['source', 'publisher', 'provider', 'provenance']), hasValue(source.version) ? `version ${source.version}` : firstValue(source, ['document_version']),
+        digest ? `hash ${String(digest).slice(0, 12)}` : null].filter(Boolean).join(' · ');
+      const availability = [source.published_at ? `Published ${timeLabel(source.published_at)}` : 'Publication time unknown',
+        source.updated_at ? `Updated ${timeLabel(source.updated_at)}` : null,
+        source.event_at ? `Event ${timeLabel(source.event_at)}` : null,
+        source.first_received_at ? `First received ${timeLabel(source.first_received_at)}` : null,
+        source.available_at ? `Available ${timeLabel(source.available_at)}` : null,
+        source.supersedes ? `Supersedes ${source.supersedes}` : null].filter(Boolean).join(' · ');
+      appendCompactItem(container, {
+        title: `${kind} · ${firstValue(source, ['title']) || sourceIdentity(source)}`, status: source.status || (source.retracted ? 'retracted' : 'recorded'),
+        description: [firstValue(source, ['summary', 'description', 'reason']), provenance, availability,
+          source.checked_at ? `Checked ${timeLabel(source.checked_at)}` : null,
+          source.next_poll_at ? `Next eligible poll ${timeLabel(source.next_poll_at)}` : null].filter(Boolean).join(' · '),
+        time: firstValue(source, ['available_at', 'first_received_at', 'updated_at', 'published_at', 'event_time', 'retrieved_at', 'checked_at']),
+        links: sourceUrl(source) ? [source] : [],
+      });
+    });
+  }
+
+  function flattenBudgets(value) {
+    if (!value || typeof value !== 'object') return [];
+    const output = [];
+    Object.entries(value).slice(0, 16).forEach(([name, item]) => {
+      if (item && typeof item === 'object' && !Array.isArray(item)) {
+        Object.entries(item).slice(0, 8).forEach(([child, childValue]) => output.push([`${name} ${child}`, childValue]));
+      } else output.push([name, item]);
+    });
+    return output.slice(0, 24);
+  }
+
+  function renderSupervisionBudgets(supervision) {
+    const container = byId('desk-supervision-budgets'); container.replaceChildren();
+    const values = flattenBudgets(supervision && supervision.budgets);
+    if (!values.length) values.push(['Budget evidence', 'Not reported']);
+    values.forEach(([name, value]) => {
+      const group = document.createElement('div'); const term = document.createElement('dt'); const detail = document.createElement('dd');
+      term.textContent = String(name).replaceAll('_', ' '); detail.textContent = hasValue(value) ? valueLabel(value) : 'Unknown';
+      group.append(term, detail); container.append(group);
+    });
+  }
+
+  function renderSupervisionLimitations(supervision) {
+    const container = byId('desk-supervision-limitations'); container.replaceChildren();
+    const limitations = asArray(supervision && supervision.limitations);
+    if (!limitations.length) { renderCompactEmpty(container, 'No limitations were reported. Availability remains bounded by the displayed status.'); return; }
+    limitations.slice(0, 30).forEach(value => { const paragraph = document.createElement('p'); paragraph.textContent = `• ${value}`; container.append(paragraph); });
+  }
+
+  function renderSupervision() {
+    const supervision = model.supervision;
+    const live = supervisionIsLive();
+    const frame = selectedFrame();
+    const historicalFrame = Boolean(frame && !isCurrentFrame(frame));
+    const panel = document.querySelector('.desk-supervision-panel');
+    if (panel) panel.classList.toggle('is-archive-context', !live || historicalFrame);
+    setStatus(byId('desk-supervision-status'), supervision || 'unavailable');
+    const asOf = firstValue(supervision, ['generated_at', 'as_of', 'updated_at']);
+    const fetched = model.supervisionFetchedAt ? timeLabel(model.supervisionFetchedAt) : null;
+    setText('desk-supervision-scope', !live
+      ? `Archive/as-of frame selected. Current research and news polling is paused${fetched ? `; last retrieved current context ${fetched}` : ''}. This panel is not evidence available to the selected frame.`
+      : historicalFrame
+        ? `A historical frame within the live run is selected. This is separately current research context${asOf ? ` as of ${timeLabel(asOf)}` : fetched ? ` last retrieved ${fetched}` : ''}; it is not evidence available to that frame and cannot affect trading.`
+        : `Current research context${asOf ? ` as of ${timeLabel(asOf)}` : ''}. It is separate from frame directional balance and cannot promote, change risk, or route an order.`);
+    const configuration = supervision && supervision.configuration || {};
+    const news = supervision && supervision.news || {};
+    setText('desk-model-status', statusLabel(configuration.model_status || 'unavailable'));
+    const recordedMethods = asArray(supervision && supervision.proposals).concat(asArray(supervision && supervision.reviews), newsRecords(news, 'assessments'))
+      .flatMap(item => [item && item.method, item && item.method_version, item && item.model_version, item && hasValue(item.schema_version) ? `schema ${item.schema_version}` : null]).filter(Boolean);
+    setText('desk-model-version', [firstValue(configuration, ['model_method', 'model_name', 'model']), firstValue(configuration, ['model_method_version', 'model_version', 'method_version']), ...new Set(recordedMethods)].filter(Boolean).join(' · ') || 'No recorded method version');
+    setText('desk-news-status', statusLabel(configuration.news_status || news || 'unavailable'));
+    const newsTime = firstValue(news, ['generated_at', 'as_of', 'updated_at', 'last_success_at']) ||
+      latestTime(newsRecords(news, 'sources'), ['checked_at']) || latestTime(newsRecords(news, 'documents'), ['available_at', 'first_received_at']);
+    setText('desk-news-freshness', newsTime ? `Evidence ${timeLabel(newsTime)}` : 'No reported source freshness');
+    const jobs = asArray(supervision && supervision.jobs);
+    setText('desk-job-count', supervision && Array.isArray(supervision.jobs) ? numberLabel(jobs.length, 0) : '—');
+    const running = jobs.filter(job => statusOf(job) === 'running').length;
+    const failed = jobs.filter(job => statusOf(job) === 'failed').length;
+    setText('desk-job-note', supervision ? [running ? `${running} running` : null, failed ? `${failed} failed` : null, !running && !failed ? 'No active or failed jobs' : null].filter(Boolean).join(' · ') : 'No job evidence');
+    renderSupervisionJobs(supervision); renderSupervisionInterpretations(supervision);
+    renderSupervisionProposals(supervision); renderSupervisionSources(supervision);
+    renderSupervisionBudgets(supervision); renderSupervisionLimitations(supervision);
+  }
+
   function renderAll() {
     renderSummary(); renderFrameControls(); renderNodes(); renderInspector();
-    renderTimeline(); renderSentiment(); renderResearch(); drawDeskChart();
+    renderTimeline(); renderSentiment(); renderResearch(); renderSupervision(); drawDeskChart();
   }
 
   function pulseNewRecords(records) {
@@ -764,6 +1094,38 @@
     } finally { model.researchLoading = false; }
   }
 
+  async function refreshSupervision(force = false) {
+    if (!masterVisible() || !supervisionIsLive()) { renderSupervision(); return; }
+    const now = Date.now();
+    if (model.supervisionLoading || (!force && now - model.lastSupervisionFetch < 15000)) return;
+    model.supervisionLoading = true;
+    const version = ++model.supervisionVersion;
+    try {
+      const response = await fetch('/api/supervision', {cache: 'no-store'});
+      if (!response.ok) throw new Error('supervision_endpoint_unavailable');
+      const data = await response.json();
+      if (version !== model.supervisionVersion || !supervisionIsLive()) return;
+      if (Number(data.schema_version) !== 1) throw new Error('unsupported_supervision_response');
+      model.supervision = data;
+      model.lastSupervisionFetch = now;
+      model.supervisionFetchedAt = new Date().toISOString();
+      renderSupervision(); renderNodes();
+      if (model.selectedNode === 'supervisor' || model.selectedNode === 'research' || model.selectedNode === 'news') renderInspector();
+    } catch (_) {
+      if (version !== model.supervisionVersion || !supervisionIsLive()) return;
+      model.supervision = {
+        schema_version: 1, status: 'unavailable', controls_trading: false,
+        configuration: {model_status: 'unavailable', news_status: 'unavailable'},
+        jobs: [], news: {status: 'unavailable', documents: [], assessments: [], sources: []},
+        proposals: [], reviews: [], budgets: {}, limitations: ['Local supervision endpoint unavailable.'],
+      };
+      model.lastSupervisionFetch = now;
+      model.supervisionFetchedAt = new Date().toISOString();
+      renderSupervision(); renderNodes();
+      if (model.selectedNode === 'supervisor' || model.selectedNode === 'research' || model.selectedNode === 'news') renderInspector();
+    } finally { model.supervisionLoading = false; }
+  }
+
   async function refreshDesk(force = false) {
     if ((!masterVisible() && !force) || model.loading) return;
     model.loading = true;
@@ -784,6 +1146,7 @@
       renderRunOptions(); renderAll();
     } finally { model.loading = false; }
     refreshResearch(force);
+    refreshSupervision(force);
   }
 
   function stopPlayback() {
@@ -813,6 +1176,7 @@
     }));
     byId('desk-run').addEventListener('change', event => {
       stopPlayback(); model.selectedRun = event.target.value; model.followLatest = true;
+      model.supervisionVersion += 1;
       model.selectedIndex = -1; model.lastSequence = null; refreshDesk(true);
     });
     byId('desk-frame-range').addEventListener('input', event => { stopPlayback(); selectFrame(Number(event.target.value), false); });

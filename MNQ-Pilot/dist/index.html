@@ -43,8 +43,8 @@
 <button class="desk-node node-supervisor selected" type="button" data-desk-node="supervisor"><span>Supervisor</span><small>Observation only</small><em>—</em></button>
 <button class="desk-node node-risk" type="button" data-desk-node="risk"><span>Risk</span><small>Legacy paper boundary</small><em>SEPARATE</em></button>
 <button class="desk-node node-execution" type="button" data-desk-node="execution"><span>Execution</span><small>Legacy local paper</small><em>SEPARATE</em></button>
-<button class="desk-node node-research" type="button" data-desk-node="research"><span>Research</span><small>Ledger analysis</small><em>—</em></button>
-<button class="desk-node node-news planned" type="button" data-desk-node="news"><span>News + context</span><small>Phase 3 AI agent</small><em>PLANNED</em></button>
+<button class="desk-node node-research" type="button" data-desk-node="research"><span>Research</span><small>Ledger + supervised</small><em>—</em></button>
+<button class="desk-node node-news" type="button" data-desk-node="news"><span>News + context</span><small>Source + model status</small><em>DISABLED</em></button>
 </div>
 <p class="desk-map-note">Lines show component structure. A brief pulse appears only when a newly recorded journal event names the corresponding task.</p>
 </section>
@@ -67,6 +67,23 @@
 <section class="panel desk-sentiment" aria-labelledby="desk-sentiment-title"><div class="panel-heading"><div><span class="eyebrow">RECORDED MARKET CONTEXT</span><h2 id="desk-sentiment-title">Frame sentiment</h2></div><span id="desk-sentiment-status" class="desk-status">UNAVAILABLE</span></div><p id="desk-sentiment-label" class="desk-callout">No recorded assessment.</p><div id="desk-sentiment-bars" class="desk-sentiment-bars" hidden><div><span>Bullish</span><strong id="desk-bullish">—</strong><i><b id="desk-bullish-bar"></b></i></div><div><span>Bearish</span><strong id="desk-bearish">—</strong><i><b id="desk-bearish-bar"></b></i></div><div><span>Neutral</span><strong id="desk-neutral">—</strong><i><b id="desk-neutral-bar"></b></i></div></div><div id="desk-sentiment-components" class="desk-context-list"></div><p id="desk-sentiment-note" class="muted small">Percentages appear only for a ready recorded assessment.</p></section>
 <section class="panel desk-research-panel" aria-labelledby="desk-research-title"><div class="panel-heading"><div><span class="eyebrow">CURRENT LOCAL LEDGER ANALYSIS · READ ONLY</span><h2 id="desk-research-title">Strategy research</h2></div><span id="desk-research-status" class="desk-status">UNAVAILABLE</span></div><div class="desk-research-controls"><label for="desk-research-strategy">Current ledger result<select id="desk-research-strategy"><option value="">No results available</option></select></label><span id="desk-research-sample" class="muted small">Sample unavailable</span></div><div id="desk-research-metrics" class="desk-metric-grid"></div><div id="desk-mc-summary" class="desk-mc-summary"></div><div class="desk-mc-wrap"><canvas id="desk-mc-chart" role="img" aria-label="Recorded Monte Carlo cumulative net paths with pointwise percentile bands"></canvas><p id="desk-mc-empty">Monte Carlo evidence unavailable.</p></div><p id="desk-research-method" class="muted small">This panel analyzes the current local trade ledger and is not tied to the selected archive frame. Walk-forward, out-of-sample validation, and alpha proof remain pending unless explicitly recorded.</p><div id="desk-research-limitations" class="desk-limitations"></div></section>
 </div>
+<section class="panel desk-supervision-panel" aria-labelledby="desk-supervision-title">
+<div class="panel-heading"><div><span class="eyebrow">CURRENT SLOW RESEARCH LAYER · READ ONLY</span><h2 id="desk-supervision-title">AI research and news context</h2></div><span id="desk-supervision-status" class="desk-status">UNAVAILABLE</span></div>
+<p id="desk-supervision-scope" class="desk-supervision-scope">Current research context is separate from frame sentiment and archived decisions. No output can promote a strategy, change risk, or route an order.</p>
+<div class="desk-supervision-summary">
+<article><span>Research model</span><strong id="desk-model-status">—</strong><small id="desk-model-version">No configured method</small></article>
+<article><span>News sources</span><strong id="desk-news-status">—</strong><small id="desk-news-freshness">No configured source</small></article>
+<article><span>Bounded jobs</span><strong id="desk-job-count">—</strong><small id="desk-job-note">No job evidence</small></article>
+<article><span>Authority</span><strong>Human review</strong><small>No automatic promotion or trading control</small></article>
+</div>
+<div class="desk-supervision-grid">
+<section aria-labelledby="desk-jobs-title"><h3 id="desk-jobs-title">Research jobs</h3><div id="desk-supervision-jobs" class="desk-compact-list"><p class="muted small">No current jobs.</p></div></section>
+<section aria-labelledby="desk-interpretations-title"><h3 id="desk-interpretations-title">Attributed interpretations</h3><div id="desk-supervision-interpretations" class="desk-compact-list"><p class="muted small">No current interpretations.</p></div></section>
+<section aria-labelledby="desk-proposals-title"><h3 id="desk-proposals-title">Proposals and reviews</h3><div id="desk-supervision-proposals" class="desk-compact-list"><p class="muted small">No proposals. Human review is required.</p></div></section>
+<section aria-labelledby="desk-sources-title"><h3 id="desk-sources-title">Sources and provenance</h3><div id="desk-supervision-sources" class="desk-compact-list"><p class="muted small">No configured sources.</p></div></section>
+</div>
+<div class="desk-supervision-footer"><dl id="desk-supervision-budgets" class="desk-budget-list"></dl><details><summary>Limits and availability</summary><div id="desk-supervision-limitations" class="desk-limitations"><p>No supervision response is available.</p></div></details></div>
+</section>
 </section>
 <section id="overview" class="tab">
 <div class="toolbar"><div class="source-controls"><button class="button primary" id="demo">Run synthetic demo</button><button class="button" id="connect">Connect TopstepX data</button><button class="button" id="stop">Stop feed</button></div><div class="trade-controls"><button class="button" id="arm">Resume entries</button><button class="button" id="pause">Pause entries</button><button class="button danger" id="flatten">Flatten paper position</button></div></div>

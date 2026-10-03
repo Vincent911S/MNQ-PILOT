@@ -8,12 +8,18 @@ The existing M0-M6 architecture and preserved Git history remain authoritative.
 Phase 1 is complete within its observational scope: 649 tests passed locally and
 in each of four Windows/macOS CI jobs, zero failed, errored or skipped.
 See [Phase 1 report](VISUAL-DESK-PHASE1.md) for publication/CI
-status and limits. Phase 2 status is recorded below; Phase 3 remains approved and unstarted.
+status and limits. Phase 2 and Phase 3 status are recorded below.
 
 October 2 update: Phase 2 is complete within the expanded
 [master dashboard and approved quant-method contract](VISUAL-DESK-PHASE2.md).
 The user approved the specific initial directional-balance and Monte Carlo methods
-after review; both remain research-only. Phase 3 remains approved but unstarted.
+after review; both remain research-only.
+
+Phase 3 is implemented and locally offline-accepted: 714 Python + 4 JavaScript
+tests passed, zero failed/errored/skipped. [Phase 3 report](VISUAL-DESK-PHASE3.md)
+records the bounded supervisor/news service, M6 handoff, tests and publication
+status. Model/news activation and real-service quality remain explicit gates; no
+service was activated. Stop here; phases 4-6 remain proposed.
 
 ## Authorization and cadence
 

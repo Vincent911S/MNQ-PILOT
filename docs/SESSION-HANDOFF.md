@@ -1,5 +1,43 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Visual Trading Desk Phase 3 implemented - October 2, 2026 HST
+
+Checkpoint prepared at 2026-10-02T17:22:00-10:00. Branch
+`codex/visual-desk-phase3`, from the clean synchronized Phase 2 checkpoint
+`36e7b125b3c361bcd715087e6aa6ceff3bf51612`. Implementation and local offline
+acceptance are complete: **714 Python tests + 4 JavaScript tests passed**,
+zero failed/errored/skipped. Feature-branch publication and exact-commit CI
+verification are the remaining closeout steps; no merge is planned.
+
+[Phase 3 report and operator guide](VISUAL-DESK-PHASE3.md) records the complete
+scope, changed files, resource bounds and limitations. M7 now owns an explicitly
+started standalone research/news process and separate ignored evidence store.
+Persistent budgets/claims, timeout/restart locks, registry-frozen inputs, typed
+attributed output and human-selected M6 proposal registration are implemented.
+The master desk reads current jobs/news/proposals without starting any service;
+archived trading frames remain separate from current research context.
+
+**News/model services remain disabled and unactivated.** No feed/provider or
+model was selected by the user during implementation. Tests use synthetic evidence
+and fake transports. Local Ollama is an optional adapter, not an installed,
+verified or running service. Real source availability, semantic quality and
+locally pinned model setup remain explicit integration gates. No external paid
+service or disclosure of private trading records is authorized by this closeout.
+
+The existing adaptive loop, M6 evaluator and trading/strategy/risk/order behavior
+are unchanged. Runtime databases, backups and credentials were untouched. No broker
+activation, Practice retry, runtime migration, model installation or live feed call
+occurred. Existing Practice fill/native-protection certification remains separate.
+Local desktop/phone synthetic browser checks passed. macOS exact-commit CI is
+pending; no macOS GUI or real model/provider validation is claimed.
+
+Stop at Phase 3. Phases 4-6 remain proposals requiring approval. Recommended next
+work is explicit local model/source selection and bounded real research-service
+validation, followed by separately approved Phase 4 integrated shadow evaluation.
+Astra Medium is recommended for live evidence/availability and research integration
+review; routine configuration and documentation can use Sol. Preserve all no-trading,
+no-self-promotion and untouched-holdout boundaries.
+
 ## Visual Trading Desk Phase 2 complete - October 2, 2026 HST
 
 Checkpoint prepared: 2026-10-02T16:21:50-10:00. Branch `codex/visual-desk-phase2`,

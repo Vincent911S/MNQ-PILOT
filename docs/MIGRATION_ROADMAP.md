@@ -1,5 +1,21 @@
 # MNQ PILOT migration roadmap
 
+## Phase 3 implemented and locally accepted - October 2, 2026 HST
+
+Visual Trading Desk Phase 3 / M7 implementation is complete on
+`codex/visual-desk-phase3`, from synchronized Phase 2 checkpoint `36e7b12`.
+[Phase 3 report](VISUAL-DESK-PHASE3.md) covers bounded standalone supervised
+research, attributable news context, typed hypotheses, explicit M6 registration
+and current-only dashboard status. Local acceptance: 714 Python + 4 JavaScript
+tests passed, zero failed/errored/skipped. Publication/CI closeout is recorded there.
+
+Model/news services are disabled and unactivated; real model/source availability,
+quality and local-only configuration still require explicit setup/validation.
+Implementation acceptance is not a live-service, profitable-edge, broker or
+Practice certification claim. Trading and execution boundaries are unchanged.
+Stop at Phase 3. Phases 4-6 remain proposals requiring approval. This status
+supersedes historical unstarted-M7 statements below.
+
 ## Current authorization - Visual Trading Desk, October 2, 2026 HST
 
 The user approved phases 1-3 of [the Visual Trading Desk plan](VISUAL-TRADING-DESK-PLAN.md),
@@ -12,7 +28,7 @@ phase 3 implements M7 supervised research on M6. Report/stop at phase boundaries
 Phase 2 is complete within its observational/research scope; [report](VISUAL-DESK-PHASE2.md).
 Implementation `ba4527a`: 678 Python + 1 JavaScript test passed locally and in each
 of four Windows/macOS CI jobs, zero failed/errored/skipped. Stop at this boundary.
-Phase 3 (supervised research/news context) remains approved but unstarted.
+Phase 3 implementation is complete within bounded offline scope; see the current status above.
 Phases 4-6 are proposed only. This extends the existing architecture and does not
 renumber M0-M7. No strategy/risk/order change, broker activation, new authenticated
 order test or self-promotion is authorized. Practice certification remains pending.
@@ -20,7 +36,7 @@ This section supersedes earlier next-step authorization statements below.
 The user also approved a Phase 3 News and Market Context Agent: ongoing bounded
 news/current-event monitoring, sector/equity sentiment and attributable research
 judgments. Source availability times, uncertainty and no-trading-authority limits
-are explicit in the plan; the feed is not yet implemented or activated.
+are explicit in the plan. The feed infrastructure is implemented; live sources remain unactivated.
 
 ## Practice certification - in progress, September 28, 2026 HST
 

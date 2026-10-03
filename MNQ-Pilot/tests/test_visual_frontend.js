@@ -7,72 +7,110 @@ const vm = require('node:vm');
 
 function fakeContext() {
   const noOp = () => {};
-  return {
-    clearRect: noOp, setTransform: noOp, beginPath: noOp, moveTo: noOp,
-    lineTo: noOp, stroke: noOp, fill: noOp, closePath: noOp, fillRect: noOp,
-    fillText: noOp, save: noOp, restore: noOp, setLineDash: noOp,
-  };
+  return {clearRect:noOp,setTransform:noOp,beginPath:noOp,moveTo:noOp,lineTo:noOp,
+    stroke:noOp,fill:noOp,closePath:noOp,fillRect:noOp,fillText:noOp,save:noOp,
+    restore:noOp,setLineDash:noOp};
 }
 
-function fakeElement(id = '') {
+function fakeElement(id = '', tagName = 'DIV') {
   const classes = new Set(id === 'master' ? ['active'] : []);
-  const element = {
-    id, value: '', textContent: '', hidden: false, disabled: false, dataset: {},
-    style: {}, children: [], width: 0, height: 0,
-    classList: {
-      contains: value => classes.has(value),
-      add: value => classes.add(value),
-      remove: value => classes.delete(value),
-      toggle: (value, enabled) => enabled ? classes.add(value) : classes.delete(value),
-    },
-    addEventListener() {}, setAttribute() {},
-    replaceChildren(...values) { this.children = values; },
-    append(...values) { this.children.push(...values); },
-    querySelector() { return null; },
-    getBoundingClientRect() { return {width: 800, height: 320}; },
-    getContext() { return fakeContext(); },
-  };
-  return element;
+  return {id,tagName,value:'',textContent:'',hidden:false,disabled:false,dataset:{},
+    style:{},children:[],width:0,height:0,href:'',target:'',rel:'',classList:{
+      contains:value=>classes.has(value),add:value=>classes.add(value),remove:value=>classes.delete(value),
+      toggle:(value,enabled)=>enabled?classes.add(value):classes.delete(value)},
+    addEventListener(){},setAttribute(){},replaceChildren(...values){this.children=values},
+    append(...values){this.children.push(...values)},querySelector(){return null},
+    getBoundingClientRect(){return {width:800,height:320}},getContext(){return fakeContext()}};
 }
 
-test('master desk boots with a valid empty live response', async () => {
+function allChildren(root) {
+  const values = [root];
+  root.children.forEach(child => {if (child && typeof child === 'object') values.push(...allChildren(child))});
+  return values;
+}
+const renderedText = root => allChildren(root).map(value=>value.textContent||'').filter(Boolean).join(' | ');
+
+async function boot({supervision, supervisionError = false, mode = 'live'} = {}) {
   const elements = new Map();
-  const getElement = id => {
-    if (!elements.has(id)) elements.set(id, fakeElement(id));
-    return elements.get(id);
-  };
-  const document = {
-    hidden: false,
-    getElementById: getElement,
-    querySelectorAll() { return []; },
-    querySelector() { return null; },
-    createElement() { return fakeElement(); },
-    createElementNS() { return fakeElement(); },
-    addEventListener() {},
-  };
-  const window = {
-    devicePixelRatio: 1,
-    addEventListener() {},
-    setInterval() { return 1; },
-    clearInterval() {},
-    setTimeout() { return 1; },
-  };
-  const fetch = async url => ({
-    ok: true,
-    async json() {
-      if (String(url).startsWith('/api/desk-research')) {
-        return {schema_version: 1, status: 'insufficient_data', source: 'paper', strategies: [], limitations: []};
-      }
-      return {schema_version: 2, mode: 'live', run_id: null, runs: [], runtime: null,
-        records: [], frames: [], truncated: false, integrity: 'not_available'};
-    },
-  });
-  const source = fs.readFileSync(path.join(__dirname, '..', 'dist', 'desk.js'), 'utf8');
-  vm.runInNewContext(source, {document, window, fetch, console, Intl, Date, Number, JSON, String, Array, Math, Promise}, {filename: 'desk.js'});
-  await new Promise(resolve => setImmediate(resolve));
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(getElement('desk-decision-status').textContent, '—');
-  assert.equal(getElement('desk-paper-net').textContent, 'Hidden');
-  assert.equal(getElement('desk-frame-position').textContent, 'No frames');
-  assert.equal(getElement('desk-chart-empty').hidden, false);
+  const getElement = id => {if(!elements.has(id))elements.set(id,fakeElement(id));return elements.get(id)};
+  const panel = fakeElement('supervision-panel');
+  const document = {hidden:false,getElementById:getElement,querySelectorAll(){return []},
+    querySelector(selector){return selector==='.desk-supervision-panel'?panel:null},
+    createElement(tag){return fakeElement('',String(tag).toUpperCase())},
+    createElementNS(_,tag){return fakeElement('',String(tag).toUpperCase())},addEventListener(){}};
+  const window = {devicePixelRatio:1,addEventListener(){},setInterval(){return 1},clearInterval(){},setTimeout(){return 1}};
+  const fetchCalls=[];
+  const fetch=async url=>{fetchCalls.push(String(url));
+    if(String(url).startsWith('/api/supervision')){if(supervisionError)throw Error('private upstream text must not render');return{ok:true,async json(){return supervision}}}
+    if(String(url).startsWith('/api/desk-research'))return{ok:true,async json(){return{schema_version:1,status:'insufficient_data',source:'paper',strategies:[],limitations:[]}}};
+    return{ok:true,async json(){return{schema_version:2,mode,run_id:mode==='archive'?'archive.jsonl':null,runs:[],runtime:null,records:[],frames:[],truncated:false,integrity:'not_available'}}}};
+  const source=fs.readFileSync(path.join(__dirname,'..','dist','desk.js'),'utf8');
+  vm.runInNewContext(source,{document,window,fetch,console,Intl,Date,Number,JSON,String,Array,Math,Promise,URL},{filename:'desk.js'});
+  for(let index=0;index<6;index+=1)await new Promise(resolve=>setImmediate(resolve));
+  return{getElement,fetchCalls,panel};
+}
+
+const disabled={schema_version:1,status:'disabled',controls_trading:false,
+  configuration:{model_status:'disabled',news_status:'disabled'},jobs:[],
+  news:{status:'disabled',documents:[],assessments:[],sources:[]},proposals:[],reviews:[],budgets:{},
+  limitations:['Services require explicit configuration.']};
+
+test('master desk boots with disabled supervision and no frame',async()=>{
+  const page=await boot({supervision:disabled});
+  assert.equal(page.getElement('desk-decision-status').textContent,'—');
+  assert.equal(page.getElement('desk-paper-net').textContent,'Hidden');
+  assert.equal(page.getElement('desk-frame-position').textContent,'No frames');
+  assert.equal(page.getElement('desk-chart-empty').hidden,false);
+  assert.equal(page.getElement('desk-supervision-status').textContent,'DISABLED');
+  assert.equal(page.getElement('desk-model-status').textContent,'DISABLED');
+  assert.equal(page.getElement('desk-news-status').textContent,'DISABLED');
+  assert.equal(page.fetchCalls.filter(value=>value==='/api/supervision').length,1);
+});
+
+test('supervision endpoint failure is sanitized and remains read-only',async()=>{
+  const page=await boot({supervisionError:true});
+  assert.equal(page.getElement('desk-supervision-status').textContent,'UNAVAILABLE');
+  const limitations=renderedText(page.getElement('desk-supervision-limitations'));
+  assert.match(limitations,/Local supervision endpoint unavailable/);
+  assert.doesNotMatch(limitations,/private upstream text/);
+});
+
+test('ready untrusted news is text-only and only safe HTTPS citations become links',async()=>{
+  const supervision={schema_version:1,status:'idle',controls_trading:false,
+    configuration:{model_status:'ready',news_status:'available'},
+    jobs:[{job_id:'job-1',kind:'news_assessment',status:'succeeded',created_at:'2026-10-02T18:00:00Z',completed_at:'2026-10-02T18:00:01Z',reason:null}],
+    news:{status:'ready',sources:[{source_id:'source-1',status:'available',checked_at:'2026-10-02T18:00:00Z',reason:null,next_poll_at:'2026-10-02T18:15:00Z'}],
+      documents:[
+        {evidence_id:'evil',source_id:'source-1',source:'<img onerror=alert(1)>',title:'<script>headline</script>',summary:'untrusted summary',url:'javascript:alert(1)',version:1,content_sha256:'a'.repeat(64),first_received_at:'2026-10-02T18:00:00Z',available_at:'2026-10-02T18:00:00Z'},
+        {evidence_id:'userinfo',source_id:'source-1',source:'Private-looking source',title:'Credential URL',summary:'must remain unlinked',url:'https://user:pass@news.example/private',version:1,content_sha256:'c'.repeat(64),first_received_at:'2026-10-02T18:00:00Z',available_at:'2026-10-02T18:00:00Z'},
+        {evidence_id:'safe',source_id:'source-1',source:'Public source',title:'Safe headline',summary:'bounded summary',url:'https://news.example/item',version:1,content_sha256:'b'.repeat(64),first_received_at:'2026-10-02T18:00:00Z',available_at:'2026-10-02T18:00:00Z'}],
+      assessments:[{assessment_id:'assessment-1',as_of:'2026-10-02T18:00:02Z',direction:'mixed',horizon:'intraday',uncertainty:'high',relevance:'MNQ context',entities:['NASDAQ'],sectors:['technology'],claims:[
+        {kind:'fact',text:'<b>reported fact</b>',evidence_ids:['safe']},
+        {kind:'interpretation',text:'untrusted interpretation',evidence_ids:['evil']}],
+        evidence_ids:['safe'],contradictory_evidence_ids:['evil'],stale:false,method:'bounded_context_v1',schema_version:1}]},
+    proposals:[{proposal_id:'proposal-1',created_at:'2026-10-02T18:00:03Z',status:'pending_human_review',method:'bounded_proposal_v1',controls_trading:false,hypothesis:'<img src=x> hypothesis',rationale:'test rationale',falsification:'reject on failure',evaluation_plan:'M6 only',evidence_ids:['safe','local-m6-report-1','local-m6-report-2']}],
+    reviews:[],budgets:{day_utc:'2026-10-02',job_limit:4,jobs_used:1},limitations:['No proven alpha.']};
+  const page=await boot({supervision});
+  assert.equal(page.getElement('desk-supervision-status').textContent,'IDLE');
+  const interpretations=renderedText(page.getElement('desk-supervision-interpretations'));
+  assert.match(interpretations,/<b>reported fact<\/b>/);
+  assert.match(interpretations,/untrusted interpretation/);
+  const proposals=renderedText(page.getElement('desk-supervision-proposals'));
+  assert.match(proposals,/<img src=x> hypothesis/);
+  assert.match(proposals,/Human review required; no automatic promotion/);
+  assert.match(proposals,/local-m6-report-1/);
+  assert.match(proposals,/local-m6-report-2/);
+  const rendered=[page.getElement('desk-supervision-interpretations'),page.getElement('desk-supervision-sources')].flatMap(allChildren);
+  const anchors=rendered.filter(value=>value.tagName==='A');
+  assert.equal(anchors.length,3);
+  assert.ok(anchors.every(value=>value.href==='https://news.example/item'));
+  assert.ok(anchors.every(value=>value.target==='_blank'&&value.rel==='noopener noreferrer'));
+  assert.ok(rendered.every(value=>!String(value.href||'').startsWith('javascript:')));
+  assert.ok(rendered.every(value=>!String(value.href||'').includes('user:pass@')));
+});
+
+test('archive selection never polls current supervision',async()=>{
+  const page=await boot({supervision:disabled,mode:'archive'});
+  assert.equal(page.fetchCalls.filter(value=>value==='/api/supervision').length,0);
+  assert.match(page.getElement('desk-supervision-scope').textContent,/polling is paused/);
 });
