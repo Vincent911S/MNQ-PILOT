@@ -14,6 +14,14 @@
 
 ## Phase-level development cadence
 
+- October 2, 2026: Phase 2 is now authorized for implementation as a master
+  dashboard with an interactive agent/node network, chart-linked inspectors,
+  evidence timeline, applicable metrics and archived playback. The user also
+  explicitly approves the initial observational sentiment and strategy Monte
+  Carlo methods defined in docs/VISUAL-DESK-PHASE2.md. These do not change trading
+  or establish alpha. No external news service, neural model, or broker activation
+  is implied. Future quantitative method changes must retain versioned provenance.
+
 - October 2, 2026: the user approves Visual Trading Desk phases 1-3 under
   docs/VISUAL-TRADING-DESK-PLAN.md, through implementation, tests, documentation
   and feature-branch publication. Phase 1 integrates an observational agent

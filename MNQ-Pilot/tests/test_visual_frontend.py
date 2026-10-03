@@ -1,0 +1,57 @@
+"""Static safety and integration checks for the read-only Phase 2 desk."""
+from pathlib import Path
+import re
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class VisualFrontendTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.index = (ROOT / 'dist' / 'index.html').read_text(encoding='utf-8')
+        cls.script = (ROOT / 'dist' / 'desk.js').read_text(encoding='utf-8')
+        cls.style = (ROOT / 'dist' / 'style.css').read_text(encoding='utf-8')
+
+    def test_master_is_default_and_legacy_workspace_remains_available(self):
+        self.assertIn('class="nav active" data-tab="master"', self.index)
+        self.assertIn('<section id="master" class="tab active"', self.index)
+        self.assertIn('data-tab="overview"', self.index)
+        self.assertIn('<section id="overview" class="tab">', self.index)
+        self.assertIn('<script src="/desk.js" defer></script>', self.index)
+
+    def test_new_desk_has_no_inline_handlers_or_unescaped_html_sink(self):
+        master = self.index.split('<section id="master"', 1)[1].split(
+            '<section id="overview"', 1)[0]
+        self.assertIsNone(re.search(r'\son[a-z]+\s*=', master, re.IGNORECASE))
+        self.assertNotIn('.innerHTML', self.script)
+        self.assertNotRegex(self.index, r'<(?:script|link)[^>]+https?://')
+
+    def test_desk_is_read_only_and_historical_state_is_separated(self):
+        self.assertIn("fetch(`/api/visual-desk${query}`", self.script)
+        self.assertIn("fetch('/api/desk-research'", self.script)
+        self.assertNotIn("method: 'POST'", self.script)
+        self.assertIn('current paper state is not overlaid', self.script)
+        self.assertIn("boundary: 'legacy_local_paper'", self.script)
+        self.assertIn('shadow_decision_executed: false', self.script)
+
+    def test_event_pulse_requires_a_new_recorded_task(self):
+        self.assertIn('Number(record.sequence) > model.lastSequence && record.task_id', self.script)
+        self.assertIn('.desk-node.event-pulse{animation:desk-event-pulse .9s ease-out 1}', self.style)
+        self.assertNotIn('.desk-node{animation:', self.style)
+
+    def test_research_scope_is_visible(self):
+        for field in ('contract_id', 'model_version', 'evaluation_mode', 'simulation_basis'):
+            self.assertIn(field, self.script)
+        self.assertIn('Walk-forward, out-of-sample validation, and alpha proof remain pending', self.index)
+
+    def test_missing_numbers_remain_unavailable_instead_of_becoming_zero(self):
+        self.assertGreaterEqual(self.script.count("if (!hasValue(value)) return '—';"), 2)
+        self.assertIn('if (!hasValue(value)) return null;', self.script)
+        self.assertIn("const winRate = hasValue(values.win_rate)", self.script)
+        self.assertIn("filter(hasValue).map(Number)", self.script)
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -557,6 +557,11 @@ class VisualAgentRuntime:
                         payload=FrozenMap((
                             ('technical', bundle.technical), ('regime', bundle.regime),
                             ('strategy', bundle.strategy), ('order_flow', bundle.order_flow),
+                            ('chart', FrozenMap((
+                                ('bars', item.frame.bars[-100:]),
+                                ('price', item.frame.event.price),
+                                ('basis', item.frame.context.input_basis),
+                            ))),
                         )),
                     )
                     decision = ActivityRecord.for_frame(

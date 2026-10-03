@@ -9,7 +9,8 @@ locally and in each of four Windows/macOS CI jobs, zero failed/errored/skipped.
 [Phase report](VISUAL-DESK-PHASE1.md) records exact
 publication/CI evidence. Phase 2 is chart-linked operations UI;
 phase 3 implements M7 supervised research on M6. Report/stop at phase boundaries.
-Phases 2-3 are approved but not started; the next phase is Phase 2 after this report.
+Phase 2 is implemented and undergoing final acceptance; [report](VISUAL-DESK-PHASE2.md).
+Phase 3 (supervised research/news context) remains approved but unstarted.
 Phases 4-6 are proposed only. This extends the existing architecture and does not
 renumber M0-M7. No strategy/risk/order change, broker activation, new authenticated
 order test or self-promotion is authorized. Practice certification remains pending.

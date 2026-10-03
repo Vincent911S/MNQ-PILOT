@@ -1,12 +1,74 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MNQ Pilot — Trading workspace</title><meta name="description" content="Local MNQ research, replay and risk management workspace."><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script><script src="/backtest.js" defer></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MNQ Pilot — Trading workspace</title><meta name="description" content="Local MNQ research, replay and risk management workspace."><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script><script src="/desk.js" defer></script><script src="/backtest.js" defer></script></head>
 <body><div class="app">
 <aside class="sidebar"><a class="brand" href="/" aria-label="MNQ Pilot home"><span class="mark">P</span><span>PILOT<small>MNQ / SYSTEMS</small></span></a>
-<nav aria-label="Workspace"><button class="nav active" data-tab="overview"><span>◫</span> Workspace</button><button class="nav" data-tab="journal"><span>≡</span> Trade journal</button><button class="nav" data-tab="risk"><span>◇</span> Risk settings</button><button class="nav" data-tab="backtest"><span>▷</span> Backtesting</button><button class="nav" data-tab="research"><span>⌁</span> Research lab</button></nav>
-<div class="sidebar-bottom"><span class="eyebrow">ACCOUNT PROFILE</span><strong>Topstep · $50K XFA</strong><p>1 account · $1,000 DLL</p><div class="pill">LOCAL PAPER EXECUTION</div><p class="muted"><span id="build-version">v0.7.0</span> · Mac + Windows local engine</p></div></aside>
-<main><header><div><span class="eyebrow" id="session-heading">NEW YORK SESSION</span><h1 id="page-title">Trading workspace</h1></div><div class="clock"><strong id="ny-clock">—</strong><small id="hi-clock">—</small></div></header>
+<nav aria-label="Workspace"><button class="nav active" data-tab="master"><span>⌘</span> Master desk</button><button class="nav" data-tab="overview"><span>◫</span> Workspace</button><button class="nav" data-tab="journal"><span>≡</span> Trade journal</button><button class="nav" data-tab="risk"><span>◇</span> Risk settings</button><button class="nav" data-tab="backtest"><span>▷</span> Backtesting</button><button class="nav" data-tab="research"><span>⌁</span> Research lab</button></nav>
+<div class="sidebar-bottom"><span class="eyebrow">WORKSPACE PROFILE</span><strong>MNQ research desk</strong><p>Local risk-configured paper ledger</p><div class="pill">LOCAL PAPER EXECUTION</div><p class="muted"><span id="build-version">v0.7.0</span> · Mac + Windows local engine</p></div></aside>
+<main><header><div><span class="eyebrow" id="session-heading">NEW YORK SESSION</span><h1 id="page-title">Operations command center</h1></div><div class="clock"><strong id="ny-clock">—</strong><small id="hi-clock">—</small></div></header>
 <div class="notice"><span class="notice-icon">i</span><div><strong id="source-title">Research & practice workspace</strong><span id="source-note">Orders are simulated locally. No XFA orders can be sent from this release.</span></div><span id="connection" class="connection">Offline</span></div>
-<section id="overview" class="tab active">
+<section id="master" class="tab active" aria-label="Master trading desk">
+<div class="desk-hero">
+<div><span class="eyebrow">VISUAL TRADING DESK · READ ONLY</span><h2>One recorded frame. Every specialist in context.</h2><p>This operations view explains observational agents and shadow decisions. It does not route orders, change risk, or represent a trained neural network.</p></div>
+<div class="desk-tags" aria-label="Selected evidence mode"><span id="desk-mode" class="desk-tag">UNAVAILABLE</span><span id="desk-provenance" class="desk-tag subtle">NO RECORDED FRAME</span><span id="desk-integrity" class="desk-tag subtle">INTEGRITY UNKNOWN</span></div>
+</div>
+<div class="desk-summary" aria-label="Selected frame summary">
+<article><span>Selected evidence</span><strong id="desk-selected-time">—</strong><small id="desk-frame-id">No frame selected</small></article>
+<article><span>MNQ recorded price</span><strong id="desk-price">—</strong><small id="desk-contract">Contract unavailable</small></article>
+<article><span>Shadow decision</span><strong id="desk-decision-status">—</strong><small id="desk-decision-reason">No decision record</small></article>
+<article><span>Runtime journal</span><strong id="desk-record-count">—</strong><small id="desk-runtime-status">Endpoint unavailable</small></article>
+<article id="desk-paper-card"><span>Current local paper net</span><strong id="desk-paper-net">—</strong><small id="desk-paper-note">Separate from recorded evidence</small></article>
+<article id="desk-paper-risk-card"><span>Current paper guard</span><strong id="desk-paper-risk">—</strong><small id="desk-paper-risk-note">Separate from shadow arbitration</small></article>
+</div>
+
+<div class="desk-controls panel" aria-label="Recorded run navigation">
+<label for="desk-run">Evidence run<select id="desk-run"><option value="">Current run</option></select></label>
+<div class="desk-playback"><button class="desk-icon-button" id="desk-first" type="button" aria-label="First recorded frame">|‹</button><button class="desk-icon-button" id="desk-prev" type="button" aria-label="Previous recorded frame">‹</button><button class="button" id="desk-play" type="button">Play recorded frames</button><button class="desk-icon-button" id="desk-next" type="button" aria-label="Next recorded frame">›</button><button class="desk-icon-button" id="desk-last" type="button" aria-label="Latest recorded frame">›|</button></div>
+<label class="desk-range-label" for="desk-frame-range"><span id="desk-frame-position">No frames</span><input id="desk-frame-range" type="range" min="0" max="0" value="0" step="1" disabled></label>
+</div>
+
+<div class="desk-primary-grid">
+<section class="panel desk-map-panel" aria-labelledby="desk-map-title">
+<div class="panel-heading"><div><span class="eyebrow">RECORDED OPERATIONS MAP</span><h2 id="desk-map-title">Agent topology</h2></div><span class="muted small">Select a node to inspect its actual input and output</span></div>
+<div class="desk-map" id="desk-map">
+<svg class="desk-links" viewBox="0 0 1000 610" preserveAspectRatio="none" role="img" aria-label="Structural connections between the recorded market-data, specialist, decision, and oversight components">
+<g class="desk-link-base"><path d="M115 305 L290 105 M115 305 L290 235 M115 305 L290 375 M115 305 L290 505 M290 105 L500 305 M290 235 L500 305 M290 375 L500 305 M290 505 L500 305 M500 305 L710 125 M500 305 L710 305 M500 305 L710 485 M710 125 L890 105 M710 305 L890 305 M710 485 L890 505"/></g>
+<g id="desk-active-link" class="desk-link-active" aria-hidden="true"></g>
+</svg>
+<button class="desk-node node-data" type="button" data-desk-node="data"><span>Market data</span><small>Frame + provenance</small><em>—</em></button>
+<button class="desk-node node-technical" type="button" data-desk-node="technical"><span>Technical</span><small>Shared features</small><em>—</em></button>
+<button class="desk-node node-regime" type="button" data-desk-node="regime"><span>Regime</span><small>Classification</small><em>—</em></button>
+<button class="desk-node node-orderflow" type="button" data-desk-node="orderflow"><span>Order flow</span><small>Empirical depth</small><em>—</em></button>
+<button class="desk-node node-strategy" type="button" data-desk-node="strategy"><span>Strategy</span><small>Evaluation</small><em>—</em></button>
+<button class="desk-node node-decision" type="button" data-desk-node="decision"><span>Decision</span><small>Shadow arbitration</small><em>—</em></button>
+<button class="desk-node node-supervisor selected" type="button" data-desk-node="supervisor"><span>Supervisor</span><small>Observation only</small><em>—</em></button>
+<button class="desk-node node-risk" type="button" data-desk-node="risk"><span>Risk</span><small>Legacy paper boundary</small><em>SEPARATE</em></button>
+<button class="desk-node node-execution" type="button" data-desk-node="execution"><span>Execution</span><small>Legacy local paper</small><em>SEPARATE</em></button>
+<button class="desk-node node-research" type="button" data-desk-node="research"><span>Research</span><small>Ledger analysis</small><em>—</em></button>
+<button class="desk-node node-news planned" type="button" data-desk-node="news"><span>News + context</span><small>Phase 3 AI agent</small><em>PLANNED</em></button>
+</div>
+<p class="desk-map-note">Lines show component structure. A brief pulse appears only when a newly recorded journal event names the corresponding task.</p>
+</section>
+
+<aside class="panel desk-inspector" aria-labelledby="desk-inspector-title">
+<div class="panel-heading"><div><span class="eyebrow">INSPECTOR</span><h2 id="desk-inspector-title">Supervisor</h2></div><span id="desk-node-status" class="desk-status">UNAVAILABLE</span></div>
+<p id="desk-inspector-summary" class="desk-inspector-summary">Select a recorded frame to inspect specialist evidence.</p>
+<dl id="desk-inspector-facts" class="desk-facts"></dl>
+<div><h3>Inputs and features</h3><div id="desk-features" class="desk-feature-list"><p class="muted small">No recorded inputs.</p></div></div>
+<details class="desk-output"><summary>Full recorded output</summary><pre id="desk-output">No recorded output.</pre></details>
+</aside>
+</div>
+
+<div class="desk-evidence-grid">
+<section class="panel desk-chart-panel" aria-labelledby="desk-chart-title"><div class="panel-heading"><div><span class="eyebrow">FRAME-LINKED MARKET</span><h2 id="desk-chart-title">MNQ candlesticks</h2></div><span id="desk-chart-basis" class="muted small">No recorded bars</span></div><div class="desk-chart-wrap"><canvas id="desk-chart" role="img" aria-label="Candlesticks from the selected recorded frame with a shadow decision marker"></canvas><p id="desk-chart-empty">Select a frame with recorded bars.</p></div><div class="chart-footer"><span id="desk-chart-time">—</span><span>Shadow markers are observational · candles are not trade prints</span></div></section>
+<section class="panel desk-timeline-panel" aria-labelledby="desk-timeline-title"><div class="panel-heading"><div><span class="eyebrow">DURABLE EVIDENCE</span><h2 id="desk-timeline-title">Activity timeline</h2></div><span id="desk-timeline-count" class="muted small">No records</span></div><div id="desk-timeline" class="desk-timeline"><p class="muted small">The activity endpoint is unavailable.</p></div></section>
+</div>
+
+<div class="desk-analysis-grid">
+<section class="panel desk-sentiment" aria-labelledby="desk-sentiment-title"><div class="panel-heading"><div><span class="eyebrow">RECORDED MARKET CONTEXT</span><h2 id="desk-sentiment-title">Frame sentiment</h2></div><span id="desk-sentiment-status" class="desk-status">UNAVAILABLE</span></div><p id="desk-sentiment-label" class="desk-callout">No recorded assessment.</p><div id="desk-sentiment-bars" class="desk-sentiment-bars" hidden><div><span>Bullish</span><strong id="desk-bullish">—</strong><i><b id="desk-bullish-bar"></b></i></div><div><span>Bearish</span><strong id="desk-bearish">—</strong><i><b id="desk-bearish-bar"></b></i></div><div><span>Neutral</span><strong id="desk-neutral">—</strong><i><b id="desk-neutral-bar"></b></i></div></div><div id="desk-sentiment-components" class="desk-context-list"></div><p id="desk-sentiment-note" class="muted small">Percentages appear only for a ready recorded assessment.</p></section>
+<section class="panel desk-research-panel" aria-labelledby="desk-research-title"><div class="panel-heading"><div><span class="eyebrow">CURRENT LOCAL LEDGER ANALYSIS · READ ONLY</span><h2 id="desk-research-title">Strategy research</h2></div><span id="desk-research-status" class="desk-status">UNAVAILABLE</span></div><div class="desk-research-controls"><label for="desk-research-strategy">Current ledger result<select id="desk-research-strategy"><option value="">No results available</option></select></label><span id="desk-research-sample" class="muted small">Sample unavailable</span></div><div id="desk-research-metrics" class="desk-metric-grid"></div><div id="desk-mc-summary" class="desk-mc-summary"></div><div class="desk-mc-wrap"><canvas id="desk-mc-chart" role="img" aria-label="Recorded Monte Carlo cumulative net paths with pointwise percentile bands"></canvas><p id="desk-mc-empty">Monte Carlo evidence unavailable.</p></div><p id="desk-research-method" class="muted small">This panel analyzes the current local trade ledger and is not tied to the selected archive frame. Walk-forward, out-of-sample validation, and alpha proof remain pending unless explicitly recorded.</p><div id="desk-research-limitations" class="desk-limitations"></div></section>
+</div>
+</section>
+<section id="overview" class="tab">
 <div class="toolbar"><div class="source-controls"><button class="button primary" id="demo">Run synthetic demo</button><button class="button" id="connect">Connect TopstepX data</button><button class="button" id="stop">Stop feed</button></div><div class="trade-controls"><button class="button" id="arm">Resume entries</button><button class="button" id="pause">Pause entries</button><button class="button danger" id="flatten">Flatten paper position</button></div></div>
 <div class="session-controls"><label for="paper-session">Live-data paper session</label><select id="paper-session"><option value="all">Test now · all available hours</option><option value="asia">Asia · 18:00–02:00 New York</option><option value="london">London · 08:00–16:00 London</option><option value="ny" selected>New York · configured hours</option></select><label for="paper-strategy">Entry models</label><select id="paper-strategy"><option value="scalp" selected>Scalp research</option><option value="mixed">Scalps + continuation</option><option value="continuation">Original continuation</option></select><button class="button" id="apply-session">Apply session &amp; models</button><p id="session-help">Pause and flatten before changing. Session selection applies to live-data paper testing.</p></div>
 <div class="stats"><article><span>Session net P&L</span><strong id="day-net">$0.00</strong><small id="day-status">Waiting for session</small></article><article><span>Open P&L</span><strong id="open-net">$0.00</strong><small id="open-size">No open position</small></article><article><span id="cushion-label">Drawdown cushion</span><strong id="cushion">$2,000.00</strong><small id="floor">Loss floor −$2,000</small></article><article><span>Winning days</span><strong id="wins">0 <em>/ 5</em></strong><small id="qualification">$150+ net per completed day</small></article></div>

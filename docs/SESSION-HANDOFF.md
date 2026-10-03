@@ -1,5 +1,41 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Visual Trading Desk Phase 2 implementation - October 2, 2026 HST
+
+Checkpoint prepared: 2026-10-02T16:21:50-10:00. Branch `codex/visual-desk-phase2`,
+from clean Phase 1 checkpoint `f3ac839`. Phase 2 implementation and local
+acceptance are complete; private feature-branch publication/CI verification is
+pending and will be recorded in the final documentation checkpoint.
+
+The new default Master desk shows a central supervisor and clickable specialists,
+frame-linked MNQ candles, actual recorded tasks/decisions, bounded archive playback,
+readiness and provenance. No trained neural network or news/AI feed is implied.
+Existing workspace, journal, risk, backtest and research controls remain available.
+
+The user approved versioned research-only technical directional balance and 1,000
+seeded two-session Monte Carlo resamples. Sentiment requires all three ready inputs;
+missing/stale is unavailable, never zero. MC requires 30 eligible trades across
+20 traded sessions, with separate contracts/models/modes and no proven-alpha,
+profit-probability or account-certification claim. Current-ledger analytics are
+explicitly separate from historical frame evidence. Full method, file inventory,
+resource bounds and acceptance details: [Phase 2 report](VISUAL-DESK-PHASE2.md).
+
+Local Windows: **678 Python tests passed / 0 failed / 0 errored / 0 skipped**;
+**1 JavaScript startup test passed**, syntax checks passed. Synthetic desktop/phone
+browser QA passed. macOS results for this phase await CI; no new authenticated/live
+validation is claimed. Existing runtime databases/backups/credentials were untouched.
+Trading/strategy/risk/order and legacy adaptive behavior are unchanged. No broker
+activation, Practice retry, runtime migration or merge occurred.
+
+Stop at Phase 2 completion. Next approved phase is Phase 3: supervised AI research
+and News/Market Context Agent under the existing visual-desk plan. It has not begun.
+Phases 4-6 remain proposals. Practice native-order/fill/protection certification is
+still pending independently. Astra Medium is recommended for Phase 3's external
+source availability/provenance, research scheduling and no-promotion/no-execution
+boundaries; scoped implementation can use Sol. Re-read current architecture and
+roadmap before resuming. Preserve all Phase 2 limitations; no auto-promotion.
+
+
 ## Visual Trading Desk Phase 1 complete - October 2, 2026 HST
 
 Branch: `codex/visual-desk-phase1`, from checkpoint `85ad8c1`.

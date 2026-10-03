@@ -23,6 +23,7 @@ from .replay_bundle import BundleCapture
 from .agent_contracts import EvaluationContext
 from .agent_interfaces import capture_market_frame
 from .visual_runtime import VisualAgentRuntime, visual_code_digest
+from .visual_workspace import VisualWorkspaceError, visual_workspace_document
 
 ROOT=Path(__file__).resolve().parent.parent
 
@@ -108,6 +109,16 @@ class App:
                 raise ValueError('Stop the feed and wait for its workers before exporting')
             if not self.replay_capture:raise ValueError(self.capture_error or 'No replay capture; enable it before Connect')
             return self.replay_capture.export()
+
+    def visual_workspace_document(self, requested_run=None):
+        """Snapshot runtime identity briefly, then read evidence without App.lock."""
+        with self.lock:
+            runtime = self.visual_agents.snapshot()
+            journal = runtime.get('journal') if isinstance(runtime, dict) else None
+            active_run = journal.get('run_file') if isinstance(journal, dict) else None
+        return visual_workspace_document(
+            self.root, requested_run=requested_run, active_run=active_run,
+            runtime=runtime)
 
     def replace_engine(self,path,cfg,source):
         """Transfer journal ownership only after the replacement is ready."""
@@ -583,6 +594,24 @@ def handler(app):
                 try:self.respond(200,app.replay_document())
                 except ValueError as e:self.respond(400,{'error':str(e)})
                 return
+            if parsed.path=='/api/visual-desk':
+                values=parse_qs(parsed.query,keep_blank_values=True)
+                try:
+                    if set(values)-{'run'} or len(values.get('run',[]))>1:
+                        raise VisualWorkspaceError('invalid_query',request_error=True)
+                    self.respond(200,app.visual_workspace_document(
+                        values.get('run',[None])[0]))
+                except VisualWorkspaceError as e:
+                    self.respond(400,{'error':e.code})
+                return
+            if parsed.path=='/api/desk-research':
+                if parsed.query:self.respond(400,{'error':'invalid_query'});return
+                try:
+                    from .desk_quant import research_snapshot
+                    self.respond(200,research_snapshot(app))
+                except Exception:
+                    self.respond(500,{'error':'research_snapshot_failed'})
+                return
             if parsed.path=='/api/backtest/state':self.respond(200,app.backtests.snapshot());return
             if parsed.path=='/api/backtest/report':
                 try:self.respond(200,app.backtests.report(parse_qs(parsed.query).get('id',[''])[0]))
@@ -599,7 +628,7 @@ def handler(app):
                 self.respond(200,{'trades':app.journal.trades(),'decisions':app.journal.decisions(),'source':app.engine.source,
                                  'version':'0.7.0','settings':asdict(app.engine.cfg),'recent_events':app.journal.recent()});return
             if self.path=='/api/session':self.respond(200,{'token':app.token});return
-            files={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','application/javascript'),'/backtest.js':('backtest.js','application/javascript'),'/style.css':('style.css','text/css')}
+            files={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','application/javascript'),'/backtest.js':('backtest.js','application/javascript'),'/desk.js':('desk.js','application/javascript'),'/style.css':('style.css','text/css')}
             if self.path not in files:self.respond(404,{'error':'Not found'});return
             name,ctype=files[self.path];self.respond(200,(app.root/'dist'/name).read_bytes(),ctype)
         def do_POST(self):
