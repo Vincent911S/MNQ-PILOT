@@ -1,5 +1,30 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Backtesting started — October 3, 2026 HST
+
+User authorized starting backtesting. From clean `327df6f`, created
+`codex/first-backtest-baseline` and ran the three unchanged existing scalp models
+on 7,109 legacy candles across seven selected September NY calendar dates.
+[Baseline report](FIRST-BACKTEST-BASELINE.md) records the frozen plan, hashes,
+results and limitations. EMA: 12 trades / -$46.50; breakout: 6 / -$15.00;
+reclaim: 9 / -$223.00. No model produced a $150+ net winning day.
+
+This is a provisional development benchmark only: contract/provider identity is
+unknown, coverage is incomplete, earlier adaptive use prevents claiming a pristine
+holdout, and these independent runs are not a portfolio or prop-firm simulation.
+No tuning or strategy promotion. Raw artifacts remain ignored under
+`reports/first-baseline-20261004T014200Z/`; preserve them locally. Targeted Windows
+tests: 37 passed, zero failed/errored/skipped. macOS not run for this checkpoint.
+Application/configuration, trading/risk/order behavior and runtime databases are
+unchanged. Only the report, handoff and roadmap are committed; no merge or orders.
+
+Next data gate: obtain contract-identified history and establish coverage plus
+chronological research splits. TradingView MCP tools remain unavailable in this
+running chat despite prior local OAuth; verify actual read capabilities in a
+fresh Codex session. Then freeze dated $50K Combine/Express Funded Standard rules
+and implement the separate account-path evaluation before claiming pass/payout
+results. Astra Medium is recommended for that methodology and data-integrity work.
+
 ## TradingView integration — October 3, 2026 HST
 
 User approved official MCP setup plus interactive agent-linked charts, starting

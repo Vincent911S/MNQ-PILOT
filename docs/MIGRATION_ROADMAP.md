@@ -1,5 +1,20 @@
 # MNQ PILOT migration roadmap
 
+## First provisional backtest — October 3, 2026 HST
+
+The user authorized starting backtesting. [Baseline report](FIRST-BACKTEST-BASELINE.md)
+records three unchanged scalp-model runs using existing legacy OHLC tooling:
+EMA -$46.50 / 12 trades, breakout -$15.00 / 6, reclaim -$223.00 / 9.
+Unknown contract provenance, sparse coverage and prior adaptive use limit these
+to a diagnostic development benchmark. No edge, independent holdout, portfolio,
+Combine success or payout evidence is claimed. Targeted Windows tests: 37 passed.
+Source, production settings and runtime data are unchanged.
+
+Next research dependency is audited contract-identified history, followed by
+frozen chronological evaluation boundaries and dated Topstep account-path rules.
+MCP authorization does not yet establish history availability. Keep the separate
+Practice certification gate and production-promotion restrictions intact.
+
 ## TradingView integration and selected research target — October 3, 2026
 
 The user approved official TradingView MCP connection and interactive charts
