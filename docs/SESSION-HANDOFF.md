@@ -1,5 +1,39 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Offline strategy-family search completed — October 3, 2026 HST
+
+User explicitly approved testing new strategies and thousands of parameters.
+From clean `6dcc1b3`, branch `codex/strategy-research-search` adds six offline
+families through a standalone CLI; production dispatch, settings, risk/order
+behavior and runtime databases remain unchanged. [Research report](STRATEGY-SEARCH.md)
+records literature sources, exact rules, selection policy, results and changed files.
+
+Completed 3,456 configurations: 0 failed, 367 censored at gaps with open exposure,
+3,089 scoreable; 867 development-positive. The 18 development-frozen candidates
+received later-date and actual higher-slippage checks; four were positive later,
+including two channel variants with identical outcomes. The leading EMA10/20
+long-only candidate made $180.50 / 8 development trades and $196 / 8 later trades,
+falling to $70 / 6 under higher slippage. No model is promotion-eligible.
+
+These remain exploratory results on unknown-contract, previously exposed legacy
+OHLC. Four training days and three later days are not a scientific holdout or
+prop-firm simulation. Do not cherry-pick them into an accepted strategy. No neural
+network or autonomous production learning has been activated. Preserve all raw
+private artifacts in `reports/strategy-search-20261003/` (about 0.4 GB), including
+plan, ledger, per-trial observations/fills, frozen shortlist and stress results.
+Source input and module hashes matched the frozen plan after completion.
+
+Full Windows suite: **728 passed / 0 failed / 0 errored / 0 skipped**. macOS not
+run for this phase. Existing live/trading source files unchanged; only new offline
+research modules/CLI/tests plus documentation. Publish on the feature branch only,
+with no merge and no raw-data publication.
+
+Next: acquire verified, contract-identified history, freeze larger chronological
+evaluation boundaries, and retest these candidates before further parameter search.
+TradingView MCP's first tool read still needs a fresh session. Dated Topstep $50K
+Combine/Express Funded account modeling and Practice certification remain separate
+unfinished gates. Astra Medium is recommended for the next data/evaluation design.
+
 ## Backtesting started — October 3, 2026 HST
 
 User authorized starting backtesting. From clean `327df6f`, created

@@ -1,5 +1,17 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Offline strategy-family screening — October 3, 2026 HST
+
+[Strategy search](STRATEGY-SEARCH.md) adds a standalone research CLI, frozen
+typed variant/observation definitions and causal entry-observation caching.
+`research_strategies.py` supplies six research-only signal families;
+`strategy_search.py` subclasses CandleEngine and reuses existing Engine.scan,
+paper risk/sizing/fills and account gates. No production strategy dispatch,
+dashboard selector, M6 trade-provenance gate or broker adapter changes.
+The separate candle screening path censors open exposure at gaps/end rather than
+inventing outcomes. Every experiment remains exploratory and cannot promote.
+Source hashes, frozen selection and private result ledgers are retained locally.
+
 ## TradingView chart adapter and local research connector — October 3, 2026
 
 [TradingView integration](TRADINGVIEW-INTEGRATION.md) adds a passive local

@@ -14,6 +14,15 @@
 
 ## Phase-level development cadence
 
+- October 3, 2026: the user explicitly approves new offline strategy-family
+  research and thousands of parameter trials within MNQ PILOT. See
+  docs/STRATEGY-SEARCH.md. This permits bounded research implementation, tests,
+  documentation and feature-branch publication, not live parameter/strategy
+  replacement, broker activation or automatic promotion. Preserve every trial
+  and failure; label unknown-provenance/exposed data as exploratory and keep
+  development selection separate from later evaluation. No neural training or
+  statistical edge claim is implied by a profitable grid result.
+
 - October 3, 2026: the user authorizes official TradingView MCP connection in
   local Codex and interactive TradingView-library charts alongside the agents.
   Keep MCP credentials outside Git and chart data under existing provenance and

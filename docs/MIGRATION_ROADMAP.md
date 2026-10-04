@@ -1,5 +1,20 @@
 # MNQ PILOT migration roadmap
 
+## Authorized offline strategy search — October 3, 2026 HST
+
+[Research phase report](STRATEGY-SEARCH.md): six new offline hypothesis families,
+3,456 bounded parameter configurations, all trial/failure evidence retained, and
+development-selected candidates evaluated on later dates plus higher slippage.
+Completed 3,089 scoreable trials, 367 censored, zero failed; four of eighteen fixed
+candidates were positive later. Full Windows suite: 728 passed, zero failed,
+errored or skipped. No runtime/broker/production strategy changes or promotion.
+
+This implements the user's explicit research-search approval, not a validated
+trading edge or expansion into autonomous live agents. The legacy sample still
+has unknown provenance, incomplete coverage and prior exposure. Required next
+dependency is verified history and predeclared larger evaluation, followed by
+dated prop-account modeling. Keep the independent Practice certification gate.
+
 ## First provisional backtest — October 3, 2026 HST
 
 The user authorized starting backtesting. [Baseline report](FIRST-BACKTEST-BASELINE.md)
