@@ -14,6 +14,15 @@
 
 ## Phase-level development cadence
 
+- October 3, 2026: the user authorizes official TradingView MCP connection in
+  local Codex and interactive TradingView-library charts alongside the agents.
+  Keep MCP credentials outside Git and chart data under existing provenance and
+  archive isolation. This does not activate broker or standalone M7 services.
+  Selected future research target: Topstep $50K Trading Combine followed by
+  Express Funded Standard payout modeling (five non-consecutive $150+ net winning
+  days). Freeze the full applicable dated rules before implementing that model.
+  See docs/TRADINGVIEW-INTEGRATION.md for completed integration and pending checks.
+
 - October 2, 2026: Phase 2 is now authorized for implementation as a master
   dashboard with an interactive agent/node network, chart-linked inspectors,
   evidence timeline, applicable metrics and archived playback. The user also

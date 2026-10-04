@@ -24,6 +24,7 @@
     neuronField: null,
     fieldLabelTimer: null,
     playbackSession: 0,
+    interactiveChart: null,
   };
 
   const nodeNames = {
@@ -481,6 +482,20 @@
   function drawDeskChart() {
     const canvas = byId('desk-chart');
     if (!canvas || !masterVisible()) return;
+    if (model.interactiveChart) {
+      const source = chartBars(), frame = selectedFrame();
+      const result = model.interactiveChart.setSource({bars: source.bars,
+        identity: JSON.stringify([model.selectedRun, model.data && model.data.run_id,
+          frame && frame.provider, frame && frame.contract_id, frame && frame.connection_id, source.fallback]),
+        anchor: !source.fallback && frame && frame.chart_bar_anchor,
+        decision: !source.fallback && frame && frame.decision});
+      setText('desk-chart-basis', `${source.basis} · ${frame && frame.contract_id || 'contract unavailable'} · UTC`);
+      const empty = byId('desk-chart-empty');
+      empty.hidden = !result.error && result.count > 0;
+      empty.textContent = result.error || 'Select a frame with recorded bars.';
+      setText('desk-chart-time', frame ? `${timeLabel(frame.event_time || frame.occurred_at)} · ${frame.frame_id || 'frame ID unavailable'}` : '—');
+      return;
+    }
     const {context: ctx, width, height} = canvasSize(canvas);
     ctx.clearRect(0, 0, width, height);
     const source = chartBars();
@@ -1301,6 +1316,30 @@
   }
 
   function bindEvents() {
+    const chartContainer = byId('desk-interactive-chart');
+    if (chartContainer && window.PilotInteractiveChart) {
+      model.interactiveChart = window.PilotInteractiveChart.create(chartContainer, {
+        onReadout: text => setText('desk-chart-readout', text),
+        onSelect: time => {
+          // Only already-visible evidence may be selected from a candle.
+          const frames = asOfFrames();
+          const index = frames.findIndex(frame => window.PilotInteractiveChart.chartTime(frame.chart_bar_anchor) === time);
+          if (index >= 0) { stopPlayback(); selectFrame(index, false); }
+          else setText('desk-chart-readout', 'No agent frame was recorded for this candle in the visible evidence window.');
+        },
+      });
+    }
+    if (model.interactiveChart) {
+      byId('desk-chart').hidden = true;
+      chartContainer.hidden = false;
+    } else {
+      if (chartContainer) chartContainer.hidden = true;
+      setText('desk-chart-readout', 'Interactive library unavailable · static recorded-chart fallback');
+    }
+    for (const [id, method] of [['desk-chart-fit', 'fit'], ['desk-chart-latest', 'latest']]) {
+      const button = byId(id);
+      if (button) { button.disabled = !model.interactiveChart; button.addEventListener('click', () => model.interactiveChart && model.interactiveChart[method]()); }
+    }
     const fieldCanvas = byId('desk-neuron-field');
     const motionButton = byId('desk-motion');
     const activityLabel = byId('desk-field-activity');
@@ -1342,7 +1381,7 @@
     });
     window.addEventListener('resize', () => { if (masterVisible()) { drawDeskChart(); drawThroughput(); drawMonteCarlo(selectedResearch() && selectedResearch().monte_carlo); } });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && masterVisible()) refreshDesk(true); });
-    window.addEventListener('pagehide', () => { if (model.neuronField) model.neuronField.destroy(); });
+    window.addEventListener('pagehide', event => { if (event.persisted) return; if (model.neuronField) model.neuronField.destroy(); if (model.interactiveChart) model.interactiveChart.destroy(); });
   }
 
   window.__deskEvidence = {evidenceBuckets, frameNodeStatus, journalPrefix, recordKind};

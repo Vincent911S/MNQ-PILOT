@@ -1,5 +1,30 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## TradingView integration — October 3, 2026 HST
+
+User approved official MCP setup plus interactive agent-linked charts, starting
+from `dc8b93d` on `codex/tradingview-research-charts`. See
+[implementation report](TRADINGVIEW-INTEGRATION.md) for scope, files and limits.
+Local TradingView OAuth succeeded; endpoint and research/read tool allowlist were
+verified. This running chat did not reload the tools: a fresh Codex session must
+perform the first bounded symbol/bar read before claiming MCP data validation.
+Credentials/configuration are local and outside Git. M7 remains unactivated.
+
+Master desk now renders selected-source candles and volume with locally vendored
+TradingView Lightweight Charts 5.2.1, pan/zoom/crosshair, fit/latest controls and
+candle-to-agent evidence selection. Archive isolation and shadow labels remain.
+Windows: 717 Python + 18 JS passed, no failures/errors/skips. Synthetic desktop
+and 390px phone checks passed. Remote CI/macOS GUI are not yet verified here.
+Trading/risk/order/research calculations and existing runtime databases unchanged.
+
+Confirmed research target: Topstep $50K Trading Combine → Express Funded Standard,
+five non-consecutive $150+ net winning days per payout cycle. Full dated payout
+and account rules must be frozen before research modeling. No prop simulation or
+broker activation is included in this chart checkpoint. Recommended next work:
+finish the MCP read check, then the separately scoped M6-based prop-firm research
+baseline. Astra Medium is recommended for that research/account methodology.
+Isolated synthetic preview: http://127.0.0.1:18767/ (not phone-accessible localhost).
+
 ## Animated neuron field — October 3, 2026 HST
 
 User-requested visual refinement implemented on `codex/visual-neuron-field`,

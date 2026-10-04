@@ -54,3 +54,6 @@
 @media(max-width:480px){.desk-map{height:455px}.desk-node{min-width:54px;padding:4px}.desk-node span{font-size:6.5px;letter-spacing:0}.desk-node em{display:none}}
 @media(prefers-reduced-motion:reduce){.desk-node.event-pulse{animation:none}.desk-field-activity{text-shadow:none!important}}
 .desk-map .desk-node{max-width:108px}.desk-map .desk-node em{max-width:92px;overflow:hidden;text-overflow:ellipsis}.desk-map .node-research{left:87%}
+
+/* Local TradingView chart: preserve mobile page scrolling and explicit evidence basis. */
+.desk-chart-toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 20px 8px;flex-wrap:wrap}.desk-chart-readout{min-height:34px;padding:0 20px 8px;color:#94b5d4;font-size:11px;font-variant-numeric:tabular-nums;line-height:1.5}.desk-chart-wrap #desk-interactive-chart{position:absolute;inset:0}.desk-chart-wrap [hidden]{display:none!important}.desk-chart-wrap>p{pointer-events:none;z-index:2}.desk-chart-attribution{padding:0 20px 15px;font-size:10px;color:#8296ab;line-height:1.6}.desk-chart-attribution a{color:#69bbff}

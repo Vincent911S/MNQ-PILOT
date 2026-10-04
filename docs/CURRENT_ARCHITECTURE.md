@@ -1,5 +1,14 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## TradingView chart adapter and local research connector — October 3, 2026
+
+[TradingView integration](TRADINGVIEW-INTEGRATION.md) adds a passive local
+Lightweight Charts renderer to the master desk. Existing recorded-frame data
+selection owns provenance; the adapter owns display, viewport and interaction.
+Backend additions are two explicit static asset routes only. The separately
+configured Codex MCP has successful OAuth but awaits a new-session read check.
+It does not connect M7, route orders or provide the embedded chart's market data.
+
 ## Animated neuron presentation — October 3, 2026 HST
 
 [Neuron-field refinement](VISUAL-NEURON-FIELD.md) adds a passive canvas renderer

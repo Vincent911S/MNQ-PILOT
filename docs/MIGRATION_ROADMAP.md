@@ -1,5 +1,16 @@
 # MNQ PILOT migration roadmap
 
+## TradingView integration and selected research target — October 3, 2026
+
+The user approved official TradingView MCP connection and interactive charts
+alongside the agents. [Report](TRADINGVIEW-INTEGRATION.md): local OAuth succeeded;
+first authenticated tool read awaits a fresh Codex session. Local chart integration
+passes 717 Python + 18 JS tests and synthetic desktop/phone QA. Trading behavior
+and M7 service activation are unchanged; this does not start phases 4–6.
+The next research target is Topstep $50K Combine → Express Funded Standard
+(five non-consecutive $150+ net winning days), with full dated rules still to be
+frozen and modeled. Start with existing M6 baseline evidence, not claimed edge.
+
 ## Neuron-field visual refinement — October 3, 2026 HST
 
 The user-requested colorful individual-neuron animation is implemented as a

@@ -1,4 +1,5 @@
 'use strict';
+require('./test_interactive_chart.js');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -43,7 +44,7 @@ function allChildren(root) {
 }
 const renderedText = root => allChildren(root).map(value=>value.textContent||'').filter(Boolean).join(' | ');
 
-async function boot({supervision, supervisionError = false, mode = 'live', noCanvas = false} = {}) {
+async function boot({supervision, supervisionError = false, mode = 'live', noCanvas = false, frames = [], interactive = false} = {}) {
   const elements = new Map();
   const getElement = id => {if(!elements.has(id))elements.set(id,fakeElement(id));return elements.get(id)};
   const panel = fakeElement('supervision-panel');
@@ -51,18 +52,38 @@ async function boot({supervision, supervisionError = false, mode = 'live', noCan
     querySelector(selector){return selector==='.desk-supervision-panel'?panel:null},
     createElement(tag){return fakeElement('',String(tag).toUpperCase())},
     createElementNS(_,tag){return fakeElement('',String(tag).toUpperCase())},addEventListener(){}};
-  const window = {devicePixelRatio:1,addEventListener(){},setInterval(){return 1},clearInterval(){},setTimeout(){return 1}};
+  const windowEvents = {}, chartSources = [];
+  let chartSelect;
+  const window = {devicePixelRatio:1,addEventListener(name,fn){windowEvents[name]=fn},setInterval(){return 1},clearInterval(){},setTimeout(){return 1}};
+  if (interactive) window.PilotInteractiveChart = {chartTime:t=>Date.parse(t)/1000,create(_, options){
+    chartSelect=options.onSelect;
+    return {setSource(source){chartSources.push(source);return {count:source.bars.length}},fit(){},latest(){},destroy(){}};
+  }};
   if (noCanvas) window.createNeuronField = () => null;
   const fetchCalls=[];
   const fetch=async url=>{fetchCalls.push(String(url));
     if(String(url).startsWith('/api/supervision')){if(supervisionError)throw Error('private upstream text must not render');return{ok:true,async json(){return supervision}}}
     if(String(url).startsWith('/api/desk-research'))return{ok:true,async json(){return{schema_version:1,status:'insufficient_data',source:'paper',strategies:[],limitations:[]}}};
-    return{ok:true,async json(){return{schema_version:2,mode,run_id:mode==='archive'?'archive.jsonl':null,runs:[],runtime:null,records:[],frames:[],truncated:false,integrity:'not_available'}}}};
+    return{ok:true,async json(){return{schema_version:2,mode,run_id:mode==='archive'?'archive.jsonl':null,runs:[],runtime:null,records:[],frames,truncated:false,integrity:'not_available'}}}};
   const source=fs.readFileSync(path.join(__dirname,'..','dist','desk.js'),'utf8');
   vm.runInNewContext(source,{document,window,fetch,console,Intl,Date,Number,JSON,String,Array,Math,Promise,URL},{filename:'desk.js'});
   for(let index=0;index<6;index+=1)await new Promise(resolve=>setImmediate(resolve));
-  return{getElement,fetchCalls,panel,window};
+  return{getElement,fetchCalls,panel,window,windowEvents,chartSources,chartSelect};
 }
+
+test('interactive desk isolates archive prices and candle clicks cannot jump to future evidence',async()=>{
+  const first='2026-10-02T18:00:00Z',second='2026-10-02T18:01:00Z';
+  const candle=t=>[t,100,102,99,101,20];
+  const frames=[{frame_id:'a',contract_id:'MNQ-A',chart_bar_anchor:first,bars:[candle(first)]},
+    {frame_id:'b',contract_id:'MNQ-A',chart_bar_anchor:second,bars:[candle(first),candle(second)]}];
+  const page=await boot({supervision:disabled,mode:'archive',frames,interactive:true});
+  assert.equal(page.chartSources.at(-1).bars.length,2);
+  page.windowEvents['pilot:state']({detail:{chart:{bars:[[second,900,902,899,901,999]]}}});
+  assert.equal(page.chartSources.at(-1).bars[0].open,100);
+  page.chartSelect(Date.parse(first)/1000);assert.equal(page.chartSources.at(-1).bars.length,1);
+  page.chartSelect(Date.parse(second)/1000);assert.equal(page.chartSources.at(-1).bars.length,1);
+  assert.equal(page.getElement('desk-chart').hidden,true);
+});
 
 const disabled={schema_version:1,status:'disabled',controls_trading:false,
   configuration:{model_status:'disabled',news_status:'disabled'},jobs:[],
