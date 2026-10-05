@@ -1,5 +1,35 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Delayed startup blocked; approval revalidation — October 5, 2026 HST
+
+The v7 launcher opened at 03:47 HST but execution began at 11:46 HST, during
+the local calendar's closed interval. It immediately requested
+SESSION_CLOSED_OR_UNVERIFIED; zero prints/signals/orders/trades were recorded.
+FINAL reports NO_VALIDATED_MARKET_SNAPSHOT and review_required. Two readbacks
+showed empty exposure and unchanged balance, but this was not a completed test.
+The source manifest approval expired at 06:46 HST: v7 validated it before the
+interactive wait and failed to recheck after that wait. No order was attempted.
+
+V8 revalidates the unchanged manifest, approval flags, source hashes, expiry and
+existing session gate before setup and after credentials, initial preflight,
+console consent and final preflight. No strategy, sizing, risk, signal, market
+freshness or broker mutation semantics changed. This closes delayed-start
+authorization, not the unresolved earlier intermittent feed fault.
+
+Fresh read-only evidence at 11:48 HST reconciled this zero-order failure through
+the existing append-only resolver. Original plan/preflight/journal/receipts/FINAL
+hashes are unchanged; reservation bytes archived. Manifest separately backed up
+and disarmed. The local calendar permits startup from 12:00 HST (22:00 UTC);
+provider availability still requires observation. Next step: a fresh read-only
+account baseline in that new trading session, then reviewed local arming and
+user console consent for the same bounded Practice envelope. Do not reuse the
+expired manifest or delete preserved evidence. See [report](PRACTICE-STARTUP-REVALIDATION.md).
+
+Verification: **852 Python tests passed, 0 failed, 0 errored, 0 skipped** on
+Windows, including nine new startup regressions. UI unchanged; last JavaScript
+result 40 passed. macOS untested. No authenticated execution launched for v8.
+
+
 ## Read-only connection check passed — October 5, 2026, 03:44 HST
 
 User-operated v7 preview on source `370b572` ran the full 20 minutes, recording

@@ -1,5 +1,15 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Practice startup approval revalidation — October 5, 2026 HST
+
+V8 revalidates the complete local approval, exact source hashes, expiry and
+existing session gate after each interactive/preflight wait and before feed
+startup. Closed-session initial launches fail before credentials/reservation.
+Already-started lifecycle/protection behavior is unchanged; expiry does not
+disable protective exits. This fixes an observed long-open launcher carrying
+expired startup approval forward. [Report](PRACTICE-STARTUP-REVALIDATION.md).
+
+
 ## Persistent Practice feed diagnostics — October 5, 2026 HST
 
 [V7 connection investigation](PRACTICE-CONNECTION-DIAGNOSTICS.md) retains fixed

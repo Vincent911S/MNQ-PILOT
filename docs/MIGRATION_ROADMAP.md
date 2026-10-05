@@ -1,5 +1,16 @@
 # MNQ PILOT migration roadmap
 
+## Practice delayed-start correction — October 5, 2026 HST
+
+The next v7 attempt started during the closed session after an eight-hour
+interactive delay; no prints or orders occurred. V8 rechecks startup approval
+and session eligibility after all setup waits. Fresh read-only evidence resolved
+the zero-order failure without modifying its original artifacts. Execution is
+disarmed pending a fresh next-session account baseline and local confirmation.
+This is an authorization bug fix, not altered strategy/risk or a new phase.
+See [report](PRACTICE-STARTUP-REVALIDATION.md).
+
+
 ## Practice connection observation passed — October 5, 2026 HST
 
 The v7 read-only 20-minute provider check completed with 141,283 prints, 19

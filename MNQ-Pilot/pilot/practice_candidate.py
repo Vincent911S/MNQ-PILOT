@@ -42,6 +42,23 @@ def baseline_fingerprint(preflight):
     return digest({key: preflight[key] for key in ('account', 'contract', 'session_orders', 'session_trades')})
 
 
+def validate_start_approval(manifest_path, manifest):
+    """Revalidate after interactive/network waits; never carry stale consent forward."""
+    if json.loads(manifest_path.read_text()) != manifest:
+        raise PracticeFault('Local approval changed; restart and review required')
+    policy = PracticePolicy(**manifest['policy'])
+    if not policy.approved or not policy.prior_review_complete:
+        raise PracticeFault('Review and exact test approval required before execution')
+    if manifest['source_sha256'] != source_hashes():
+        raise PracticeFault('Code changed since local review')
+    if not 0 < (stamp(manifest['expires_at'])-now()).total_seconds() <= 86400:
+        raise PracticeFault('Approval expired or validity exceeds one day')
+    try:
+        session_check(now())
+    except ValueError:
+        raise PracticeFault('Session closed, near close, or calendar unverified') from None
+
+
 class CandidateRun:
     def __init__(self, api, policy, journal, feed, cfg, spec, path, start_balance,
                  *, execute=False, preview_seconds=60, clock=now, monotonic=time.monotonic, sleep=time.sleep):
@@ -528,12 +545,7 @@ def main(argv=None):
         manifest = json.loads(manifest_path.read_text())
         policy = PracticePolicy(**manifest['policy'])
         if args.execute:
-            if not policy.approved or not policy.prior_review_complete:
-                raise PracticeFault('Review and exact test approval required before execution')
-            if manifest['source_sha256'] != source_hashes():
-                raise PracticeFault('Code changed since local review')
-            if not 0 < (stamp(manifest['expires_at'])-now()).total_seconds() <= 86400:
-                raise PracticeFault('Approval expired or validity exceeds one day')
+            validate_start_approval(manifest_path, manifest)
         else:
             policy = replace(policy, approved=False)
         retained_runs(REPORTS, policy.account_id)
@@ -548,6 +560,8 @@ def main(argv=None):
         username, key = collect_credentials()
         api = CandidateClient(username, key, policy)
         del username, key
+        if args.execute:
+            validate_start_approval(manifest_path, manifest)
         preflight = collect_preflight(api, policy.account_id)
         policy.account([preflight['account']])
         fingerprint = baseline_fingerprint(preflight)
@@ -570,6 +584,7 @@ def main(argv=None):
         cfg = paper_config(Config(**json.loads((ROOT/'config'/'forward-settings.json').read_text())), 'all', 'scalp')
         cfg.validate()
         if args.execute:
+            validate_start_approval(manifest_path, manifest)
             phrase = f'APPROVE CANDIDATE {policy.account_id} FIVE TO TEN MNQ'
             print('Practice:', policy.account_id, policy.account_name)
             print('MNQZ6 band 2.5R SHORT; 5–10 contracts, max 3 entries / 2 losses per trading day.')
@@ -580,9 +595,11 @@ def main(argv=None):
             if input('Type ' + phrase + ': ').strip() != phrase:
                 raise PracticeFault('Local confirmation not supplied')
             # Interactive delay cannot carry stale preflight permission forward.
+            validate_start_approval(manifest_path, manifest)
             fresh = collect_preflight(api, policy.account_id)
             if baseline_fingerprint(fresh) != fingerprint or any(i != 'SESSION_ACTIVITY_REQUIRES_RISK_BASELINE_RECONCILIATION' for i in fresh['issues']):
                 raise PracticeFault('Account changed after consent')
+            validate_start_approval(manifest_path, manifest)
         feed = CandidateFeed(api, policy.contract_id)
         feed.start()
         run = CandidateRun(api, policy, journal, feed, cfg, spec, path, balance,
