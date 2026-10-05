@@ -14,6 +14,14 @@
 
 ## Phase-level development cadence
 
+- October 4, 2026: the user authorizes isolated live-data forward paper testing
+  of the eighteen frozen research candidates. See docs/FORWARD-PAPER-TESTING.md.
+  This permits a bounded market-data-only collector, shared signal/tick-paper
+  execution, receipt-aware replay, tests, documentation and feature publication.
+  It does not authorize broker orders, candidate retuning/promotion, autonomous
+  Practice trading or the remaining broader Visual Desk phases. Preserve every
+  run, including zero-trade, incomplete and censored observations.
+
 - October 3, 2026: the user explicitly approves new offline strategy-family
   research and thousands of parameter trials within MNQ PILOT. See
   docs/STRATEGY-SEARCH.md. This permits bounded research implementation, tests,

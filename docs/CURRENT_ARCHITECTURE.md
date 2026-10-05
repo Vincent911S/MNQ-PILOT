@@ -1,5 +1,20 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Standalone frozen-candidate forward paper testing — October 4, 2026 HST
+
+[Forward testing](FORWARD-PAPER-TESTING.md) adds a separate user-operated
+`forward_live` process, not an App/production strategy registration. Its client
+blocks account/order routes at call and transport boundaries. A bounded queue
+separates the market socket from one state-owning consumer. `forward_paper`
+reuses completed-bar research calculations and the existing tick-paper Engine,
+with separate accounts for the eighteen frozen candidates. Receipt-time gates,
+partial-minute exclusion and censoring prevent fabricated reconnect outcomes.
+`forward_replay` reuses the same consumer with recorded processing/receipt times;
+source/calendar/input hashes must match. Fresh-run accounts are not a continuous
+multi-day prop account model. Runtime credentials, receipts and reports stay
+ignored; existing databases and trading paths are untouched. Provider operation
+and complete-session evidence are still pending local launch.
+
 ## Offline strategy-family screening — October 3, 2026 HST
 
 [Strategy search](STRATEGY-SEARCH.md) adds a standalone research CLI, frozen

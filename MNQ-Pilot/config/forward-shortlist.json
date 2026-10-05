@@ -1,0 +1,200 @@
+[
+  {
+    "variant": {
+      "buffer": 0.5,
+      "direction": "long",
+      "family": "opening_breakout",
+      "lookback": 30,
+      "reward_risk": 3.0,
+      "stop_atr": 1.5
+    },
+    "variant_id": "6fbe7fb9744c21bb56e9"
+  },
+  {
+    "variant": {
+      "buffer": 0.5,
+      "direction": "both",
+      "family": "opening_breakout",
+      "lookback": 30,
+      "reward_risk": 3.0,
+      "stop_atr": 1.5
+    },
+    "variant_id": "1d5032fffe280b0cb9f9"
+  },
+  {
+    "variant": {
+      "buffer": 0.25,
+      "direction": "long",
+      "family": "opening_breakout",
+      "lookback": 30,
+      "reward_risk": 3.0,
+      "stop_atr": 1.5
+    },
+    "variant_id": "d4ebbad2f7dd3b7d868a"
+  },
+  {
+    "variant": {
+      "buffer": 0.5,
+      "direction": "short",
+      "family": "opening_reversal",
+      "lookback": 10,
+      "reward_risk": 3.0,
+      "stop_atr": 0.75
+    },
+    "variant_id": "fbd3b32f7d0be25287d7"
+  },
+  {
+    "variant": {
+      "buffer": 0.5,
+      "direction": "short",
+      "family": "opening_reversal",
+      "lookback": 10,
+      "reward_risk": 2.5,
+      "stop_atr": 0.75
+    },
+    "variant_id": "338409a9ef0bba1df19f"
+  },
+  {
+    "variant": {
+      "buffer": 0.5,
+      "direction": "short",
+      "family": "opening_reversal",
+      "lookback": 10,
+      "reward_risk": 2.0,
+      "stop_atr": 0.75
+    },
+    "variant_id": "74aede7276d81a6189b0"
+  },
+  {
+    "variant": {
+      "buffer": 0.25,
+      "direction": "short",
+      "family": "channel_breakout",
+      "lookback": 10,
+      "reward_risk": 2.0,
+      "stop_atr": 0.75
+    },
+    "variant_id": "5d2e460d5da92f815151"
+  },
+  {
+    "variant": {
+      "buffer": 0.0,
+      "direction": "both",
+      "family": "channel_breakout",
+      "lookback": 10,
+      "reward_risk": 2.0,
+      "stop_atr": 1.5
+    },
+    "variant_id": "b7bb337da979cb0072d5"
+  },
+  {
+    "variant": {
+      "buffer": 0.0,
+      "direction": "both",
+      "family": "channel_breakout",
+      "lookback": 15,
+      "reward_risk": 2.0,
+      "stop_atr": 1.5
+    },
+    "variant_id": "1e03e87c9d9aacd905ce"
+  },
+  {
+    "variant": {
+      "buffer": 0.0,
+      "direction": "long",
+      "family": "ema_pullback",
+      "lookback": 10,
+      "reward_risk": 1.5,
+      "stop_atr": 1.0
+    },
+    "variant_id": "a91badb824c239379ac7"
+  },
+  {
+    "variant": {
+      "buffer": 0.25,
+      "direction": "both",
+      "family": "ema_pullback",
+      "lookback": 30,
+      "reward_risk": 3.0,
+      "stop_atr": 1.0
+    },
+    "variant_id": "c400f70b8d0b6ec208ae"
+  },
+  {
+    "variant": {
+      "buffer": 0.0,
+      "direction": "long",
+      "family": "ema_pullback",
+      "lookback": 30,
+      "reward_risk": 3.0,
+      "stop_atr": 1.0
+    },
+    "variant_id": "96a74d4cabcaf2e5dd5b"
+  },
+  {
+    "variant": {
+      "buffer": 0.0,
+      "direction": "both",
+      "family": "vwap_reversion",
+      "lookback": 10,
+      "reward_risk": 3.0,
+      "stop_atr": 0.5
+    },
+    "variant_id": "3086ab6e0108fefed67b"
+  },
+  {
+    "variant": {
+      "buffer": 0.5,
+      "direction": "both",
+      "family": "vwap_reversion",
+      "lookback": 10,
+      "reward_risk": 1.5,
+      "stop_atr": 1.0
+    },
+    "variant_id": "c3ba215317820ac31447"
+  },
+  {
+    "variant": {
+      "buffer": 0.5,
+      "direction": "short",
+      "family": "vwap_reversion",
+      "lookback": 10,
+      "reward_risk": 1.5,
+      "stop_atr": 1.0
+    },
+    "variant_id": "05fb184db2ad14422a24"
+  },
+  {
+    "variant": {
+      "buffer": 0.25,
+      "direction": "short",
+      "family": "band_reversion",
+      "lookback": 10,
+      "reward_risk": 3.0,
+      "stop_atr": 0.5
+    },
+    "variant_id": "6cf4182c3339b17a0f6a"
+  },
+  {
+    "variant": {
+      "buffer": 0.25,
+      "direction": "short",
+      "family": "band_reversion",
+      "lookback": 10,
+      "reward_risk": 2.0,
+      "stop_atr": 0.5
+    },
+    "variant_id": "d88b167f7c26dd6791e6"
+  },
+  {
+    "variant": {
+      "buffer": 0.25,
+      "direction": "short",
+      "family": "band_reversion",
+      "lookback": 10,
+      "reward_risk": 2.5,
+      "stop_atr": 0.5
+    },
+    "variant_id": "cb7c153a766c62a6e1f9"
+  }
+]

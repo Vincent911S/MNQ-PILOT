@@ -1,5 +1,18 @@
 # MNQ PILOT migration roadmap
 
+## Forward paper research authorized — October 4, 2026 HST
+
+The user approves prospective live-data paper testing of all eighteen frozen
+candidates. [Scope and operation](FORWARD-PAPER-TESTING.md): isolated market-only
+client, completed-bar shared hypotheses, shared tick-paper execution, separate
+accounts, archived receipt evidence and deterministic economic replay. This is
+not candidate promotion, broker activation or authorization of the entire
+remaining Visual Desk plan. Existing offline evidence and failures are retained.
+Next operational gate: local authenticated launch and truthful full-session
+coverage/fill/replay evidence. Do not claim this merely from synthetic tests.
+Broader historical coverage, dated Topstep account modeling and unresolved
+Practice certification remain separate dependencies for later promotion.
+
 ## Identified-history evaluation checkpoint — October 4, 2026 HST
 
 [Report](IDENTIFIED-HISTORY-VALIDATION.md): authorized read-only Topstep download

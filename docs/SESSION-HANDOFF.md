@@ -1,5 +1,34 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Forward paper implementation — October 4, 2026 HST
+
+User approved moving to live-data simulated forward testing. Feature branch:
+`codex/forward-paper-testing`, based on clean `ec813bf`.
+[Runbook and limits](FORWARD-PAPER-TESTING.md) describes the separate launcher,
+all eighteen frozen candidates and frozen historical-evaluation settings.
+New market-only collector, single-consumer research state and matching replay
+reuse existing calculations/paper mechanics. No production strategy, risk, order,
+runtime DB or dashboard changes. All real orders remain disabled in this path.
+No authenticated forward run has been performed yet; local credentials and an
+uninterrupted NY session are the next operational dependency. Start before
+09:30 NY for full opening/VWAP coverage; no historical warm-start is implied.
+Keep the computer awake and close competing Topstep browser/API sessions.
+Use `MNQ-Pilot/Start-Forward-Paper.cmd`; the console/status file are the current
+viewing path, not the synthetic desk preview. Each new run has separate accounts;
+never combine their P&L as one continuous prop account path. The prior twenty
+session/thirty trade support floor is not a claim of statistical sufficiency.
+Final Windows suite: **742 passed, 0 failed, 0 errored, 0 skipped**, including
+fourteen new forward tests and nonempty economic replay. macOS not run for this
+phase. Publish this feature branch only; no merge or runtime artifacts.
+
+The preceding bounded Practice run really filled/closed one MNQ, observed the
+correct signed native bracket, and ended with five empty exposure readbacks.
+It remains REVIEW_REQUIRED: the market-validity trigger is unresolved; the user
+attributes a $0.50 balance discrepancy to commissions, without a verified API
+fee mapping yet. Its journal and prior rejected attempt remain preserved.
+Local Practice manifest approval was disabled again; do not rerun or reset it
+as part of this paper research. No new Practice attempt is authorized here.
+
 ## Identified Topstep history and frozen-candidate check — October 4, 2026 HST
 
 Resumed the user-authorized read-only acquisition after local masked login.
