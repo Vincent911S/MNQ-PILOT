@@ -1,5 +1,36 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Observed non-price quote parser fix — October 5, 2026 HST
+
+At 12:34:27 HST, the v8 execution stopped with CONNECTION_FAULT / Missing event
+timestamp at market_message. Its last diagnostic is a matching-contract/symbol
+GatewayQuote with lastUpdated but no timestamp, bestBid, bestAsk, lastPrice or
+price. 2,281 trade receipts, 100 account readbacks and four completed candles;
+zero signals/intents/trades. Verified FINAL is stopped_early, reconciled flat,
+balance unchanged. No failed-run resolution is needed: normal flat shutdown
+already released the reservation and preserved its bytes.
+
+V9 ignores matching quote patches containing neither bid nor ask before requiring
+a price event timestamp. It never advances price/receipt freshness or creates a
+trade from such a patch. Actual side updates and GatewayTrade still require
+timestamps; null/invalid prices, identity mismatches and stale values still fail.
+Captured diagnostic reconstruction reproduces the old exception and passes the
+new parser. The raw full message was not retained; unknown omitted fields are
+not inferred. [Report and validation](PRACTICE-METADATA-QUOTE-FIX.md).
+
+This proves this run's parser failure, not the unknown cause of earlier generic
+faults. No signal, risk, sizing, bracket or order rules change. No automatic
+reconnect, fallback timestamp or mutation retry was added. Next: user-operated
+bounded Practice rerun under current reviewed source, same envelope and fresh
+preflight/console consent; end-to-end fills/protection remain unverified.
+
+Verification: **860 Windows Python tests passed, 0 failed, 0 errored, 0 skipped**,
+including eight new parser regressions. UI unchanged (last JS result 40 passed).
+macOS and real-provider v9 continuation remain unverified. All old artifacts and
+runtime databases are preserved; local re-arming requires a separate verified
+manifest backup and current source/baseline binding before user console consent.
+
+
 ## New-session baseline verified — October 5, 2026, 12:25 HST
 
 User-operated read-only preflight completed at 12:24:58 HST with no issues,

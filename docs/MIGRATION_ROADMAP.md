@@ -1,5 +1,15 @@
 # MNQ PILOT migration roadmap
 
+## Practice quote parser failure isolated — October 5, 2026 HST
+
+V8's bounded execution captured Missing event timestamp on a price-less quote
+patch. V9 ignores these non-BBO patches without refreshing price freshness;
+strict validation of actual prices/trades remains. No orders occurred and final
+flat reconciliation passed. Next is corrected provider execution observation,
+not another architecture phase or candidate/risk change. Earlier uninstrumented
+fault causes remain unknown. [Report](PRACTICE-METADATA-QUOTE-FIX.md).
+
+
 ## Practice delayed-start correction — October 5, 2026 HST
 
 The next v7 attempt started during the closed session after an eight-hour

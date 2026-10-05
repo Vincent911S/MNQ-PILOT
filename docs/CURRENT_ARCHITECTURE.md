@@ -1,5 +1,14 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Non-price quote patches — October 5, 2026 HST
+
+V9's shared isolated Practice feed ignores matching GatewayQuote patches with
+neither bestBid nor bestAsk without refreshing any price/event/receipt time.
+Identity is still checked, and real bid/ask updates and trades still require
+their own timestamp. lastUpdated is not substituted. This handles a captured
+price-less patch that previously halted the runner. [Report](PRACTICE-METADATA-QUOTE-FIX.md).
+
+
 ## Practice startup approval revalidation — October 5, 2026 HST
 
 V8 revalidates the complete local approval, exact source hashes, expiry and

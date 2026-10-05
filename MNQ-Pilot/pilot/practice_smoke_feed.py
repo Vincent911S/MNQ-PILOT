@@ -128,10 +128,14 @@ class SmokeFeed:
                         sample[key] = value
                 self.observations.append(sample)
                 self.observations = self.observations[-20:]
-                when = event_time(row.get('timestamp'))
                 if target == 'GatewayQuote':
                     if row.get('symbol') != 'F.US.MNQ':
                         raise FeedError('Quote symbol mismatch')
+                    # Some observed quote patches contain metadata only. They
+                    # cannot update BBO, refresh its age, or become a trade.
+                    if 'bestBid' not in row and 'bestAsk' not in row:
+                        continue
+                    when = event_time(row.get('timestamp'))
                     # GatewayQuote is a patch: absent sides are unchanged, not
                     # missing prices or proof that a previously seen side is fresh.
                     # Validate all present sides before publishing either one.
@@ -149,6 +153,7 @@ class SmokeFeed:
                 else:
                     if row.get('symbolId') != 'F.US.MNQ':
                         raise FeedError('Trade symbol mismatch')
+                    when = event_time(row.get('timestamp'))
                     if self.trade and when < self.trade[1]:
                         raise FeedError('Regressing trade time')
                     self.trade = (price(row.get('price')), when, received)
