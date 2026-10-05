@@ -1,5 +1,20 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## New-session baseline verified — October 5, 2026, 12:25 HST
+
+User-operated read-only preflight completed at 12:24:58 HST with no issues,
+matching dedicated Practice account/contract and two empty order/position reads.
+Retained evidence and continuous account history reconcile; current-session
+entry/loss counters are zero. The existing calendar permits startup.
+
+The identical previously approved envelope is locally prepared against source
+`e2c2cfa` and this new-session baseline, after a byte-verified manifest backup.
+Approval expires at 15:25:51 HST today. The next execution still requires fresh
+preflight and exact user console consent; v8 rechecks approval/session eligibility
+after each setup wait. No new order evidence exists yet. Strategy/risk limits
+unchanged; last suite 852 Python passed, UI unchanged (40 JS previously passed).
+
+
 ## Delayed startup blocked; approval revalidation — October 5, 2026 HST
 
 The v7 launcher opened at 03:47 HST but execution began at 11:46 HST, during
