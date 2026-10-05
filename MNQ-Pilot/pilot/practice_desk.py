@@ -49,7 +49,7 @@ def practice_document(root, selected=None, now=None):
     # Whitelist the workspace boundary; never forward raw journals or manifests.
     for key in ('status', 'snapshot_at', 'run_id', 'orders_enabled', 'phase', 'reason',
                 'account', 'contract_id', 'candidate_id', 'prices', 'position', 'orders',
-                'metrics', 'trades', 'equity', 'events', 'limitations'):
+                'metrics', 'trades', 'equity', 'events', 'limitations', 'account_read_at'):
         if key in value:
             doc[key] = value[key]
     age = (now - stamp(doc['snapshot_at'])).total_seconds()
@@ -59,6 +59,11 @@ def practice_document(root, selected=None, now=None):
                    reason='Practice snapshots stopped updating; current broker exposure is unknown.')
     if file == 'FINAL.json':
         doc['orders_enabled'] = False
+    doc['is_final'] = file == 'FINAL.json'
+    doc['reconciled_flat'] = doc['is_final'] and value.get('reconciled_flat') is True
+    account_age = (now - stamp(doc['account_read_at'])).total_seconds() if doc.get('account_read_at') else None
+    doc['account_snapshot_fresh'] = (not doc['is_final'] and account_age is not None and
+                                     0 <= account_age <= 2 and doc['status'] in ('preview', 'running'))
     doc['mode'] = 'PRACTICE PREVIEW' if records[paths.index(path)]['mode'] == 'preview' else 'PRACTICE'
     return doc
 

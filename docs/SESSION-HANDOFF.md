@@ -1,5 +1,46 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Readback scheduling and preview display corrected — October 4, 2026 HST
+
+Implemented on `codex/practice-strategy-desk`, starting from `dafa076`.
+Experimental runner version `practice-candidate-v2` moves full account/history
+readbacks into a single read-only worker. The main thread continuously consumes
+market receipts and remains the only owner of signals, risk, journal and order
+state. Worker requests/results are bounded to one outstanding batch, results
+are consumed once, and errors/late results halt. Shutdown cancels between
+endpoints, joins the worker, and latches mutation denial before credential cleanup.
+
+Entry authorization now uses the last reconciled complete snapshot, no more
+than two seconds old at HTTP dispatch, rather than starting another synchronous
+five-endpoint read at signal time. Any pending/unconsumed readback blocks writes;
+after a mutation a new read is required before another entry. The existing
+ten-second full-snapshot bound, two-second market freshness, ownership checks,
+native protections, account limits and uncertain-order no-retry rules remain.
+This is a documented scheduling change in the isolated disarmed experiment;
+production/legacy strategy, risk and execution code were not edited.
+
+The dashboard honors hidden empty-chart text, restores warmup/observing when
+market validity returns, labels normal completion distinctly, and displays
+archived confirmed-flat evidence as "FLAT AT END" with monitoring stopped.
+Old FINAL/REVIEW records are unchanged. Current account freshness is separate
+from UI/market refresh; stale positions are explicitly last-recorded observations.
+
+Verification: **793 Python + 33 distinct JavaScript tests passed; 0 failed,
+0 errored, 0 skipped** on Windows. A mocked 2.15-second readback plus continuously
+arriving trades produced no freshness resets; pending/stale reads block entries,
+expired/failed results halt, cancellation stops subsequent endpoints, and worker
+cleanup is verified. Independent scoped safety review found no concrete blocker.
+Updated display verified against the preserved archive. macOS remains untested.
+
+**Next: repeat `MNQ-Pilot/Check-Practice-Candidates.cmd` locally.** Credentials
+must be entered by the user. Require matching new source hashes, validated
+market/account, fresh readbacks, no local-age resets from readback starvation,
+zero mutation intents, unchanged balance and confirmed-flat duration completion.
+Retain all failures and do not waive provider/freshness issues. Orders remain
+disarmed; local manifest approvals were not changed. After clean provider
+evidence, review and obtain the exact bounded order-envelope approval before
+arming. No live-readback or order-certification pass is claimed from mocks.
+
 ## First candidate preview reviewed — October 4, 2026, 23:12 HST
 
 User completed `practice-run-20261005T091106Z-610e5d43` on code `7021831`.

@@ -260,6 +260,7 @@ class RunTests(unittest.TestCase):
         s={'positions':[],'open':[],'orders':[],'trades':[],'account':{'balance':150000.}}
         event=TradeEvent(POLICY.contract_id,'connection',1,NOW,NOW,23000.,1,-1)
         with patch.object(self.run.feed,'snapshot',return_value=prices()),patch.object(self.run,'read',return_value=s),patch.object(self.api,'mutate',return_value={'success':True,'orderId':1}) as dispatch:
+            self.run.observe()
             self.run.consume(event)
             self.assertEqual(dispatch.call_count,1)
             payload=dispatch.call_args.args[2]
@@ -282,8 +283,28 @@ class RunTests(unittest.TestCase):
         s={'positions':[],'open':[],'orders':[{'id':999}],'trades':[],'account':{'balance':150000.}}
         with patch.object(self.run.feed,'snapshot',return_value=prices()),patch.object(self.run,'read',return_value=s),patch.object(self.api,'mutate') as dispatch:
             with self.assertRaisesRegex(ValueError,'Unexpected account activity'):
-                self.run.consume(TradeEvent(POLICY.contract_id,'connection',1,NOW,NOW,23000.,1,-1))
+                self.run.observe()
         dispatch.assert_not_called()
+
+    def test_pending_or_stale_readback_blocks_signal_without_dispatch(self):
+        for pending,age in ((True,0),(False,3),(False,-1)):
+            self.run.active=None;self.run.execute=True;self.run.last_signal=None
+            self.run.readbacks=SimpleNamespace(pending=pending)
+            self.run.last_read=NOW-timedelta(seconds=age)
+            self.run.entry_snapshot={'positions':[],'open':[],'orders':[],'trades':[],
+                                     'account':{'balance':150000.}}
+            self.run.market=SimpleNamespace(atr=4.,update=lambda _:None,signals=lambda _:[signal()])
+            with patch.object(self.run.feed,'snapshot',return_value=prices()),patch.object(self.api,'mutate') as dispatch:
+                self.run.consume(TradeEvent(POLICY.contract_id,'connection',self.run.sequence+1,NOW,NOW,23000.,1,-1))
+            dispatch.assert_not_called()
+            self.assertEqual(self.run.events[-1]['event'],'entry_blocked')
+
+    def test_all_mutation_routes_block_during_readback_before_intent(self):
+        self.api.readback_pending=lambda:True
+        for route,payload in (('Order/place',{}),('Order/cancel',{}),('Position/closeContract',{})):
+            with self.assertRaisesRegex(ValueError,'readback is pending'):
+                self.api.mutate(self.j,route,payload)
+        self.assertFalse(self.j.used)
 
     def test_missing_protection_requests_one_close_with_brackets_retained(self):
         s=snapshot();s['open']=[]

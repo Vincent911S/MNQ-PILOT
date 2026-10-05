@@ -51,6 +51,14 @@ class DeskTests(unittest.TestCase):
         for value in ('../secret','C:/Windows','practice-run-missing'):
             with self.assertRaises(ValueError):practice_document(self.reports,value,now=NOW)
 
+    def test_final_flat_is_historical_not_fresh_current_exposure(self):
+        j=self.new_run()
+        j.finish({'status':'stopped','snapshot_at':NOW.isoformat(),'reconciled_flat':True,
+                  'account_read_at':NOW.isoformat(),'orders_enabled':True})
+        d=practice_document(self.reports,now=NOW+timedelta(days=1))
+        self.assertTrue(d['is_final']);self.assertTrue(d['reconciled_flat'])
+        self.assertFalse(d['account_snapshot_fresh']);self.assertFalse(d['orders_enabled'])
+
     def test_http_blocks_mutations_and_foreign_hosts(self):
         self.new_run()
         server=ThreadingHTTPServer(('127.0.0.1',0),make_handler(self.root))

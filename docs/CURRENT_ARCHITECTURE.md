@@ -2,6 +2,14 @@
 
 ## Bounded Practice candidate workspace — October 4, 2026 HST
 
+Version v2 adds `practice_readback`: one read-only worker collects complete
+account/history snapshots without blocking trade consumption. The main owner
+alone journals and applies results or dispatches orders. A pending/unconsumed
+read blocks mutations; an entry requires a reconciled snapshot <=2 seconds old
+at dispatch. Errors/late results halt; cancellation stops subsequent endpoints
+and shutdown joins before credential cleanup. Market freshness is unchanged.
+The UI distinguishes current account freshness from final archived exposure.
+
 [Implementation and runbook](PRACTICE-CANDIDATE-EXPERIMENT.md): separate
 `practice_candidate` process owns deterministic signal/risk/order state, reusing
 the frozen completed-bar research calculations. `practice_policy` pins the first

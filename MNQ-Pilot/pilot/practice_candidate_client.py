@@ -12,8 +12,11 @@ class CandidateClient(SmokeClient):
         self.close_allowed = False
         self.entry_count = 0
         self.order_key = None
+        self.readback_pending = lambda: False
 
     def mutate(self, journal, path, payload):
+        if self.readback_pending():
+            raise PracticeFault('Mutation blocked while account readback is pending')
         policy = self.envelope
         if (not policy.approved or not policy.prior_review_complete
                 or payload.get('accountId') != policy.account_id):

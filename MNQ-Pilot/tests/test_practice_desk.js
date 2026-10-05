@@ -91,7 +91,13 @@ test('absent position is unknown without a fresh complete account snapshot',()=>
   assert.deepEqual(plain(api.positionPresentation(null,'review_required',{id:1},false)),{state:'UNKNOWN',summary:'Position unknown'});
   assert.deepEqual(plain(api.positionPresentation(null,'running',{id:1},true)),{state:'UNKNOWN',summary:'Position unknown'});
   assert.deepEqual(plain(api.positionPresentation(null,'running',{id:1},false)),{state:'FLAT',summary:'No open position'});
-  assert.deepEqual(plain(api.positionPresentation({side:-1,quantity:2},'stale',null,true)),{state:'SHORT',summary:'Short 2 MNQ'});
+  assert.deepEqual(plain(api.positionPresentation({side:-1,quantity:2},'stale',null,true)),{state:'LAST SHORT',summary:'Last recorded: Short 2 MNQ'});
+});
+
+test('completed flat evidence never claims current live exposure',()=>{
+  assert.deepEqual(plain(api.positionPresentation(null,'stopped',{id:1},true,{is_final:true,reconciled_flat:true})),{state:'FLAT AT END',summary:'Flat at final readback; monitoring stopped'});
+  assert.equal(api.positionPresentation(null,'running',{id:1},false,{account_snapshot_fresh:false}).state,'UNKNOWN');
+  assert.equal(api.positionPresentation(null,'review_required',{id:1},false,{is_final:true,reconciled_flat:false}).state,'UNKNOWN');
 });
 
 test('paper candidate description uses readable settings and a short identifier',()=>{

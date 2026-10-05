@@ -23,6 +23,7 @@ from .practice_candidate_client import CandidateClient
 from .practice_candidate_feed import CandidateFeed, market_reason
 from .practice_preflight import collect_preflight
 from .practice_smoke import read_snapshot, session_check
+from .practice_readback import ReadbackWorker
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT/'reports'/'practice-runs'
@@ -70,6 +71,8 @@ class CandidateRun:
         self.flat_reads = 0
         self.last_signal = None
         self.market_verified = False
+        self.readbacks = None
+        self.entry_snapshot = None
 
     def event(self, kind, **data):
         self.journal.append(kind, **data)
@@ -88,6 +91,7 @@ class CandidateRun:
                 'snapshot_at': self.clock().isoformat(), 'run_id': self.journal.path.name,
                 'orders_enabled': self.execute and not self.stop_requested and not self.uncertain,
                 'phase': self.phase, 'reason': self.reason,
+                'account_read_at': self.last_read.isoformat() if self.last_read else None,
                 'account': self.account, 'contract_id': self.policy.contract_id,
                 'candidate_id': self.policy.candidate_id, 'prices': self.prices,
                 'position': self.position, 'orders': self.orders,
@@ -129,7 +133,8 @@ class CandidateRun:
             self.market = ForwardMarket(self.cfg, self.spec, t)
             self.last_event = event
             self.phase = 'rewarming'
-            self.event('coverage_reset', reason='STALE_QUEUED_OR_DISCONTINUOUS_TRADE')
+            self.event('coverage_reset', reason='STALE_QUEUED_OR_DISCONTINUOUS_TRADE',
+                       local_age_seconds=age, provider_age_seconds=provider_age, event_gap_seconds=gap)
             if self.active:
                 self.request_stop('MARKET_CONTINUITY_BREAK')
             return
@@ -159,8 +164,13 @@ class CandidateRun:
             if not self.execute:
                 self.event('preview_candidate', plan=plan)
                 continue
-            # Read the account again; a signal can expire during this read.
-            snapshot = self.read()
+            # Consume only a completed, reconciled snapshot. No HTTP on the
+            # market-consumer path and no writes overlapping a snapshot batch.
+            try:
+                snapshot = self.entry_readback()
+            except PracticeFault as error:
+                self.event('entry_blocked', reason=str(error))
+                continue
             if snapshot['positions'] or snapshot['open']:
                 raise PracticeFault('Existing exposure before entry')
             if (any(o['id'] not in self.known_orders for o in snapshot['orders']) or
@@ -174,6 +184,7 @@ class CandidateRun:
             self.api.entry_payload = deepcopy(payload)
             self.api.order_key = tag
             def before_entry(_):
+                self.entry_readback()
                 session_check(self.clock())
                 if not self.cfg.entry_allowed(self.clock()):
                     raise PracticeFault('Entry window changed')
@@ -187,6 +198,7 @@ class CandidateRun:
                            'protection_seen': False, 'settling_at': None, 'flat_reads': 0}
             self.event('entry_plan', plan=plan, tag=tag)
             response = self.api.mutate(self.journal, 'Order/place', payload)
+            self.entry_snapshot = None
             self.active['id'] = response['orderId']
             self.entries += 1
             self.path['entries'] += 1
@@ -198,13 +210,25 @@ class CandidateRun:
         self.journal.append('broker_readback', snapshot=s)
         return s
 
+    def entry_readback(self):
+        if self.readbacks and self.readbacks.pending:
+            raise PracticeFault('ACCOUNT_READBACK_PENDING')
+        if (self.entry_snapshot is None or self.last_read is None or
+                not 0 <= (self.clock() - self.last_read).total_seconds() <= 2):
+            raise PracticeFault('ACCOUNT_READBACK_STALE_OR_UNAVAILABLE')
+        return self.entry_snapshot
+
     def mutate(self, path, **values):
-        if self.uncertain or not self.last_read or (self.clock() - self.last_read).total_seconds() > 2:
+        if (self.uncertain or not self.last_read or
+                not 0 <= (self.clock() - self.last_read).total_seconds() <= 2 or
+                (self.readbacks and self.readbacks.pending)):
             raise PracticeFault('Fresh owned readback required')
+        self.entry_snapshot = None
         return self.api.mutate(self.journal, path, {'accountId': self.policy.account_id, **values})
 
-    def observe(self):
-        s = self.read()
+    def observe(self, snapshot=None):
+        s = self.read() if snapshot is None else snapshot
+        self.entry_snapshot = None
         self.api.allowed_cancel = set()
         self.api.close_allowed = False
         current_orders = [o for o in s['orders'] if o['id'] not in self.known_orders]
@@ -217,6 +241,7 @@ class CandidateRun:
                 raise PracticeFault('Unexplained balance movement')
             self.account = s['account']
             self.flat_reads += 1
+            self.entry_snapshot = deepcopy(s)
             return
         a = self.active
         if s['positions'] or s['open'] or any(o['status'] not in (2, 3, 4, 5) for o in current_orders):
@@ -342,6 +367,9 @@ class CandidateRun:
         deadline = self.started + (self.policy.duration_minutes * 60 if self.execute else self.preview_seconds)
         cleanup_deadline = None
         self.publish()
+        self.readbacks = ReadbackWorker(self.api, self.policy, self.since,
+                                        clock=self.clock, monotonic=self.monotonic)
+        self.api.readback_pending = lambda: self.readbacks.pending
         try:
             while True:
                 mono, t = self.monotonic(), self.clock()
@@ -359,18 +387,33 @@ class CandidateRun:
                     p = self.feed.snapshot()
                     self.market_verified = True
                     self.prices = {'bid': p.bid, 'ask': p.ask, 'trade': p.trade, 'at': t.isoformat()}
+                    if not self.active and not self.stop_requested and self.phase == 'waiting_for_market':
+                        self.phase = 'observing' if self.market.atr else 'warmup'
                 try:
                     session_check(t)
                 except ValueError:
                     self.request_stop('SESSION_CLOSED_OR_UNVERIFIED')
+                result = self.readbacks.take()
+                if result is not None:
+                    if result.error:
+                        raise PracticeFault('Account readback failed: ' + result.error)
+                    if not 0 <= result.elapsed <= 10 or not 0 <= (self.clock() - result.completed_at).total_seconds() <= 2:
+                        raise PracticeFault('Account readback expired or too slow')
+                    self.last_read = result.completed_at
+                    self.journal.append('broker_readback', snapshot=result.snapshot,
+                        started_at=result.started_at.isoformat(), completed_at=result.completed_at.isoformat(),
+                        elapsed_seconds=result.elapsed, readback_sequence=result.sequence)
+                    self.observe(result.snapshot)
+                    next_read = self.monotonic() + 1.
+                if self.readbacks.pending and self.monotonic() - self.readbacks.requested_at > 10:
+                    raise PracticeFault('Account readback deadline exceeded')
                 for _ in range(min(self.feed.events.qsize(), 10000)):
                     self.consume(self.feed.events.get_nowait())
-                if mono >= next_read:
-                    self.observe()
-                    next_read = self.monotonic() + 1.
                 if self.stop_requested:
                     cleanup_deadline = cleanup_deadline or self.monotonic() + 120
-                    if not self.active and not self.orders and not self.position and self.flat_reads >= 2:
+                    if (not self.readbacks.pending and not self.active and not self.orders and
+                            not self.position and self.flat_reads >= 2 and self.last_read and
+                            0 <= (self.clock() - self.last_read).total_seconds() <= 2):
                         break
                     if self.monotonic() >= cleanup_deadline:
                         raise PracticeFault('Cleanup observation timeout')
@@ -380,6 +423,8 @@ class CandidateRun:
                     self.equity.append({'at': t.isoformat(), 'net': round(self.account['balance'] - self.start_balance + u, 2) if u is not None else None})
                     self.publish()
                     next_publish = mono + 2
+                if not self.readbacks.pending and self.monotonic() >= next_read:
+                    self.readbacks.request()
                 self.sleep(.05)
         except (Exception, KeyboardInterrupt) as error:
             self.uncertain = True
@@ -388,10 +433,19 @@ class CandidateRun:
                        market_reason=market_reason(self.feed, self.clock()))
             # No mutation after uncertain transport/readback, including Ctrl+C.
             # Preserve broker-side protection and persistent account reservation.
+        finally:
+            if not self.readbacks.close():
+                self.uncertain = True
+                self.phase, self.reason = 'reconciliation_required', 'READBACK_SHUTDOWN_TIMEOUT'
+            # A surviving worker remains read-only and sees cancellation before
+            # another endpoint. Keep the mutation guard latched on any shutdown.
+            self.api.readback_pending = lambda: True
         if not self.market_verified:
             self.uncertain = True
             self.reason = 'NO_VALIDATED_MARKET_SNAPSHOT'
         status = 'review_required' if self.uncertain else 'stopped'
+        if status == 'stopped':
+            self.phase = 'completed'
         self.publish(status)
         final = {**self.state(status), 'mode': 'execute' if self.execute else 'preview',
                  'start_balance': self.start_balance, 'end_balance': self.account['balance'],

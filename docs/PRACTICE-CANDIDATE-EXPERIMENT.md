@@ -7,8 +7,22 @@ Branch `codex/practice-strategy-desk`, baseline `adb6566`.
 First authenticated read-only preview reviewed October 4 at 23:12 HST:
 account/market connectivity and final flat exposure verified, but local processing
 latency caused 19 freshness resets among 328 prints. Order activation remains
-blocked pending readback/market-consumer scheduling correction and another
-preview. See the latest SESSION-HANDOFF.md entry; original evidence is preserved.
+blocked pending another preview. The v2 scheduling correction passes offline
+tests; see SESSION-HANDOFF.md. Original evidence is preserved.
+
+V2 uses a bounded read-only snapshot worker; the consumer remains the sole state
+and mutation owner. Entry gating uses a completed reconciled snapshot <=2 seconds
+old, rechecked at HTTP dispatch; no write may overlap a pending/unconsumed batch.
+No market freshness, risk, signal or geometry limit is relaxed. Full snapshots
+retain their existing ten-second duration ceiling. A worker error/late result
+halts, cancellation gates each endpoint, and shutdown joins before clearing
+credentials. HTTP mutations can still block for their existing transport timeout;
+that separate uncertain-outcome behavior is not weakened by this fix.
+
+UI fixes honor hidden chart placeholders, distinguish warmup from absent market
+data and label confirmed-flat archived completion without claiming current
+exposure. Updated offline suite: 793 Python / 33 JS passed, zero failures/errors/
+skips. macOS and corrected provider timing remain unverified until actually run.
 
 ## Selection and retained evidence
 
@@ -185,9 +199,9 @@ activity blocks a new entry. No authenticated test was used for these checks.
   `MIGRATION_ROADMAP.md` and this report.
 - `MNQ-Pilot/pilot/practice_candidate.py`, `practice_candidate_client.py`,
   `practice_candidate_feed.py`, `practice_policy.py`, `practice_records.py`,
-  `practice_desk.py`.
+  `practice_desk.py`, `practice_readback.py` (v2).
 - `MNQ-Pilot/dist/practice-desk.html`, `practice-desk.css`, `practice-desk.js`.
 - `MNQ-Pilot/tests/test_practice_candidate.py`, `test_practice_desk.py`,
-  `test_practice_desk.js`.
+  `test_practice_desk.js`, `test_practice_readback.py` (v2).
 - `MNQ-Pilot/Check-Practice-Candidates.cmd` / `.command`,
   `Test-Practice-Candidates.cmd` / `.command`, `View-Practice-Desk.cmd` / `.command`.

@@ -2,6 +2,11 @@
 
 ## Practice candidate experiment implemented, activation pending — October 4, 2026 HST
 
+First provider preview established account/market access but exposed local
+readback starvation. V2 fixes scheduling and completed-preview UI states;
+793 Python / 33 JS tests pass. Repeat read-only provider validation before
+order-envelope arming. All prior recordings and account restrictions remain.
+
 [Bounded Practice workspace](PRACTICE-CANDIDATE-EXPERIMENT.md) implements the
 user-approved next operational phase: frozen band2.5R short execution candidate,
 shared deterministic signals, conservative initial one-MNQ envelope, continuous
