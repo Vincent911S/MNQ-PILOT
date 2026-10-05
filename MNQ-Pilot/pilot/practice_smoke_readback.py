@@ -81,7 +81,17 @@ def _base(row, account_id, contract_id):
     }
 
 
-def _order(row, account_id, contract_id):
+def _average_price(value, name, quantity, *, nullable=False):
+    result = _number(value, name, positive=True, nullable=nullable)
+    if result is not None:
+        _integer(quantity, 'average quantity')
+        ticks = result * quantity / TICK
+        if abs(ticks - round(ticks)) > .0001:
+            raise ValueError(f'{name} cannot represent tick-aligned fills')
+    return result
+
+
+def _order(row, account_id, contract_id, *, allow_average_prices=False):
     _required(row, ('status', 'type', 'side', 'size', 'limitPrice', 'stopPrice',
                     'fillVolume', 'filledPrice', 'updateTimestamp', 'customTag'))
     result = _base(row, account_id, contract_id)
@@ -97,7 +107,8 @@ def _order(row, account_id, contract_id):
         'limitPrice': _tick_price(row['limitPrice'], 'limitPrice', nullable=True),
         'stopPrice': _tick_price(row['stopPrice'], 'stopPrice', nullable=True),
         'fillVolume': _integer(row['fillVolume'], 'fillVolume', minimum=0),
-        'filledPrice': _tick_price(row['filledPrice'], 'filledPrice', nullable=True),
+        'filledPrice': (_average_price(row['filledPrice'], 'filledPrice', row['fillVolume'], nullable=True)
+                        if allow_average_prices else _tick_price(row['filledPrice'], 'filledPrice', nullable=True)),
     })
     if result['fillVolume'] > result['size']:
         raise ValueError('fillVolume exceeds size')
@@ -117,13 +128,14 @@ def _order(row, account_id, contract_id):
     return result
 
 
-def _position(row, account_id, contract_id):
+def _position(row, account_id, contract_id, *, allow_average_prices=False):
     _required(row, ('type', 'size', 'averagePrice'))
     result = _base(row, account_id, contract_id)
     result.update({
         'type': _integer(row['type'], 'type', allowed={1, 2}),
         'size': _integer(row['size'], 'size'),
-        'averagePrice': _tick_price(row['averagePrice'], 'averagePrice'),
+        'averagePrice': (_average_price(row['averagePrice'], 'averagePrice', row['size'])
+                         if allow_average_prices else _tick_price(row['averagePrice'], 'averagePrice')),
     })
     return result
 
@@ -147,7 +159,7 @@ def _trade(row, account_id, contract_id):
     return result
 
 
-def normalize_rows(rows, kind, account_id, contract_id):
+def normalize_rows(rows, kind, account_id, contract_id, *, allow_average_prices=False):
     """Validate and sanitize one ProjectX readback collection.
 
     ``kind`` is one of ``orders``, ``positions``, or ``trades``. Unknown fields
@@ -166,7 +178,8 @@ def normalize_rows(rows, kind, account_id, contract_id):
     for row in rows:
         if not isinstance(row, dict):
             raise ValueError('readback row is not an object')
-        item = parser(row, account_id, contract_id)
+        item = (parser(row, account_id, contract_id, allow_average_prices=allow_average_prices)
+                if kind in ('orders', 'positions') else parser(row, account_id, contract_id))
         if item['id'] in identities:
             raise ValueError('duplicate row id')
         identities.add(item['id'])

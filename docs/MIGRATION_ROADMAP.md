@@ -2,6 +2,14 @@
 
 ## Practice candidate experiment implemented, activation pending — October 4, 2026 HST
 
+Latest approved sizing is v4: 5–10 MNQ, $250 maximum planned risk, retained
+ATR stop/2.5R target and $1,000 daily net-loss stop. Quantity-aware protection,
+weighted fills and cost reconciliation are implemented; partial-fill lifecycle
+certification and real short-side bracket verification remain open. This is
+still a disarmed Practice experiment, not Combine/funded activation.
+V4 verification: 816 Windows Python tests passed, zero failures/errors/skips;
+UI code unchanged, last JS result 33 passed. macOS remains untested.
+
 First provider preview established account/market access but exposed local
 readback starvation. V2 fixes scheduling and completed-preview UI states;
 793 Python / 33 JS tests pass. Corrected provider preview passed with zero
@@ -11,7 +19,7 @@ account restrictions remain.
 
 [Bounded Practice workspace](PRACTICE-CANDIDATE-EXPERIMENT.md) implements the
 user-approved next operational phase: frozen band2.5R short execution candidate,
-shared deterministic signals, conservative initial one-MNQ envelope, continuous
+shared deterministic signals, bounded user-approved sizing envelope, continuous
 virtual Combine accounting, persistent all-run evidence and unified read-only
 dashboard. Band2R remains the paper comparator. This is an execution experiment;
 selection on exposed results does not establish edge or authorize scaling.

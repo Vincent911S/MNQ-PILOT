@@ -14,6 +14,14 @@
 
 ## Phase-level development cadence
 
+- October 4, 2026: the user approves 5–10 MNQ and $250 maximum planned risk per
+  trade for the isolated Practice candidate experiment, with profit around $500
+  or the existing risk/reward ratio. Version v4 retains the frozen ATR stop and
+  2.5R target; do not widen the stop or force a $500 target. Include quantity-scaled
+  costs, preserve the $1,000 daily stop and other account limits, and skip entries
+  when five contracts cannot fit. This supersedes the older one-MNQ envelope;
+  exact local execution arming remains required. No production strategy changes.
+
 - October 4, 2026: the user explicitly raises the isolated Practice candidate
   experiment's daily loss stop from $300 to $1,000. Version this as v3 and retain
   all prior run policies. This is a net loss from trading-day starting balance,
@@ -26,7 +34,7 @@
   docs/PRACTICE-CANDIDATE-EXPERIMENT.md, including persistent run evidence and
   cross-run analysis. Astra High was selected for execution/state review.
   Keep the new runner disarmed until the authenticated read-only preview,
-  prior-evidence reconciliation and exact one-MNQ envelope are approved locally.
+  prior-evidence reconciliation and current exact envelope are approved locally.
   General implementation approval is not account arming. Retain all outcomes;
   learning produces versioned review proposals, never automatic retuning,
   increased risk, candidate promotion or funded/live activation. Publish this

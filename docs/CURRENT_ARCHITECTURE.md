@@ -2,6 +2,16 @@
 
 ## Bounded Practice candidate workspace — October 4, 2026 HST
 
+V4 applies user-approved 5–10 MNQ sizing with $250 planned risk and the v3
+$1,000 daily net-loss stop. Quantity incorporates fees/slippage, daily target
+headroom and overall reserve; insufficient room for five contracts blocks entry.
+Frozen ATR stops/2.5R targets are unchanged. Fill reconciliation handles complete
+quantity across multiple trade rows, weighted averages and quantity-scaled costs.
+Candidate-only readback opts into fractional-tick average prices; actual fills
+and order prices remain tick aligned. Observed partial/inconsistent exposure
+halts without further mutations, retaining native protection and reservation.
+Provider verification of multi-contract short brackets remains pending.
+
 Version v2 adds `practice_readback`: one read-only worker collects complete
 account/history snapshots without blocking trade consumption. The main owner
 alone journals and applies results or dispatches orders. A pending/unconsumed
@@ -13,7 +23,7 @@ The UI distinguishes current account freshness from final archived exposure.
 [Implementation and runbook](PRACTICE-CANDIDATE-EXPERIMENT.md): separate
 `practice_candidate` process owns deterministic signal/risk/order state, reusing
 the frozen completed-bar research calculations. `practice_policy` pins the first
-one-MNQ short experiment, continuous virtual $50K account path and fee schedule.
+bounded short experiment, continuous virtual $50K account path and fee schedule.
 `practice_candidate_client` retains one-use transport permissions and durable
 intent-before-send; no retries after uncertain mutations. Native protection,
 terminal order history, consecutive flat readbacks and balance reconciliation

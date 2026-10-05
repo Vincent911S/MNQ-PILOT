@@ -1,5 +1,55 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Approved 5–10 MNQ sizing — October 4, 2026 HST
+
+On `codex/practice-strategy-desk`, starting from `1f16a71`, v4 implements the
+user's approved $250 maximum planned risk per trade and 5–10 MNQ range. The
+$1,000 daily net-loss stop, $1,500 daily objective, three attempts/two losses,
+continuous virtual $50K/$2,000 drawdown model and $200 reserve remain in force.
+Frozen 0.5 ATR stops and 2.5R targets are unchanged; profit around $500 is a
+preference, not a forced target or altered signal. Lower volatility may produce
+a smaller target even at ten contracts; insufficient budget for five skips entry.
+
+Sizing includes per-contract fees, execution allowance and one extra rounding
+tick for averaged native protection. Readbacks support complete multi-row fills
+and fractional-tick weighted order/position averages while actual fill/order
+prices stay tick aligned. Both bracket sides must cover the full position;
+fees, fill quantities, weighted prices, gross P&L and balance must reconcile.
+Legacy smoke parsing retains its default behavior through an explicit opt-in.
+
+Observed partial or conflicting fills halt with native protection and account
+reservation retained; automatic partial-fill recovery is not certified. Review
+found and fixed a sequential-readback race: newer open-order/trade evidence could
+contradict older history and still permit cancellation/closure. Parent, exit and
+trade evidence now agree before any mutation permission is enabled. Independent
+review confirmed closure; regression tests include partial parent during expiry,
+newly filled exit against an older full position, and conflicting trade evidence.
+
+Verification: 135 targeted Practice tests passed; full Windows suite: **816
+passed, 0 failed, 0 errored, 0 skipped**. JavaScript is unchanged (last result 33 passed).
+macOS and real-provider multi-contract short protection remain untested.
+No credentials were used, no orders sent, no runtime databases changed, and all
+old forward/Practice records remain intact. Production strategy/risk/order logic
+is unchanged; this version changes only the separately approved experiment.
+The ignored local manifest was updated after a separate byte-verified backup.
+Current policy/source hashes are recorded; both approvals remain false and
+baseline approval/expiry remain unset. No arming or execution launcher was run.
+
+Changed files: `AGENTS.md`; `pilot/practice_policy.py`, `practice_candidate.py`,
+`practice_candidate_client.py`, `practice_readback.py`, `practice_smoke.py`,
+`practice_smoke_readback.py`; `tests/test_practice_candidate.py`, new
+`tests/test_practice_quantity.py`; this handoff, `CURRENT_ARCHITECTURE.md`,
+`MIGRATION_ROADMAP.md`, and `PRACTICE-CANDIDATE-EXPERIMENT.md`. Python paths are
+under `MNQ-Pilot/`. The report contains the exact limits and sizing examples.
+
+Next operational step: review and locally arm the current 5–10 MNQ envelope
+against the verified dedicated Practice account/baseline and final source hashes,
+with <=24-hour expiry and the new `FIVE TO TEN MNQ` console confirmation. Never
+reuse the superseded one-contract approval. The successful v2 preview continues
+to establish feed/readback timing, not multi-contract bracket certification.
+Keep the account exclusive and inspect any uncertain/partial outcome locally;
+do not delete reservations, resend orders or assume the dashboard confirms flat.
+
 ## User-approved daily loss budget amendment — October 4, 2026 HST
 
 The user explicitly changes the isolated Practice daily stop from $300 to
@@ -20,14 +70,8 @@ tests cover the new threshold, open marked loss, reserve and entry/loss counts.
 Full Windows suite: **795 passed, 0 failed, 0 errored, 0 skipped**. JavaScript
 unchanged; latest JS result remains 33 passed. macOS untested.
 
-The user subsequently requests 5–10 MNQ contracts. This supersedes the earlier
-one-contract arming question; do not arm that old envelope. Larger sizing is
-pending the user's maximum planned per-trade risk selection ($250, $500 or
-retain $100). Implement quantity-aware risk/fees, protection and fill
-reconciliation with partial-fill failure handling before any larger test.
-Do not infer approval to increase per-trade risk or remove the daily entry/loss
-counts solely from the requested contract range. Current code remains one MNQ
-and disarmed until that sizing implementation and exact test approval complete.
+This historical v3 envelope is superseded by the explicit $250/5–10 MNQ v4
+approval and implementation above. Its immutable runtime evidence is retained.
 
 ## Corrected provider preview passed — October 4, 2026, 23:30 HST
 

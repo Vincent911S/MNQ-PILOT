@@ -14,16 +14,16 @@ import queue
 import time
 import uuid
 
-from .domain import Config, CT, stamp, trading_day
+from .domain import Config, CT, stamp, trading_day, tick_round
 from .sessions import paper_config
 from .forward_paper import ForwardMarket, load_candidates
-from .practice_policy import PracticeFault, PracticePolicy, VERSION, FEE_VERSION, account_path, entry_plan, reconcile_round_trip
+from .practice_policy import PracticeFault, PracticePolicy, VERSION, FEE_VERSION, account_path, entry_plan, reconcile_round_trip, validate_fill_evidence
 from .practice_records import RunJournal, write_once, checkpoint, digest, retained_runs, review_runs
 from .practice_candidate_client import CandidateClient
 from .practice_candidate_feed import CandidateFeed, market_reason
 from .practice_preflight import collect_preflight
-from .practice_smoke import read_snapshot, session_check
-from .practice_readback import ReadbackWorker
+from .practice_smoke import session_check
+from .practice_readback import ReadbackWorker, read_candidate_snapshot
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT/'reports'/'practice-runs'
@@ -106,7 +106,7 @@ class CandidateRun:
                     'consistency_pct': round(100 * best / net, 2) if net > 0 else None},
                 'trades': self.trades, 'equity': self.equity[-2000:], 'events': self.events,
                 'limitations': ['Practice broker fills are simulated by the provider, not exchange fills.',
-                    'Initial envelope: one MNQ, three entries/day, two losses/day, $100 planned risk, $1,000 daily stop.',
+                    'Approved envelope: 5–10 MNQ, three entries/day, two losses/day, $250 planned risk, $1,000 daily stop.',
                     'Stops and profit objectives can overshoot during gaps, latency or uncertain execution.',
                     'Virtual $50K Combine tracking is separate from the actual Practice account balance.',
                     'No automatic strategy promotion or risk increases.']}
@@ -180,7 +180,7 @@ class CandidateRun:
                 raise PracticeFault('Unexplained balance change before entry')
             plan = entry_plan(self.policy, signal, self.feed.snapshot(), self.path, self.clock())
             tag = 'pilot-candidate-' + uuid.uuid4().hex
-            payload = self.policy.payload(plan['entry'], plan['stop_ticks'], plan['target_ticks'], tag)
+            payload = self.policy.payload(plan['entry'], plan['stop_ticks'], plan['target_ticks'], tag, plan['quantity'])
             self.api.entry_payload = deepcopy(payload)
             self.api.order_key = tag
             def before_entry(_):
@@ -205,7 +205,7 @@ class CandidateRun:
             self.phase = 'entry_pending'
 
     def read(self):
-        s = read_snapshot(self.api, self.policy, self.since, self.clock)
+        s = read_candidate_snapshot(self.api, self.policy, self.since, self.clock)
         self.last_read = self.clock()
         self.journal.append('broker_readback', snapshot=s)
         return s
@@ -244,24 +244,40 @@ class CandidateRun:
             self.entry_snapshot = deepcopy(s)
             return
         a = self.active
+        quantity = a['plan']['quantity']
         if s['positions'] or s['open'] or any(o['status'] not in (2, 3, 4, 5) for o in current_orders):
             a['flat_reads'] = 0
         p = next((o for o in current_orders if o['id'] == a['id']), None)
         if not p:
             raise PracticeFault('Parent absent; reconcile without resending')
-        if any(p[k] != v for k, v in {'customTag': a['tag'], 'side': 1, 'size': 1,
+        # Sequential REST collections are not an atomic broker snapshot. Never
+        # authorize cancel/close from older history when later evidence differs.
+        history = {o['id']: o for o in current_orders}
+        identity_fields = ('side', 'size', 'type', 'status', 'fillVolume',
+                           'filledPrice', 'limitPrice', 'stopPrice', 'customTag')
+        for working in s['open']:
+            prior = history.get(working['id'])
+            if (working['status'] != 1 or working['fillVolume'] != 0 or prior is None or
+                    any(working[k] != prior[k] for k in identity_fields)):
+                raise PracticeFault('Open order conflicts with history; reconcile without mutation')
+        if any(p[k] != v for k, v in {'customTag': a['tag'], 'side': 1, 'size': quantity,
                                       'type': 1, 'limitPrice': a['plan']['entry']}.items()):
             raise PracticeFault('Parent identity mismatch')
-        if p['fillVolume'] and (p['fillVolume'] != 1 or p['filledPrice'] < a['plan']['entry']):
+        if 0 < p['fillVolume'] < quantity:
+            raise PracticeFault('Partial entry requires operator reconciliation; native protection retained')
+        if p['fillVolume'] and (p['fillVolume'] != quantity or p['filledPrice'] < a['plan']['entry']):
             raise PracticeFault('Entry fill violates short limit')
         for row in current_orders + s['open']:
             if row['id'] == p['id']:
                 continue
-            if (row['side'] != 0 or row['size'] != 1 or row['type'] not in (1, 2, 4)
+            if (row['side'] != 0 or not 1 <= row['size'] <= quantity or row['type'] not in (1, 2, 4)
                     or (row['type'] == 2 and 'close-' + a['tag'] not in self.journal.used)):
                 raise PracticeFault('Unexpected exit order')
-        if len(s['positions']) > 1 or any(p['type'] != 2 or p['size'] != 1 for p in s['positions']):
+            if 0 < row['fillVolume'] < row['size']:
+                raise PracticeFault('Partial exit requires operator reconciliation; native protection retained')
+        if len(s['positions']) > 1 or any(p['type'] != 2 or p['size'] != quantity for p in s['positions']):
             raise PracticeFault('Unexpected account position')
+        validate_fill_evidence(current_orders, current_trades)
         self.account = s['account']
         if p['status'] in (2, 3, 4, 5) and any(o['id'] == p['id'] for o in s['open']):
             raise PracticeFault('Parent is both terminal and working')
@@ -276,22 +292,30 @@ class CandidateRun:
         if p['status'] == 5:
             raise PracticeFault('Broker rejected entry; no retry')
         if p['status'] == 2 and s['positions']:
+            if any(o['id'] != p['id'] and o['fillVolume'] for o in current_orders):
+                raise PracticeFault('Exit fill conflicts with full position; reconcile without mutation')
             position = s['positions'][0]
-            if position['averagePrice'] != p['filledPrice']:
+            if abs(position['averagePrice'] - p['filledPrice']) > .000001:
                 raise PracticeFault('Position average and parent fill disagree')
             if a['fill_at'] is None:
                 a['fill_at'] = self.monotonic()
-            stop = p['filledPrice'] + a['plan']['stop_ticks'] * .25
-            target = p['filledPrice'] - a['plan']['target_ticks'] * .25
+            # Multi-price fills can have fractional-tick averages. Require
+            # outward tick rounding; any other provider geometry stops this
+            # experiment rather than silently accepting different protection.
+            stop = tick_round(p['filledPrice'] + a['plan']['stop_ticks'] * .25, 1)
+            target = tick_round(p['filledPrice'] - a['plan']['target_ticks'] * .25, -1)
             exits = [o for o in s['open'] if o['id'] != p['id']]
-            protected = (len(exits) == 2 and
-                         sum(o['type'] == 4 and o['stopPrice'] == stop and o['status'] == 1 and o['fillVolume'] == 0 for o in exits) == 1 and
-                         sum(o['type'] == 1 and o['limitPrice'] == target and o['status'] == 1 and o['fillVolume'] == 0 for o in exits) == 1)
+            stops = [o for o in exits if o['type'] == 4 and o['stopPrice'] == stop]
+            targets = [o for o in exits if o['type'] == 1 and o['limitPrice'] == target]
+            protected = (len(stops) + len(targets) == len(exits) and
+                         all(o['status'] == 1 and o['fillVolume'] == 0 for o in exits) and
+                         sum(o['size'] for o in stops) == quantity and
+                         sum(o['size'] for o in targets) == quantity)
             a['protection_seen'] |= protected
             self.api.close_allowed = True
             mark = self.prices['ask'] if self.prices else None
-            unrealized = round((p['filledPrice'] - mark)*2 - .61, 2) if mark is not None else None
-            self.position = {'side': -1, 'quantity': 1, 'entry': p['filledPrice'],
+            unrealized = round(((p['filledPrice'] - mark)*2 - .61)*quantity, 2) if mark is not None else None
+            self.position = {'side': -1, 'quantity': quantity, 'entry': p['filledPrice'],
                              'stop': stop if protected else None, 'target': target if protected else None,
                              'candidate_id': self.spec.identity, 'unrealized': unrealized}
             self.phase = 'position_open'
@@ -311,9 +335,9 @@ class CandidateRun:
         if s['positions']:
             raise PracticeFault('Terminal unfilled parent but exposure remains')
         # A position disappearing alone is NOT a confirmed exit.
-        filled_exits = [o for o in current_orders if o['id'] != p['id'] and o['status'] == 2 and o['fillVolume'] == 1]
+        filled_exits = [o for o in current_orders if o['id'] != p['id'] and o['status'] == 2 and o['fillVolume'] == o['size']]
         unfilled = p['status'] in (3, 4) and p['fillVolume'] == 0
-        if not unfilled and (p['status'] != 2 or len(filled_exits) != 1):
+        if not unfilled and (p['status'] != 2 or sum(o['fillVolume'] for o in filled_exits) != quantity):
             raise PracticeFault('Exit evidence incomplete')
         self.api.allowed_cancel = {o['id'] for o in s['open']}
         for o in s['open']:
@@ -518,10 +542,11 @@ def main(argv=None):
         cfg = paper_config(Config(**json.loads((ROOT/'config'/'forward-settings.json').read_text())), 'all', 'scalp')
         cfg.validate()
         if args.execute:
-            phrase = f'APPROVE CANDIDATE {policy.account_id} ONE MNQ'
+            phrase = f'APPROVE CANDIDATE {policy.account_id} FIVE TO TEN MNQ'
             print('Practice:', policy.account_id, policy.account_name)
-            print('MNQZ6 band 2.5R SHORT; one contract, max 3 entries / 2 losses per trading day.')
-            print('$100 planned risk, $1,000 daily stop, $200 drawdown reserve; native bracket required.')
+            print('MNQZ6 band 2.5R SHORT; 5–10 contracts, max 3 entries / 2 losses per trading day.')
+            print('$250 maximum planned risk, $1,000 daily stop, $200 drawdown reserve; native bracket required.')
+            print('ATR stop and 2.5R target retained; $500 profit per trade is an objective, not a forced minimum.')
             print('120-minute run, 15-second entry expiry, 10-minute maximum hold; no mutation retries.')
             print('Keep account exclusive; Auto OCO mode required. Ctrl+C HALTS and may leave protected exposure.')
             if input('Type ' + phrase + ': ').strip() != phrase:

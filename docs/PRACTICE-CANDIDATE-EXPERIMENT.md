@@ -58,21 +58,28 @@ overlapping signals limit apparent diversification. No profitability/pass claim.
 
 User amendment October 4: v3 raises only the daily loss stop to $1,000. Older
 v1/v2 run records retain their $300 policy; compare policy cohorts separately.
+Subsequent v4 approval changes sizing to 5–10 MNQ and maximum planned risk to
+$250. Profit around $500 is an objective; the existing 2.5R target remains.
+Prior one-contract approvals cannot arm this revised envelope.
 
 - Existing locally pinned dedicated Practice account; MNQZ6 only, active-contract
   and exact simulated/tradeable account/name revalidation before execution.
 - Frozen band reversion: 10-bar lookback, 0.25 buffer, 0.5 ATR stop, 2.5R target,
   short-only. Reuse `ForwardMarket` / `observe` / `signal_for`; no retuning.
-- One MNQ, one position/pending entry at a time, at most three entry attempts and
+- Five to ten MNQ, one position/pending entry at a time, at most three entry attempts and
   two losing trades per trading day. Repeated runs retain those account counters.
-- $100 maximum planned trade risk including a cost/slippage allowance; $1,000
+- $250 maximum planned trade risk including a cost/slippage allowance; $1,000
   daily net-loss stop from trading-day starting balance including marked open
   P&L/costs; $200 reserve above the virtual drawdown floor. This is not an intraday
-  peak-to-trough trailing limit. These are deliberately
-  smaller certification bounds, **not the proposed later Combine deployment size**.
-  One contract, three attempts and two losses still normally stop the experiment
-  well before the daily dollar ceiling. The $2,000 overall model is unchanged.
-- $1,500 daily profit objective; no trade if its planned target exceeds it. Stop
+  peak-to-trough trailing limit. Three attempts and two losses still normally stop
+  the experiment before the daily dollar ceiling. The $2,000 overall model is unchanged.
+- Size down within 5–10 using the minimum of $250, remaining daily loss budget,
+  and remaining overall headroom after the $200 reserve. Per-contract planned
+  risk is stop distance times $2 plus $3.72: $1.22 round-trip fees, $2 execution
+  allowance and $0.50 for outward tick rounding of an averaged native bracket.
+  If fewer than five fit, skip the signal. The original ATR stop is unchanged.
+- $1,500 daily profit objective; also size down for planned net-target headroom,
+  or skip if five contracts cannot fit. Stop
   before forcing another opportunity. Slippage, gaps and asynchronous operations
   can exceed targets/loss budgets; they are not guaranteed dollar caps.
 - Exact signal limit, no price chasing. 15-second entry expiry, native stop and
@@ -91,6 +98,37 @@ The concrete envelope, prior evidence review, code/config hashes, account baseli
 fingerprint and <=24-hour expiry must be approved in the ignored local manifest
 before the execution launcher can ask for its exact console confirmation.
 General implementation approval is not that local arming step.
+
+### Quantity and provider limitations
+
+A 10-point signal stop with ten contracts has $237.20 planned risk and $487.80
+planned net target at 2.5R. A 20-point signal stop with five contracts has $218.60
+planned risk and $493.90 planned net target. These illustrate sizing, not new
+fixed stops. A four-point signal stop remains four points and caps at ten
+contracts: $117.20 planned risk / $187.80 planned net target. Nothing forces
+volatility, a $500 target or a daily profit deadline. Native target rounding may
+slightly change realized risk/reward; fills, costs and slippage determine results.
+
+Full entry and exit quantities can span multiple fill rows. Each filled order
+must match the weighted price, exact quantity, side and trade history. Fees are
+pinned per contract; aggregate gross/net results must reconcile the broker
+balance. A fractional-tick order/position average is accepted only when its
+quantity-weighted total can represent tick-aligned fills. Actual fill and native
+order prices remain tick aligned; the legacy smoke validator keeps its defaults.
+
+Every native stop side and target side must cover the complete position. For a
+fractional average, the experiment requires outward tick-rounded stop/target
+prices; this is an explicit validation assumption, **not provider certification**.
+Unexpected protection triggers the existing single controlled close of a fully
+owned position. Observed partial entry, partial exit, conflicting readbacks or
+unexpected remaining size instead halt without mutation and preserve protection,
+evidence and account reservation for operator reconciliation. Partial lifecycle
+automation is not implemented. Missing/changed fee semantics also block acceptance.
+Sequential REST snapshots can disagree when a fill arrives between endpoint
+reads. Parent/exit rows in open orders must agree with historical order state,
+and all historical fills must match trade quantities, sides and weighted prices
+before any cancel/close permission is granted. Conflicts halt rather than acting
+on an older unfilled parent or an older full-position snapshot.
 
 ## Account model and source checks
 
@@ -187,8 +225,8 @@ The original visual desk and current forward viewer are preserved separately.
 macOS launchers use the native venv via `bash`; macOS operation remains untested.
 Live short entry, native bracket geometry, full signal-to-fill lifecycle and
 the new dashboard's authenticated readbacks are **not yet provider-certified**.
-Additional scaling toward a 2–3-day Combine attempt requires separate sizing
-review after this bounded workflow is observed. No deadline forces a trade.
+The v4 size increase is user-approved; it does not establish that a 2–3-day
+Combine attempt is viable. No deadline forces a trade.
 
 ## Verification
 
@@ -203,7 +241,7 @@ historical working siblings could contradict flat readbacks; changed fees could
 reconcile balance while exceeding the fixed fee budget; duplicate launch refusal
 could expose an incomplete archive directory. Regression tests now require
 terminal order/fill consistency, consecutive flat reads, exact $0.36 API fees
-per one-MNQ side, and reservation-before-directory creation. A fresh history read
+per contract per side, and reservation-before-directory creation. A fresh history read
 after reservation/login carries prior daily counters; unknown intervening account
 activity blocks a new entry. No authenticated test was used for these checks.
 

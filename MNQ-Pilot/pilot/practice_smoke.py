@@ -172,7 +172,7 @@ def session_check(now, calendar=None):
     return calendar.digest
 
 
-def read_snapshot(api, envelope, since, clock):
+def read_snapshot(api, envelope, since, clock, *, allow_average_prices=False):
     started = utc(clock())
     result = {}
     endpoints = (('orders', 'Order/search', 'orders'), ('trades', 'Trade/search', 'trades'),
@@ -185,7 +185,8 @@ def read_snapshot(api, envelope, since, clock):
         if (not isinstance(response, dict) or response.get('success') is not True
                 or response.get('errorCode', 0) != 0):
             raise ValueError('Readback unsuccessful')
-        result[key] = normalize_rows(response.get(kind), kind, envelope.account_id, envelope.contract_id)
+        result[key] = normalize_rows(response.get(kind), kind, envelope.account_id, envelope.contract_id,
+                                     allow_average_prices=allow_average_prices)
         for row in result[key]:
             created = datetime.fromisoformat(row['creationTimestamp'])
             updated = datetime.fromisoformat(row.get('updateTimestamp', row['creationTimestamp']))

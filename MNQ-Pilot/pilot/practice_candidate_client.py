@@ -26,7 +26,7 @@ class CandidateClient(SmokeClient):
                     self.entry_count >= policy.max_entries):
                 raise PracticeFault('Entry outside the deterministic candidate envelope')
             expected = policy.payload(payload['limitPrice'], payload['stopLossBracket']['ticks'],
-                                      payload['takeProfitBracket']['ticks'], payload['customTag'])
+                                      payload['takeProfitBracket']['ticks'], payload['customTag'], payload['size'])
             if payload != expected:
                 raise PracticeFault('Invalid candidate order')
             key = 'entry-' + payload['customTag']

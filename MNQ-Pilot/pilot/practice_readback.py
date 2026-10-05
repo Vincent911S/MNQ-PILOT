@@ -9,6 +9,10 @@ from .practice_policy import PracticeFault
 from .practice_smoke import read_snapshot
 
 
+def read_candidate_snapshot(api, policy, since, clock):
+    return read_snapshot(api, policy, since, clock, allow_average_prices=True)
+
+
 class ReadOnlySnapshotClient:
     ROUTES = {'Order/search', 'Trade/search', 'Position/searchOpen',
               'Order/searchOpen', 'Account/search'}
@@ -44,7 +48,7 @@ class ReadbackWorker:
     """At most one requested/unconsumed result. No journals, state or writes."""
 
     def __init__(self, api, policy, since, *, clock=None, monotonic=time.monotonic,
-                 reader=read_snapshot):
+                 reader=read_candidate_snapshot):
         self.clock = clock or (lambda: datetime.now(timezone.utc))
         self.monotonic, self.reader = monotonic, reader
         self.cancelled = Event()

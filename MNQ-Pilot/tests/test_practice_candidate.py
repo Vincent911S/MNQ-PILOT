@@ -41,23 +41,23 @@ def path():
 def order(oid, side, kind, status, fill, px=None, limit=None, stop=None, tag=None):
     return {'id': oid, 'accountId': 123, 'contractId': POLICY.contract_id,
             'creationTimestamp': NOW.isoformat(), 'updateTimestamp': NOW.isoformat(),
-            'side': side, 'size': 1, 'type': kind, 'status': status, 'fillVolume': fill,
+            'side': side, 'size': 10, 'type': kind, 'status': status, 'fillVolume': fill,
             'filledPrice': px, 'limitPrice': limit, 'stopPrice': stop, 'customTag': tag}
 
 
 def snapshot(flat=False):
-    parent = order(1, 1, 1, 2, 1, 23000., 23000., tag='pilot-candidate-test')
+    parent = order(1, 1, 1, 2, 10, 23000., 23000., tag='pilot-candidate-test')
     stop = order(2, 0, 4, 3 if flat else 1, 0, stop=23004.)
-    target = order(3, 0, 1, 2 if flat else 1, int(flat), 22990. if flat else None, 22990.)
+    target = order(3, 0, 1, 2 if flat else 1, 10 if flat else 0, 22990. if flat else None, 22990.)
     trades = []
-    for oid, side, px, pnl in ((1, 1, 23000., None), (3, 0, 22990., 20.)):
+    for oid, side, px, pnl in ((1, 1, 23000., None), (3, 0, 22990., 200.)):
         if flat or oid == 1:
             trades.append({'id': 10+oid, 'accountId': 123, 'contractId': POLICY.contract_id,
-                'creationTimestamp': NOW.isoformat(), 'orderId': oid, 'side': side, 'size': 1,
-                'price': px, 'fees': .36, 'profitAndLoss': pnl, 'voided': False})
+                'creationTimestamp': NOW.isoformat(), 'orderId': oid, 'side': side, 'size': 10,
+                'price': px, 'fees': 3.6, 'profitAndLoss': pnl, 'voided': False})
     return {'orders': [parent, stop, target], 'trades': trades, 'open': [] if flat else [stop, target],
-            'positions': [] if flat else [{'id': 5, 'type': 2, 'size': 1, 'averagePrice': 23000.}],
-            'account': {'id': 123, 'name': POLICY.account_name, 'balance': 150018.78 if flat else 149999.39}}
+            'positions': [] if flat else [{'id': 5, 'type': 2, 'size': 10, 'averagePrice': 23000.}],
+            'account': {'id': 123, 'name': POLICY.account_name, 'balance': 150187.80 if flat else 149993.90}}
 
 
 class PolicyTests(unittest.TestCase):
@@ -70,13 +70,13 @@ class PolicyTests(unittest.TestCase):
                 replace(POLICY, **kwargs)
 
     def test_payload_uses_short_signed_stop_and_native_target(self):
-        p = POLICY.payload(23000., 16, 40, 'pilot-candidate-test')
-        self.assertEqual((p['side'], p['size'], p['stopLossBracket']['ticks'], p['takeProfitBracket']['ticks']), (1, 1, 16, 40))
+        p = POLICY.payload(23000., 16, 40, 'pilot-candidate-test',10)
+        self.assertEqual((p['side'], p['size'], p['stopLossBracket']['ticks'], p['takeProfitBracket']['ticks']), (1, 10, 16, 40))
 
     def test_plan_retains_signal_geometry_and_risk(self):
         p = entry_plan(POLICY, signal(), prices(), path(), NOW)
-        self.assertEqual((p['entry'], p['stop'], p['target'], p['quantity']), (23000., 23004., 22990., 1))
-        self.assertAlmostEqual(p['risk'], 11.22)
+        self.assertEqual((p['entry'], p['stop'], p['target'], p['quantity']), (23000., 23004., 22990., 10))
+        self.assertAlmostEqual(p['risk'], 117.20)
 
     def test_daily_and_trailing_limits_and_counts_block(self):
         for key, value in (('entries', 3), ('losses', 2), ('day_net', -995), ('day_net', -1000), ('day_net', 1500),
@@ -86,7 +86,7 @@ class PolicyTests(unittest.TestCase):
 
     def test_approved_daily_budget_does_not_relax_other_account_limits(self):
         self.assertEqual(POLICY.daily_loss,1000.)
-        self.assertEqual(entry_plan(POLICY,signal(),prices(),{**path(),'day_net':-500},NOW)['quantity'],1)
+        self.assertEqual(entry_plan(POLICY,signal(),prices(),{**path(),'day_net':-500},NOW)['quantity'],10)
         for limits in ({'day_net':-500,'net':-1795}, {'day_net':-500,'losses':2},
                        {'day_net':-500,'entries':3}):
             with self.assertRaises(ValueError):
@@ -123,11 +123,11 @@ class PolicyTests(unittest.TestCase):
     def test_fee_model_requires_actual_balance_reconciliation(self):
         s=snapshot(True)
         p=entry_plan(POLICY,signal(),prices(),path(),NOW)
-        r=reconcile_round_trip(s['orders'],s['trades'],1,p,150000.,150018.78)
-        self.assertEqual((r['fees'],r['net'],r['commission']),(1.22,18.78,.50))
+        r=reconcile_round_trip(s['orders'],s['trades'],1,p,150000.,150187.80)
+        self.assertEqual((r['fees'],r['net'],r['commission']),(12.20,187.80,5.))
         for change in ('balance','fees','voided','pnl','order','direction'):
             s=snapshot(True)
-            balance=150018.78
+            balance=150187.80
             if change=='balance':balance+=.5
             if change=='fees':s['trades'][0]['fees']=None
             if change=='voided':s['trades'][0]['voided']=True
@@ -140,9 +140,9 @@ class PolicyTests(unittest.TestCase):
     def test_changed_fees_block_even_when_balance_matches(self):
         s=snapshot(True)
         for t in s['trades']:t['fees']=5.
-        with self.assertRaisesRegex(ValueError,'pinned one-MNQ schedule'):
+        with self.assertRaisesRegex(ValueError,'pinned per-contract schedule'):
             reconcile_round_trip(s['orders'],s['trades'],1,
-                entry_plan(POLICY,signal(),prices(),path(),NOW),150000.,150009.50)
+                entry_plan(POLICY,signal(),prices(),path(),NOW),150000.,150185.00)
 
 
 class RecordingTests(unittest.TestCase):
@@ -194,7 +194,7 @@ class RecordingTests(unittest.TestCase):
 class TransportTests(unittest.TestCase):
     def test_inherited_writes_and_unreviewed_policy_fail(self):
         c=CandidateClient('local','local',POLICY)
-        payload=POLICY.payload(23000.,16,40,'pilot-candidate-test')
+        payload=POLICY.payload(23000.,16,40,'pilot-candidate-test',10)
         for fn in (c.call,c._request):
             with self.assertRaises(ProjectXError):fn('Order/place',payload)
         c=CandidateClient('local','local',replace(POLICY,prior_review_complete=False))
@@ -205,7 +205,7 @@ class TransportTests(unittest.TestCase):
             j=RunJournal(tmp,POLICY,'execute',clock=lambda:NOW)
             try:
                 c=CandidateClient('local','local',POLICY);c.token='local';c.token_time=1e20
-                p=POLICY.payload(23000.,16,40,'pilot-candidate-test');c.entry_payload=p
+                p=POLICY.payload(23000.,16,40,'pilot-candidate-test',10);c.entry_payload=p
                 c.before_entry=lambda _:None
                 with patch.object(ProjectX,'_request',side_effect=UncertainOrder('test')) as call:
                     with self.assertRaises(UncertainOrder):c.mutate(j,'Order/place',p)
@@ -216,7 +216,7 @@ class TransportTests(unittest.TestCase):
 
     def test_wrong_account_size_and_unowned_cancel_block(self):
         c=CandidateClient('local','local',POLICY)
-        p=POLICY.payload(23000.,16,40,'pilot-candidate-test');c.entry_payload=p
+        p=POLICY.payload(23000.,16,40,'pilot-candidate-test',10);c.entry_payload=p
         for route,payload in (('Order/place',{**p,'size':2}),('Order/place',{**p,'accountId':999}),
                               ('Order/cancel',{'accountId':123,'orderId':999}),
                               ('Position/closeContract',{'accountId':123,'contractId':POLICY.contract_id})):
@@ -261,7 +261,7 @@ class RunTests(unittest.TestCase):
         self.assertTrue(self.run.active['protection_seen']);self.assertEqual(self.run.position['stop'],23004.)
         with patch.object(self.run,'read',return_value=snapshot(True)):
             self.run.observe();self.run.observe()
-        self.assertIsNone(self.run.active);self.assertEqual(self.run.trades[0]['net'],18.78)
+        self.assertIsNone(self.run.active);self.assertEqual(self.run.trades[0]['net'],187.80)
 
     def test_shared_signal_passes_risk_and_dispatches_only_one_entry(self):
         self.run.active=None;self.run.execute=True
@@ -273,7 +273,7 @@ class RunTests(unittest.TestCase):
             self.run.consume(event)
             self.assertEqual(dispatch.call_count,1)
             payload=dispatch.call_args.args[2]
-            self.assertEqual((payload['side'],payload['size'],payload['limitPrice']),(1,1,23000.))
+            self.assertEqual((payload['side'],payload['size'],payload['limitPrice']),(1,10,23000.))
             self.assertEqual(self.run.path['entries'],1)
             self.run.consume(TradeEvent(POLICY.contract_id,'connection',2,NOW,NOW,23000.,1,-1))
             self.assertEqual(dispatch.call_count,1)
