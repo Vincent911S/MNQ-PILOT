@@ -11,7 +11,7 @@ from .domain import POINT, TICK, stamp, trading_day
 from .practice_preflight import practice_account
 from .practice_smoke_feed import price
 
-VERSION = 'practice-candidate-v2'
+VERSION = 'practice-candidate-v3'
 CANDIDATE = 'cb7c153a766c62a6e1f9'
 COMPARATOR = 'd88b167f7c26dd6791e6'
 FEE_VERSION = 'topstep-mnq-2026-07-28-api-fees-plus-commission'
@@ -35,7 +35,7 @@ class PracticePolicy:
     max_entries: int = 3
     max_losses: int = 2
     trade_risk: float = 100.
-    daily_loss: float = 300.
+    daily_loss: float = 1000.
     reserve: float = 200.
     daily_profit: float = 1500.
     duration_minutes: int = 120
@@ -56,7 +56,7 @@ class PracticePolicy:
                               'duration_minutes': 120, 'hold_seconds': 600, 'entry_seconds': 15}.items():
             if type(getattr(self, key)) is not int or getattr(self, key) != expected:
                 raise PracticeFault('Initial certification bounds cannot be changed: ' + key)
-        for key, expected in {'trade_risk': 100., 'daily_loss': 300., 'reserve': 200.,
+        for key, expected in {'trade_risk': 100., 'daily_loss': 1000., 'reserve': 200.,
                               'daily_profit': 1500., 'commission_side': .25}.items():
             if type(getattr(self, key)) not in (float, int) or getattr(self, key) != expected:
                 raise PracticeFault('Initial certification bounds cannot be changed: ' + key)

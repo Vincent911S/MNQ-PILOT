@@ -1,5 +1,34 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## User-approved daily loss budget amendment — October 4, 2026 HST
+
+The user explicitly changes the isolated Practice daily stop from $300 to
+$1,000. `practice-candidate-v3` versions this single policy change. It remains
+session-start net loss including marked open exposure and costs, not a new
+intraday peak-to-trough trail. One MNQ, $100 planned trade risk, three entries /
+two losses, $2,000 overall virtual drawdown and $200 reserve remain unchanged.
+Other limits normally stop this initial experiment before the $1,000 ceiling.
+No strategy, production risk path or funded/Combine account permission changed.
+
+The disarmed local manifest was updated after a byte-verified separate backup;
+prior run plans/finals/reviews remain immutable. Source hashes are refreshed,
+approval remains false and no order launcher was started. This amendment
+supersedes the $300 amount in the earlier pending approval question; the exact
+order-test arming step remains separate. Corrected readback timing evidence from
+v2 remains preserved; v3 changes no feed/readback scheduling. Risk regression
+tests cover the new threshold, open marked loss, reserve and entry/loss counts.
+Full Windows suite: **795 passed, 0 failed, 0 errored, 0 skipped**. JavaScript
+unchanged; latest JS result remains 33 passed. macOS untested.
+
+The user subsequently requests 5–10 MNQ contracts. This supersedes the earlier
+one-contract arming question; do not arm that old envelope. Larger sizing is
+pending the user's maximum planned per-trade risk selection ($250, $500 or
+retain $100). Implement quantity-aware risk/fees, protection and fill
+reconciliation with partial-fill failure handling before any larger test.
+Do not infer approval to increase per-trade risk or remove the daily entry/loss
+counts solely from the requested contract range. Current code remains one MNQ
+and disarmed until that sizing implementation and exact test approval complete.
+
 ## Corrected provider preview passed — October 4, 2026, 23:30 HST
 
 User-operated preview `practice-run-20261005T092940Z-81be7153` used `dd32ad4`.

@@ -64,7 +64,8 @@ class PolicyTests(unittest.TestCase):
     def test_initial_bounds_cannot_be_raised_or_type_coerced(self):
         for kwargs in ({'max_contracts': 5}, {'max_contracts': True}, {'trade_risk': float('nan')},
                        {'daily_profit': 1540}, {'candidate_id': 'other'}, {'approved': 1},
-                       {'commission_side': 0}, {'account_name': '50KTC-123'}):
+                       {'commission_side': 0}, {'account_name': '50KTC-123'}, {'daily_loss':1001},
+                       {'daily_loss':300}):
             with self.subTest(kwargs=kwargs), self.assertRaises((ValueError, ProjectXError)):
                 replace(POLICY, **kwargs)
 
@@ -78,10 +79,18 @@ class PolicyTests(unittest.TestCase):
         self.assertAlmostEqual(p['risk'], 11.22)
 
     def test_daily_and_trailing_limits_and_counts_block(self):
-        for key, value in (('entries', 3), ('losses', 2), ('day_net', -295), ('day_net', 1500),
+        for key, value in (('entries', 3), ('losses', 2), ('day_net', -995), ('day_net', -1000), ('day_net', 1500),
                            ('day_net', 1490), ('net', -1795), ('trading_day', '2026-10-04')):
             with self.subTest(key=key, value=value), self.assertRaises(ValueError):
                 entry_plan(POLICY, signal(), prices(), {**path(), key: value}, NOW)
+
+    def test_approved_daily_budget_does_not_relax_other_account_limits(self):
+        self.assertEqual(POLICY.daily_loss,1000.)
+        self.assertEqual(entry_plan(POLICY,signal(),prices(),{**path(),'day_net':-500},NOW)['quantity'],1)
+        for limits in ({'day_net':-500,'net':-1795}, {'day_net':-500,'losses':2},
+                       {'day_net':-500,'entries':3}):
+            with self.assertRaises(ValueError):
+                entry_plan(POLICY,signal(),prices(),{**path(),**limits},NOW)
 
     def test_stale_wrong_candidate_and_quote_distance_block(self):
         for s in (replace(signal(), timestamp=(NOW-timedelta(seconds=3)).isoformat()),
@@ -311,6 +320,15 @@ class RunTests(unittest.TestCase):
         with patch.object(self.run,'read',return_value=s),patch.object(self.run,'mutate') as mutate:
             self.run.observe()
         self.assertEqual(self.run.reason,'NATIVE_PROTECTION_NOT_VERIFIED')
+        mutate.assert_called_once_with('Position/closeContract',contractId=POLICY.contract_id)
+
+    def test_daily_stop_includes_open_mark_and_accumulated_session_loss(self):
+        s=snapshot()
+        self.run.start_day_net=-999
+        self.run.prices['ask']=23000.25  # open mark plus entry/exit costs crosses -1000
+        with patch.object(self.run,'read',return_value=s),patch.object(self.run,'mutate') as mutate:
+            self.run.observe()
+        self.assertEqual(self.run.reason,'ACCOUNT_RISK_OR_PROFIT_LIMIT')
         mutate.assert_called_once_with('Position/closeContract',contractId=POLICY.contract_id)
 
     def test_unknown_position_parent_or_exit_halts(self):

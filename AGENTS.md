@@ -14,6 +14,13 @@
 
 ## Phase-level development cadence
 
+- October 4, 2026: the user explicitly raises the isolated Practice candidate
+  experiment's daily loss stop from $300 to $1,000. Version this as v3 and retain
+  all prior run policies. This is a net loss from trading-day starting balance,
+  including marked open P&L/costs, not a new peak-to-trough daily trailing rule.
+  Other sizing, entry/loss-count, overall drawdown/reserve and execution approval
+  restrictions remain unchanged. Do not treat the budget amendment as arming.
+
 - October 4, 2026: the user approves implementation of the bounded Practice
   candidate experiment and consolidated operations dashboard under
   docs/PRACTICE-CANDIDATE-EXPERIMENT.md, including persistent run evidence and

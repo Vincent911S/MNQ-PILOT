@@ -56,15 +56,22 @@ overlapping signals limit apparent diversification. No profitability/pass claim.
 
 ## Exact proposed initial order envelope (not armed)
 
+User amendment October 4: v3 raises only the daily loss stop to $1,000. Older
+v1/v2 run records retain their $300 policy; compare policy cohorts separately.
+
 - Existing locally pinned dedicated Practice account; MNQZ6 only, active-contract
   and exact simulated/tradeable account/name revalidation before execution.
 - Frozen band reversion: 10-bar lookback, 0.25 buffer, 0.5 ATR stop, 2.5R target,
   short-only. Reuse `ForwardMarket` / `observe` / `signal_for`; no retuning.
 - One MNQ, one position/pending entry at a time, at most three entry attempts and
   two losing trades per trading day. Repeated runs retain those account counters.
-- $100 maximum planned trade risk including a cost/slippage allowance; $300 daily
-  stop; $200 reserve above the virtual drawdown floor. These are deliberately
+- $100 maximum planned trade risk including a cost/slippage allowance; $1,000
+  daily net-loss stop from trading-day starting balance including marked open
+  P&L/costs; $200 reserve above the virtual drawdown floor. This is not an intraday
+  peak-to-trough trailing limit. These are deliberately
   smaller certification bounds, **not the proposed later Combine deployment size**.
+  One contract, three attempts and two losses still normally stop the experiment
+  well before the daily dollar ceiling. The $2,000 overall model is unchanged.
 - $1,500 daily profit objective; no trade if its planned target exceeds it. Stop
   before forcing another opportunity. Slippage, gaps and asynchronous operations
   can exceed targets/loss budgets; they are not guaranteed dollar caps.

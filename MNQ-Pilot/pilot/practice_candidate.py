@@ -106,7 +106,7 @@ class CandidateRun:
                     'consistency_pct': round(100 * best / net, 2) if net > 0 else None},
                 'trades': self.trades, 'equity': self.equity[-2000:], 'events': self.events,
                 'limitations': ['Practice broker fills are simulated by the provider, not exchange fills.',
-                    'Initial envelope: one MNQ, three entries/day, two losses/day, $100 planned risk, $300 daily stop.',
+                    'Initial envelope: one MNQ, three entries/day, two losses/day, $100 planned risk, $1,000 daily stop.',
                     'Stops and profit objectives can overshoot during gaps, latency or uncertain execution.',
                     'Virtual $50K Combine tracking is separate from the actual Practice account balance.',
                     'No automatic strategy promotion or risk increases.']}
@@ -521,7 +521,7 @@ def main(argv=None):
             phrase = f'APPROVE CANDIDATE {policy.account_id} ONE MNQ'
             print('Practice:', policy.account_id, policy.account_name)
             print('MNQZ6 band 2.5R SHORT; one contract, max 3 entries / 2 losses per trading day.')
-            print('$100 planned risk, $300 daily stop, $200 drawdown reserve; native bracket required.')
+            print('$100 planned risk, $1,000 daily stop, $200 drawdown reserve; native bracket required.')
             print('120-minute run, 15-second entry expiry, 10-minute maximum hold; no mutation retries.')
             print('Keep account exclusive; Auto OCO mode required. Ctrl+C HALTS and may leave protected exposure.')
             if input('Type ' + phrase + ': ').strip() != phrase:
