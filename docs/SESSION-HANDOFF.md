@@ -1,5 +1,42 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## First candidate preview reviewed — October 4, 2026, 23:12 HST
+
+User completed `practice-run-20261005T091106Z-610e5d43` on code `7021831`.
+Offline journal/plan/final/raw-receipt integrity verification passed; recorded
+source hashes match checkout. Preview ended normally at the 60-second duration
+limit, with 328 recorded prints, 20 account readbacks, zero mutation intents,
+zero entries/trades and unchanged balance. Final readbacks were
+empty for positions/open orders; `reconciled_flat=true`, `market_verified=true`.
+The locally pinned account remained simulated/tradeable; account identity and
+contract matched. The preflight session-activity warning's four order IDs and
+two trade IDs hash-match the preserved prior smoke test, not new preview orders.
+
+**Connectivity/account preview passed; execution readiness is NOT accepted.**
+All 19 warmup resets reproduce from local receipt-to-processing delay exceeding
+two seconds (maximum 2.081948s). None were caused by provider age, timestamp
+reversal or >10-second event gaps. Provider delay: median 0.496678s, maximum
+0.603830s. The runner performs five serial account/history REST calls on its
+market-consumer thread; readbacks arrive about every 3.1 seconds including the
+one-second polling interval. This blocks trade consumption and exhausts the
+freshness budget. Keep the existing freshness guard and manifest disarmed.
+
+Next required work: remove readback-induced market-consumer starvation while
+preserving single-owner order state, fresh execution authorization, durable
+evidence, cancellation and uncertain-outcome protections. Add delayed-readback
+regressions, then repeat the read-only preview before requesting order arming.
+This is concurrency/execution-boundary work requiring Astra Medium or higher;
+user's selected High is sufficient. No provider calls, code changes, new orders
+or permission changes were made during this review. Existing test result remains
+784 Python + 32 JS; not rerun for this evidence/documentation-only review.
+
+UI follow-up observed in the supplied screenshot: the empty-chart message is
+shown despite 20 zero-equity samples because `.chart-wrap p` overrides `hidden`;
+the last phase can retain `waiting_for_market` after a valid quote returns.
+Current exposure is correctly unknown after monitoring stops, although the
+archive confirms flat at the final readback. Clarify final-vs-current wording.
+Preserve the full run and original FINAL/REVIEW documents unchanged.
+
 ## Practice strategy desk and run learning — October 4, 2026 HST / October 5 UTC
 
 Branch `codex/practice-strategy-desk`, based on clean `adb6566`. Implementation

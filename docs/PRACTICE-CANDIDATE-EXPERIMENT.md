@@ -4,6 +4,12 @@ Implementation authorized October 4, 2026 HST; Astra High selected by the user.
 Branch `codex/practice-strategy-desk`, baseline `adb6566`.
 **Offline implementation complete; authenticated preview and order activation pending.**
 
+First authenticated read-only preview reviewed October 4 at 23:12 HST:
+account/market connectivity and final flat exposure verified, but local processing
+latency caused 19 freshness resets among 328 prints. Order activation remains
+blocked pending readback/market-consumer scheduling correction and another
+preview. See the latest SESSION-HANDOFF.md entry; original evidence is preserved.
+
 ## Selection and retained evidence
 
 Latest forward run: `forward-paper-20261005T014900Z-83943f50`. Last saved status
