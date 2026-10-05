@@ -1,5 +1,14 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Zero-order failure resolution — October 5, 2026 HST
+
+[V6 resolution](PRACTICE-ZERO-ORDER-RECOVERY.md) validates immutable failed-run
+evidence against fresh same-session read-only provider observations, writes a
+separate proof, then archives the original reservation. Retained-run reads verify
+that proof each time; account-path accounting includes the unchanged zero-order
+outcome without resetting history or reclassifying it successful. This grants
+no order permission and cannot resolve any attempted/partially filled order.
+
 ## Practice checkpoint recovery — October 5, 2026 HST
 
 [V5 recovery](PRACTICE-CHECKPOINT-RECOVERY.md) adds exclusive staging, narrowly

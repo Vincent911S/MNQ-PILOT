@@ -1,5 +1,13 @@
 # MNQ PILOT migration roadmap
 
+## Practice restart recovery — October 5, 2026 HST
+
+User requests another Practice run. [V6 zero-order resolution](PRACTICE-ZERO-ORDER-RECOVERY.md)
+adds the narrow missing continuation mechanism, preserving the failed FINAL,
+reservation bytes and continuous account history. Fresh same-session provider
+evidence and no mutation attempt are mandatory. This is operational recovery,
+not partial-fill automation, candidate promotion or a new strategy/risk phase.
+
 ## Practice local-storage fix, reconciliation pending — October 5, 2026 HST
 
 The first approved v4 execution collected market data but produced no entry

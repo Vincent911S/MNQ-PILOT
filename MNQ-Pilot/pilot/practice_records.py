@@ -148,8 +148,21 @@ def retained_runs(root, account_id=None, *, verify_receipts=True):
             age = (datetime.now(timezone.utc) - stamp(live['snapshot_at'])).total_seconds()
             if -1 <= age <= 10 and live.get('status') in ('running', 'preview'):
                 unfinished['status'] = live['status']
+        resolution = None
+        if (path/'RESOLUTION.json').exists():
+            from .practice_resolution import validate_resolution
+            resolution = artifact(path, 'RESOLUTION.json')
+            validate_resolution(path, plan, final, events, resolution)
+            archive = path/'resolved-reservation.json'
+            if archive.resolve().parent != path.resolve():
+                raise ValueError('Resolved reservation outside run')
+            raw = archive.read_bytes()
+            if (hashlib.sha256(raw).hexdigest() != resolution['reservation_sha256'] or
+                    json.loads(raw) != {'run_id': path.name, 'account_id': plan['policy']['account_id']}):
+                raise ValueError('Resolved reservation mismatch')
         results.append({'run_id': path.name, 'mode': plan['mode'], 'plan': plan,
                         **(final or unfinished),
+                        'resolution_verified': resolution is not None, 'resolution': resolution,
                         'at': plan['created_at']})
     return results
 
@@ -229,13 +242,16 @@ def review_runs(records):
     executed = [r for r in records if r.get('mode') == 'execute']
     complete = [r for r in executed if r.get('status') == 'stopped' and r.get('reconciled_flat')]
     active = [r for r in executed if r.get('status') == 'running']
-    unresolved = len(executed) - len(complete) - len(active)
+    resolved = [r for r in executed if r.get('resolution_verified') and r.get('status') == 'review_required']
+    unresolved = len(executed) - len(complete) - len(active) - len(resolved)
     trades = [t for r in complete for t in r.get('trades', [])]
     days = {r.get('trading_day') for r in complete}
     losses = [t for t in trades if t['net'] < 0]
     wins = [t for t in trades if t['net'] > 0]
     observations = [f'{len(executed)} execution runs retained; {unresolved} require review; {len(active)} in progress.',
                     f'{len(trades)} reconciled trades across {len(days)} trading sessions.']
+    if resolved:
+        observations.append(f'{len(resolved)} failed zero-order runs reconciled; original outcomes retained.')
     proposals = []
     if unresolved:
         proposals.append('Reconcile interrupted or uncertain executions before another order run.')

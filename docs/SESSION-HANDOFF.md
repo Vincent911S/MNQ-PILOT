@@ -1,5 +1,26 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## User-requested Practice restart — October 5, 2026 HST
+
+Following `0468635`, v6 implements [zero-order resolution](PRACTICE-ZERO-ORDER-RECOVERY.md)
+for the preserved permission-error run. A fresh user-operated read-only check
+at 02:33 HST showed unchanged account balance, two empty position/order reads,
+and the same session order/trade identities. It sends no orders.
+
+Recovery records a separate validated proof and archives the reservation rather
+than rewriting FINAL or removing the failed run from account history. Only a
+finalized zero-order/no-intent failure is eligible; altered/stale/cross-session
+evidence and any order attempt stay blocked. The original failed outcome remains
+visible. Current source/approval, fresh preflight and user console confirmation
+remain required for execution. Trading/risk/order parameters are unchanged.
+Full Windows suite: **836 passed, 0 failed, 0 errored, 0 skipped**; independent
+review found no blocker. JavaScript unchanged (last result 33 passed); macOS
+untested. Resolution was applied to the preserved zero-order run using the fresh
+read-only report: original plan/journal/receipts/FINAL hashes were unchanged,
+reservation bytes archived, and account net/counters remain zero. No broker
+operation was sent by this recovery. The user-authorized next execution still
+requires the launcher preflight and explicit local console confirmation.
+
 ## Windows checkpoint failure fixed — October 5, 2026 HST
 
 On `codex/practice-strategy-desk`, starting from `1e29cf7`, v5 addresses the

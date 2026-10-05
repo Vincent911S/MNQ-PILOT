@@ -11,7 +11,7 @@ from .domain import POINT, TICK, stamp, trading_day
 from .practice_preflight import practice_account
 from .practice_smoke_feed import price
 
-VERSION = 'practice-candidate-v5'
+VERSION = 'practice-candidate-v6'
 CANDIDATE = 'cb7c153a766c62a6e1f9'
 COMPARATOR = 'd88b167f7c26dd6791e6'
 FEE_VERSION = 'topstep-mnq-2026-07-28-api-fees-plus-commission'
@@ -105,7 +105,11 @@ def account_path(records, balance, at):
     for record in records:
         if record.get('mode') != 'execute':
             continue
-        if record.get('status') != 'stopped' or not record.get('reconciled_flat'):
+        resolved_zero = (record.get('resolution_verified') is True and
+                         record.get('resolution', {}).get('status') == 'zero_order_reconciled' and
+                         record.get('entries') == 0 and record.get('losses') == 0 and
+                         record.get('start_balance') == record.get('end_balance'))
+        if not resolved_zero and (record.get('status') != 'stopped' or not record.get('reconciled_flat')):
             raise PracticeFault('Prior execution requires reconciliation; no reset or resume')
         start, end = record['start_balance'], record['end_balance']
         if any(type(v) not in (int, float) or not math.isfinite(v) for v in (start, end)):
