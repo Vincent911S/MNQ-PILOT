@@ -18,7 +18,7 @@ from .domain import Config, CT, stamp, trading_day, tick_round
 from .sessions import paper_config
 from .forward_paper import ForwardMarket, load_candidates
 from .practice_policy import PracticeFault, PracticePolicy, VERSION, FEE_VERSION, account_path, entry_plan, reconcile_round_trip, validate_fill_evidence
-from .practice_records import RunJournal, write_once, checkpoint, digest, retained_runs, review_runs
+from .practice_records import RunJournal, write_once, checkpoint, digest, retained_runs, review_runs, CheckpointError, error_diagnostic
 from .practice_candidate_client import CandidateClient
 from .practice_candidate_feed import CandidateFeed, market_reason
 from .practice_preflight import collect_preflight
@@ -390,11 +390,11 @@ class CandidateRun:
         next_read = next_publish = 0.
         deadline = self.started + (self.policy.duration_minutes * 60 if self.execute else self.preview_seconds)
         cleanup_deadline = None
-        self.publish()
         self.readbacks = ReadbackWorker(self.api, self.policy, self.since,
                                         clock=self.clock, monotonic=self.monotonic)
         self.api.readback_pending = lambda: self.readbacks.pending
         try:
+            self.publish()
             while True:
                 mono, t = self.monotonic(), self.clock()
                 if mono >= deadline:
@@ -452,9 +452,10 @@ class CandidateRun:
                 self.sleep(.05)
         except (Exception, KeyboardInterrupt) as error:
             self.uncertain = True
-            self.phase, self.reason = 'reconciliation_required', str(error) if type(error) is PracticeFault else type(error).__name__
+            self.phase, self.reason = 'reconciliation_required', str(error) if isinstance(error, (PracticeFault, CheckpointError)) else type(error).__name__
             self.event('halt', reason=self.reason, native_protection_retained=True,
-                       market_reason=market_reason(self.feed, self.clock()))
+                       market_reason=market_reason(self.feed, self.clock()),
+                       diagnostic=error_diagnostic(error))
             # No mutation after uncertain transport/readback, including Ctrl+C.
             # Preserve broker-side protection and persistent account reservation.
         finally:
@@ -470,7 +471,15 @@ class CandidateRun:
         status = 'review_required' if self.uncertain else 'stopped'
         if status == 'stopped':
             self.phase = 'completed'
-        self.publish(status)
+        try:
+            self.publish(status)
+        except CheckpointError as error:
+            # A locked UI snapshot must not prevent a separate immutable FINAL
+            # report. This remains an abnormal halt; never release reservation.
+            self.uncertain = True
+            status = 'review_required'
+            self.phase, self.reason = 'reconciliation_required', str(error)
+            self.event('status_publish_failed', reason=self.reason, diagnostic=error_diagnostic(error))
         final = {**self.state(status), 'mode': 'execute' if self.execute else 'preview',
                  'start_balance': self.start_balance, 'end_balance': self.account['balance'],
                  'trading_day': self.path['trading_day'], 'entries': self.entries, 'losses': self.losses,
@@ -566,10 +575,10 @@ def main(argv=None):
             print('Inspect Practice orders/positions locally. Do not resend or delete reservations.')
         return 0 if result['status'] == 'stopped' else 1
     except (Exception, KeyboardInterrupt) as error:
-        reason = str(error) if type(error) is PracticeFault else type(error).__name__
+        reason = str(error) if isinstance(error, (PracticeFault, CheckpointError)) else type(error).__name__
         print('Practice run blocked:', reason)
         write_once(REPORTS/('blocked-' + uuid.uuid4().hex + '.json'), {
-            'at': now().isoformat(), 'reason': reason, 'stage': 'setup',
+            'at': now().isoformat(), 'reason': reason, 'stage': 'setup', 'diagnostic': error_diagnostic(error),
             'order_attempt_possible': bool(journal and journal.used),
             'run_id': journal.path.name if journal else None})
         if journal:

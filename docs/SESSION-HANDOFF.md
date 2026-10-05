@@ -1,5 +1,38 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Windows checkpoint failure fixed — October 5, 2026 HST
+
+On `codex/practice-strategy-desk`, starting from `1e29cf7`, v5 addresses the
+local permission-error halt in the first user-operated candidate execution.
+[Diagnosis, tests and recovery procedure](PRACTICE-CHECKPOINT-RECOVERY.md).
+The run stopped at 00:39:08 HST after 18,430 receipts, zero signals and zero order
+intents. Its last broker snapshot was flat/empty and balance unchanged. The
+original `review_required` FINAL and account reservation are preserved.
+
+Reproduced WinError 5 with a real Windows reader preventing atomic replacement
+of a temporary status.json. The actual historical locking process is unknown.
+Checkpoint writes now use exclusive unique staging and retry only Windows
+replacement conflicts, at 10/20/40ms. Writes/fsync, journals and broker mutations
+are never retried. Persistent errors retain the previous snapshot, produce
+precise sanitized diagnostics, and halt. A separately writable immutable FINAL
+can report a persistent status-file failure without falsely marking completion
+or releasing the account reservation. Trading behavior/limits remain unchanged.
+
+146 targeted Practice tests passed, including real Windows lock tests.
+Full Windows suite: **827 passed, 0 failed, 0 errored, 0 skipped**. Independent review found
+no remaining concrete blocker. JavaScript unchanged (last result 33 passed);
+macOS untested. Runtime databases and old run artifacts were not modified.
+
+Current local manifest is disarmed after a byte-verified backup; old approvals
+are preserved separately. No authenticated run was started for this fix.
+**Do not restart or delete the reservation:** the failed execution remains an
+account-history blocker until a fresh read-only provider baseline and explicit
+append-only resolution establish safe continuation. Do not overwrite its FINAL,
+exclude it from the ledger or relabel it successful to bypass that gate.
+Next operational work is that reconciliation, then current local approval and
+user-operated Practice verification. Multi-contract short fills/protection and
+profitability remain unverified. Exact changed files are listed in the report.
+
 ## Approved 5–10 MNQ sizing — October 4, 2026 HST
 
 On `codex/practice-strategy-desk`, starting from `1f16a71`, v4 implements the

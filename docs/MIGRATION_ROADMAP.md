@@ -1,5 +1,15 @@
 # MNQ PILOT migration roadmap
 
+## Practice local-storage fix, reconciliation pending — October 5, 2026 HST
+
+The first approved v4 execution collected market data but produced no entry
+signals/orders before a local permission-error halt. [V5 checkpoint recovery](PRACTICE-CHECKPOINT-RECOVERY.md)
+reproduces and handles bounded Windows replacement conflicts without retrying
+broker operations or weakening trading rules. Original evidence/reservation
+remain intact, and execution is disarmed. Next gate: fresh read-only account
+reconciliation and explicit preserved-run resolution before another order run.
+This does not complete short-side certification or validate candidate profitability.
+
 ## Practice candidate experiment implemented, activation pending — October 4, 2026 HST
 
 Latest approved sizing is v4: 5–10 MNQ, $250 maximum planned risk, retained

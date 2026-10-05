@@ -1,5 +1,16 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Practice checkpoint recovery — October 5, 2026 HST
+
+[V5 recovery](PRACTICE-CHECKPOINT-RECOVERY.md) adds exclusive staging, narrowly
+bounded retries of Windows atomic-replace conflicts and sanitized local I/O
+diagnostics. Journal writes and broker mutations retain their no-retry behavior.
+The single state owner still enforces unchanged market freshness and risk gates.
+Persistent status publication failure halts and can produce an independent
+immutable failure FINAL; it never releases an unresolved account reservation.
+The first actual candidate run submitted no orders and remains preserved as
+`review_required`; explicit reconciliation is required before another execution.
+
 ## Bounded Practice candidate workspace — October 4, 2026 HST
 
 V4 applies user-approved 5–10 MNQ sizing with $250 planned risk and the v3

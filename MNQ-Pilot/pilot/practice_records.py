@@ -5,11 +5,45 @@ import json
 import os
 from pathlib import Path
 import re
+import time
 import uuid
 
 from .domain import stamp
 
 RUN = re.compile(r'practice-run-\d{8}T\d{6}Z-[a-f0-9]{8}')
+REPLACE_DELAYS = (.01, .02, .04)  # At most 70 ms; no broker/journal retries.
+
+
+class CheckpointError(OSError):
+    """Sanitized local storage failure; never includes payloads or full paths."""
+    def __init__(self, error, operation, path, attempts):
+        self.diagnostic = {
+            'exception': type(error).__name__, 'operation': operation,
+            'artifact': path.name if path.name in ('status.json', 'candidate-manifest.json') else 'checkpoint',
+            'errno': error.errno, 'winerror': getattr(error, 'winerror', None),
+            'attempts': attempts,
+        }
+        super().__init__(f"Checkpoint {operation} failed: {self.diagnostic['artifact']} "
+                         f"({type(error).__name__}, errno={error.errno}, "
+                         f"winerror={getattr(error, 'winerror', None)})")
+
+
+def error_diagnostic(error):
+    if isinstance(error, CheckpointError):
+        return dict(error.diagnostic)
+    result = {'exception': type(error).__name__}
+    if isinstance(error, OSError):
+        result.update(errno=error.errno, winerror=getattr(error, 'winerror', None))
+        # Identify the failing application operation without exception prose,
+        # absolute paths, provider response bodies or frame locals.
+        trace = error.__traceback__
+        while trace:
+            file = Path(trace.tb_frame.f_code.co_filename).name
+            if file in ('practice_candidate.py', 'practice_records.py'):
+                result.update(module=file, operation=trace.tb_frame.f_code.co_name,
+                              line=trace.tb_lineno)
+            trace = trace.tb_next
+    return result
 
 
 def digest(value):
@@ -26,12 +60,33 @@ def write_once(path, value):
 
 def checkpoint(path, value):
     path = Path(path)
-    tmp = path.with_suffix('.tmp')
-    with tmp.open('w', encoding='utf-8', newline='\n') as stream:
-        json.dump(value, stream, allow_nan=False)
-        stream.flush()
-        os.fsync(stream.fileno())
-    tmp.replace(path)
+    # Same directory preserves atomic rename. Exclusive unique staging prevents
+    # collisions with an old failed snapshot; failed staging remains evidence.
+    tmp = path.with_name(f'.{path.name}.{uuid.uuid4().hex}.tmp')
+    operation = 'create_temp'
+    try:
+        with tmp.open('x', encoding='utf-8', newline='\n') as stream:
+            operation = 'write_temp'
+            json.dump(value, stream, allow_nan=False)
+            stream.flush()
+            operation = 'fsync_temp'
+            os.fsync(stream.fileno())
+    except OSError as error:
+        raise CheckpointError(error, operation, path, 1) from None
+    for attempt in range(len(REPLACE_DELAYS) + 1):
+        try:
+            tmp.replace(path)
+            return
+        except OSError as error:
+            # Windows read handles/AV/sync can temporarily deny replacement.
+            # Genuine ACL errors also stop after this short bound. Disk-full,
+            # write/fsync and non-Windows failures are never retried here.
+            if (isinstance(error, PermissionError) and
+                    getattr(error, 'winerror', None) in (5, 32, 33) and
+                    attempt < len(REPLACE_DELAYS)):
+                time.sleep(REPLACE_DELAYS[attempt])
+                continue
+            raise CheckpointError(error, 'replace', path, attempt + 1) from None
 
 
 def artifact(run, name, limit=32*1024*1024):
