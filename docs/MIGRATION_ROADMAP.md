@@ -1,5 +1,15 @@
 # MNQ PILOT migration roadmap
 
+## Practice connection observation passed — October 5, 2026 HST
+
+The v7 read-only 20-minute provider check completed with 141,283 prints, 19
+completed candles, 375 readbacks and no feed fault or coverage reset. Flat
+shutdown and unchanged balance verified. The intermittent prior fault did not
+reproduce; its root cause remains open. Proceed only through the existing bounded
+Practice approval/preflight/console gates; no strategy promotion or new phase.
+See [the provider result](PRACTICE-CONNECTION-DIAGNOSTICS.md#provider-result).
+
+
 ## Practice connection investigation — October 5, 2026 HST
 
 Second candidate execution stopped on CONNECTION_FAULT before strategy warmup,

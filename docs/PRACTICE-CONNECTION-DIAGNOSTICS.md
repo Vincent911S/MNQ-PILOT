@@ -1,5 +1,34 @@
 # Practice connection investigation (v7)
 
+## Provider result
+
+October 5, 2026, 03:24:41–03:44:42 HST: the user-authenticated read-only preview
+passed its bounded connection/warmup check on source `370b572`. It ended normally
+at DURATION_LIMIT with 141,283 receipts, 19 completed minute bars (16 required),
+375 account readbacks, zero feed faults/coverage resets and zero signals/intents/
+trades. All account readbacks had empty positions/open orders and unchanged
+balance. Final flat reconciliation, journal chain, FINAL/receipt digests, single
+connection/contract, consecutive receipt sequences and current source hashes
+were verified. No old run or database was modified.
+
+Maximum local processing delay was 0.057646 seconds; provider-to-receipt delay
+was 0.369433–0.953131 seconds. Maximum event-time trade gap was 1.368 seconds;
+no timestamp regression occurred. Maximum account readback duration was 3.453
+seconds. Validated quote/trade snapshots were available during the check; quote
+freshness was not independently archived at every event. This run establishes
+bounded observed stability, not permanent connection reliability or fill quality.
+The original intermittent connection error remains unexplained and did not
+reproduce. No speculative transport relaxation or reconnect was added.
+
+The previously approved execution envelope was verified identical and locally
+prepared with preserved manifest backup/approval evidence and three-hour expiry.
+Fresh preflight and explicit user console confirmation remain mandatory. Next:
+the existing bounded Practice execution, retaining full fault diagnostics. This
+check does not require a candidate signal to pass and does not establish edge.
+
+Only documentation/local ignored approval evidence changed after the v7 tests;
+the last verification remains 843 Python and 40 JavaScript passing, macOS untested.
+
 October 5, 2026 HST. Feature branch `codex/practice-strategy-desk`, based on
 `2ed5d92`. Scope: diagnose the stopped zero-trade execution without changing
 strategy, risk, order behavior or market-freshness checks.

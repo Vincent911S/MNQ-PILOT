@@ -1,5 +1,26 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Read-only connection check passed — October 5, 2026, 03:44 HST
+
+User-operated v7 preview on source `370b572` ran the full 20 minutes, recording
+141,283 trade receipts, 375 account readbacks and 19 completed minute candles.
+Warmup transitioned to observing at 16 candles. No feed faults, coverage resets,
+signals, order intents or trades were recorded. Final reason DURATION_LIMIT,
+confirmed flat, balance unchanged. Journal/FINAL/receipt hashes and current
+source hashes verified. [Detailed result](PRACTICE-CONNECTION-DIAGNOSTICS.md#provider-result).
+
+The earlier intermittent fault did not reproduce; its cause remains unknown.
+Do not describe diagnostic persistence as a proven transport fix. No strategy,
+risk or execution code changed during this observation. Last suite remains
+843 Python / 40 JavaScript passed; macOS untested.
+
+The identical previously approved Practice envelope has been prepared locally
+after a byte-verified manifest backup, with a three-hour expiry. A fresh account
+preflight and exact user console confirmation remain mandatory before orders.
+No order launcher may bypass either gate. Next is the user-operated bounded
+Practice run with detailed fault retention; fills/protection remain unverified.
+
+
 ## Connection fault investigation — October 5, 2026 HST
 
 On `codex/practice-strategy-desk`, after `2ed5d92`, v7 adds persistent sanitized
