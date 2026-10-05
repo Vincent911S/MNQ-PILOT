@@ -14,6 +14,9 @@ source/calendar/input hashes must match. Fresh-run accounts are not a continuous
 multi-day prop account model. Runtime credentials, receipts and reports stay
 ignored; existing databases and trading paths are untouched. Provider operation
 and complete-session evidence are still pending local launch.
+Forward version v2 additionally supports explicit `ny`/`all` paper-session modes;
+launchers select the user-requested start-now extended mode. The selected session
+is frozen and reproduced in replay; existing production settings are unchanged.
 
 ## Offline strategy-family screening — October 3, 2026 HST
 

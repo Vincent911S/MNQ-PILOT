@@ -19,7 +19,7 @@ from .market import Market
 from .market_data import TradeEvent
 from .research_strategies import Variant, observe, signal_for
 
-VERSION = 'prospective-tick-paper-v1'
+VERSION = 'prospective-tick-paper-v2'
 
 
 def file_digest(path):
@@ -154,7 +154,7 @@ class ForwardStudy:
             self.boundary('calendar_unavailable_or_closed', event.received_at)
             return False
         local = event.timestamp.astimezone(NY)
-        if not time(9, 30) <= local.time() < time(15, 56):
+        if self.cfg.paper_session == 'ny' and not time(9, 30) <= local.time() < time(15, 56):
             return False
         self.count += 1
         for key, engine in self.engines.items():
@@ -202,7 +202,9 @@ class ForwardStudy:
                             'decisions': decisions, 'equity_curve': self.curves[key],
                             'completed_feature_bars': len(engine.market.features.bars)})
         return {'version': VERSION, 'mode': 'live_data_simulated_orders',
-                'final': final, 'accepted_rth_prints': self.count,
+                'final': final, 'accepted_prints': self.count,
+                'paper_session': self.cfg.paper_session,
+                'session_comparison': 'extended-session experiment; not NY baseline' if self.cfg.paper_session == 'all' else 'NY baseline',
                 'rejected_inputs': self.rejected, 'boundaries': self.boundaries,
                 'candidates': results, 'promotion_eligible': False,
                 'broker_orders_enabled': False,

@@ -5,5 +5,5 @@ if not exist ".venv\Scripts\python.exe" (
   pause
   exit /b 1
 )
-".venv\Scripts\python.exe" -B -m pilot.forward_live
+".venv\Scripts\python.exe" -B -m pilot.forward_live --session all
 pause

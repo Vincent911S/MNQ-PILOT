@@ -197,17 +197,44 @@ class ForwardTests(unittest.TestCase):
                     patch('pilot.forward_live.utcnow', return_value=BASE), patch('builtins.print'):
                 client.return_value.select_mnq.return_value = {
                     'id': 'CON.F.US.MNQ.Z26', 'name': 'MNQZ6', 'tickSize': .25, 'tickValue': .5}
-                self.assertEqual(run_forward(['--max-events', '3']), 0)
+                self.assertEqual(run_forward(['--max-events', '3', '--session', 'all']), 0)
             run = next((root/'reports').iterdir())
             original = json.loads((run/'FINAL.json').read_text())
             rebuilt = replay(run)
             self.assertEqual(original, rebuilt)
-            self.assertEqual(original['accepted_rth_prints'], 2)
+            self.assertEqual(original['accepted_prints'], 2)
+            self.assertEqual(original['paper_session'], 'all')
             self.assertEqual(len(original['candidates']), 18)
             with (run/'inputs.jsonl').open('a') as out:
                 out.write('{}\n')
             with self.assertRaisesRegex(ValueError, 'ledger changed'):
                 replay(run)
+
+    def test_extended_session_generates_evening_paper_trades_with_account_limits(self):
+        cfg = paper_config(Config(), 'all', 'scalp')
+        start = stamp('2026-10-05T00:00:00Z')
+        study = ForwardStudy(cfg, [SPEC], 'CON.F.US.MNQ.Z26', start)
+        self.addCleanup(study.close)
+        for i in range(1200):
+            minute, second = divmod(i, 30)
+            offset = 0 if second < 5 else -2 if second < 10 else 6
+            at = start+timedelta(seconds=i*2)
+            e = TradeEvent(study.contract, 'evening', i+1, at, at, 23000.+minute*6+offset, 1)
+            study.accept(e, at)
+        report = study.report(final=True)
+        self.assertEqual(report['paper_session'], 'all')
+        self.assertFalse(study.engines[SPEC.identity].independent_trials)
+        self.assertEqual(report['candidates'][0]['metrics']['trades'], 2)
+        self.assertEqual(report['candidates'][0]['metrics']['decisions']['blocked'], 22)
+        # Missing 18:00 anchor is not inferred from a later start.
+        self.assertNotEqual(study.engines[SPEC.identity].market.features.vwap_first, cfg.vwap_anchor(start))
+
+    def test_extended_session_still_honors_maintenance_and_blackouts(self):
+        cfg = paper_config(Config(), 'all', 'scalp')
+        self.assertFalse(cfg.entry_allowed(stamp('2026-10-05T21:15:00Z')))
+        at = stamp('2026-10-05T00:30:00Z')
+        cfg.blackouts = [{'start': at.isoformat(), 'end': (at+timedelta(minutes=5)).isoformat()}]
+        self.assertFalse(cfg.entry_allowed(at))
 
 
 if __name__ == '__main__':

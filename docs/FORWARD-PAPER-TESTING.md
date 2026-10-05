@@ -6,6 +6,12 @@ Starts from `ec813bf` on `codex/forward-paper-testing`. Astra Medium applies to
 receipt timing, continuity and paper/replay integrity. No strategy parameters,
 production dispatch, risk rules or broker execution code are changed.
 
+October 4 update: the user explicitly requests starting now without NY-hour
+restriction. The launchers now select `--session all`, a separately labeled
+extended-session experiment. The CLI default remains `--session ny` for baseline
+comparison. Version v2 records the selected session and replays it identically.
+Do not pool these outcomes with NY-only results as the same experiment.
+
 ## What runs
 
 `MNQ-Pilot/Start-Forward-Paper.cmd` starts the separate `pilot.forward_live`
@@ -47,13 +53,16 @@ explicitly from earlier OHLC next-open/stop-first simulations. It does not model
 queue priority or certify spread/slippage, and provides no actual broker fills.
 Drawdown uses minute-sampled paper equity, not maximum intratick drawdown.
 
-No historical warm-start or provider cache is used. Start before 09:30 New York
-and keep the feed continuous for full opening-range/VWAP coverage. A late start
-cannot manufacture the missing opening window; rolling indicators may warm up
-later but opening/VWAP-dependent candidates can stay unavailable. The configured
-entry window remains 09:35–11:30 NY, scheduled flatten 15:55. There are no evening
-entries. The existing evidence-backed coverage calendar rejects unverified or
-closed sessions; this runner does not resolve its holiday/expiry limitations.
+No historical warm-start or provider cache is used. In NY mode, start before
+09:30 New York for full opening-range/VWAP coverage; entries are 09:35–11:30 NY.
+In extended mode, rolling features warm up immediately from complete observed
+minutes and may generate evening entries. The existing `all` paper preset uses
+an 18:00 NY VWAP anchor; a later start does not invent missing anchor history.
+The fixed opening-range hypotheses still need their 09:30 NY window. These
+candidates may remain unavailable tonight. All mode retains existing paper
+account limits (it is NOT independent-trial mode), blackouts and conservative
+15:55 cutoff/reopening at 18:00 NY. The coverage calendar additionally rejects
+unverified or closed sessions; holiday/expiry limitations remain unchanged.
 
 ## Continuity and bounds
 
@@ -70,11 +79,11 @@ no invented exit/P&L is used for scoring, and it never resumes across a reconnec
 A silence boundary is conservative; it does not prove exchange packet loss.
 Stopping with open exposure is also censored. Pending entries expire at run end.
 
-Default run: 20 hours, at most two million queued records, or observed RTH end.
+Default run: 20 hours, at most two million queued records; NY mode also stops at observed RTH end.
 CLI bounds are at most 24 hours/two million records. Overflow stops the run;
 it never silently drops data and continues. The stop file reports unprocessed
-queue records. Keep the computer awake and network available. An overnight run
-collects outside-RTH evidence but does not simulate entries outside the window.
+queue records. Keep the computer awake and network available. An extended run
+can simulate entries during verified available overnight hours after warmup.
 
 ## Evidence and replay
 
@@ -129,7 +138,7 @@ verified API fee mapping. This does not block broker-disabled paper research.
 
 ## Offline verification and changed files
 
-Windows Python suite: **742 passed, 0 failed, 0 errored, 0 skipped**. Fourteen new
+Windows Python suite: **744 passed, 0 failed, 0 errored, 0 skipped**. Sixteen new
 tests cover transport denial, frozen identities, stale/future/queued inputs,
 partial-minute exclusion, prefix feature parity, decision receipt eligibility,
 reconnect censoring/rewarm, calendar restrictions, incomplete shutdown, duplicate
@@ -137,6 +146,8 @@ and out-of-order records, finalized capture/replay/tamper rejection, and nonempt
 tick-paper economic replay with account gates. A synthetic 6,000-input/eighteen
 candidate consumer benchmark took about 2.7 seconds locally; this does not
 certify provider throughput or disk/network latency. No macOS run is claimed.
+Extended-mode tests additionally verify evening paper entries, retained account
+gates, unavailable VWAP anchor, maintenance/blackouts and mode-preserving replay.
 
 New application files: `pilot/forward_paper.py`, `pilot/forward_live.py`,
 `pilot/forward_replay.py`, `tests/test_forward_paper.py`,

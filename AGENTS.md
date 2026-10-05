@@ -21,6 +21,10 @@
   It does not authorize broker orders, candidate retuning/promotion, autonomous
   Practice trading or the remaining broader Visual Desk phases. Preserve every
   run, including zero-trade, incomplete and censored observations.
+  The user's subsequent start-now instruction authorizes an explicitly labeled
+  extended-session paper experiment using the existing all-hours preset; keep
+  account limits and unavailable opening/VWAP history gates intact. Do not pool
+  its outcomes with NY-only baseline evidence as an identical experiment.
 
 - October 3, 2026: the user explicitly approves new offline strategy-family
   research and thousands of parameter trials within MNQ PILOT. See

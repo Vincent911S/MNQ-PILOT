@@ -1,5 +1,23 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Start-now extended-session paper testing — October 4, 2026 HST
+
+The user explicitly removed the NY-only restriction for this paper experiment.
+Both forward launchers now pass `--session all`; the CLI retains explicit NY
+baseline mode. Version v2 pins/replays the mode. Existing all-hours paper preset
+opens rolling candidates after observed warmup, retaining account risk limits,
+blackouts and conservative maintenance cutoff. Source remains
+`forward_research_paper`, so all mode does not enable independent trials.
+Opening-range hypotheses still require their NY opening window; VWAP uses the
+existing 18:00 NY all-session anchor and remains unavailable when it was missed.
+No backfill or forced trades. Separate extended outcomes from NY baseline.
+No broker orders, production settings or frozen candidate parameters changed.
+Local login is still required to start receiving real data.
+Extended-mode verification: **744 passed, 0 failed, 0 errored, 0 skipped** on
+Windows. Sixteen forward tests include evening paper fills, retained daily
+account gates, missing VWAP anchor, maintenance/blackouts and extended-mode
+capture/replay. macOS not run. No authenticated performance is claimed yet.
+
 ## Forward paper implementation — October 4, 2026 HST
 
 User approved moving to live-data simulated forward testing. Feature branch:

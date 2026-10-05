@@ -53,12 +53,13 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--hours', type=float, default=20)
     parser.add_argument('--max-events', type=int, default=2_000_000)
+    parser.add_argument('--session', choices=('ny', 'all'), default='ny')
     args = parser.parse_args(argv)
     if not 0 < args.hours <= 24 or not 1 <= args.max_events <= 2_000_000:
         parser.error('Bounded run requires 0–24 hours and 1–2,000,000 events')
     specs, shortlist_hash = load_candidates(ROOT / 'config' / 'forward-shortlist.json')
     frozen = json.loads((ROOT / 'config' / 'forward-settings.json').read_text())
-    cfg = paper_config(Config(**frozen), 'ny', 'scalp')
+    cfg = paper_config(Config(**frozen), args.session, 'scalp')
     cfg.validate()
     output = ROOT / 'reports' / ('forward-paper-' + utcnow().strftime('%Y%m%dT%H%M%SZ') + '-' + uuid.uuid4().hex[:8])
     output.mkdir(parents=True, exist_ok=False)
@@ -68,7 +69,9 @@ def main(argv=None):
         'shortlist_sha256': shortlist_hash, 'settings': asdict(cfg),
         'max_hours': args.hours, 'max_events': args.max_events,
         'contract_policy': 'unique active MNQ; pinned per run; no roll or historical backfill',
-        'warmup': 'observed complete RTH minutes only; join before 09:30 NY for full opening/VWAP coverage',
+        'warmup': 'observed complete minutes only; no missing opening range or VWAP anchor is invented',
+        'paper_session': args.session,
+        'session_comparison': 'extended-session experiment; not NY baseline' if args.session == 'all' else 'NY baseline',
         'study_policy': 'all eighteen fixed candidates, no selection or parameter adaptation',
         'broker_orders_enabled': False, 'promotion_eligible': False,
         'code_sha256': {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT/'pilot').glob('*.py')}})
@@ -117,7 +120,7 @@ def main(argv=None):
         worker = threading.Thread(target=stream.run, name='forward-market-stream', daemon=True)
         worker.start()
         print('Collecting', contract['name'], 'for 18 isolated paper candidates. Ctrl+C stops safely.', flush=True)
-        print('Signals use NY entry hours; no evening entries. Start before 09:30 NY for full session coverage.', flush=True)
+        print('Session:', args.session, '; rolling candidates warm up from now. Opening/VWAP candidates require their full anchor history.', flush=True)
         deadline = time.monotonic() + args.hours * 3600
         next_report, next_flush = time.monotonic(), time.monotonic()
         count = 0
@@ -157,10 +160,10 @@ def main(argv=None):
                 next_flush = time.monotonic()+1
             if time.monotonic() >= next_report:
                 checkpoint(output/'status.json', study.report())
-                print(f'Observed RTH prints: {study.count}; censored candidates: {len(study.censored)}; local time: {now.astimezone(NY):%H:%M:%S} NY', flush=True)
+                print(f'Observed eligible prints: {study.count}; censored candidates: {len(study.censored)}; local time: {now.astimezone(NY):%H:%M:%S} NY', flush=True)
                 next_report = time.monotonic()+30
             local = now.astimezone(NY)
-            if study.count and (local.hour, local.minute) >= (15, 56):
+            if args.session == 'ny' and study.count and (local.hour, local.minute) >= (15, 56):
                 stop_reason = 'rth_end'
                 break
     except KeyboardInterrupt:

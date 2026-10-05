@@ -31,7 +31,7 @@ def replay(path):
         if hashlib.sha256((Path(__file__).parent/name).read_bytes()).hexdigest() != digest:
             raise ValueError('Replay needs the matching recorded source version')
     cfg = paper_config(Config(**{k: v for k, v in plan['settings'].items()
-                                if k in Config.__dataclass_fields__}), 'ny', 'scalp')
+                                if k in Config.__dataclass_fields__}), plan['settings']['paper_session'], 'scalp')
     cfg.validate()
     specs = tuple(Variant(**s) for s in plan['candidates'])
     contract = json.loads((path/'contract.json').read_text())['id']

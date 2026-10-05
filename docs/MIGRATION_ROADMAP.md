@@ -12,6 +12,9 @@ Next operational gate: local authenticated launch and truthful full-session
 coverage/fill/replay evidence. Do not claim this merely from synthetic tests.
 Broader historical coverage, dated Topstep account modeling and unresolved
 Practice certification remain separate dependencies for later promotion.
+The subsequent explicit start-now instruction authorizes extended-session paper
+collection using the existing all-hours preset, separately labeled from NY-only
+research. Preserve all account guards and missing-anchor readiness restrictions.
 
 ## Identified-history evaluation checkpoint — October 4, 2026 HST
 
