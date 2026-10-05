@@ -1,5 +1,23 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Forward heatmap connected — October 4, 2026 HST
+
+[Dashboard report](FORWARD-DASHBOARD.md): master desk now has eighteen selectable
+candidate tiles, green/red net marked paper P&L, positions/parameters/decisions
+and recent simulated closes. Five-second UI polling reads thirty-second collector
+snapshots; stale/censored evidence is explicit and separate from recorded frames.
+Read-only viewer: http://127.0.0.1:18768/ (`View-Forward-Paper.cmd`), with separate
+ignored UI state and all POST actions denied. Normal dashboard also gains panel
+after its next restart. No collector, strategy, risk or execution change.
+
+Found earlier run `forward-paper-20261005T013644Z-f36ed1c5` interrupted: no process,
+no final report; preserve all artifacts. User locally authenticated a fresh run
+`forward-paper-20261005T014900Z-83943f50`; verified eighteen candidates and 123 fresh
+prints via API/UI, with no positions/trades at that check. Collector must remain
+open; prior interruption cause unknown. Do not treat this as forward acceptance.
+749 Python + 20 distinct JavaScript tests passed, zero failures/errors/skips.
+Narrow viewport and candidate inspector checked visually; macOS untested.
+
 ## Start-now extended-session paper testing — October 4, 2026 HST
 
 The user explicitly removed the NY-only restriction for this paper experiment.

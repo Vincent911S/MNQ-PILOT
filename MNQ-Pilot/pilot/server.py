@@ -590,6 +590,14 @@ def handler(app):
         def do_GET(self):
             if not self.valid_host():self.respond(403,{'error':'Local access only'});return
             parsed=urlparse(self.path)
+            if parsed.path=='/api/forward-paper':
+                values=parse_qs(parsed.query,keep_blank_values=True)
+                try:
+                    from .forward_view import forward_document
+                    if set(values)-{'run'} or len(values.get('run',[]))>1:raise ValueError('Invalid query')
+                    self.respond(200,forward_document(getattr(app,'forward_reports_root',app.root/'reports'),values.get('run',[None])[0]))
+                except ValueError:self.respond(400,{'error':'invalid_forward_run'})
+                return
             if parsed.path=='/api/replay-bundle':
                 try:self.respond(200,app.replay_document())
                 except ValueError as e:self.respond(400,{'error':str(e)})
@@ -636,7 +644,7 @@ def handler(app):
                 self.respond(200,{'trades':app.journal.trades(),'decisions':app.journal.decisions(),'source':app.engine.source,
                                  'version':'0.7.0','settings':asdict(app.engine.cfg),'recent_events':app.journal.recent()});return
             if self.path=='/api/session':self.respond(200,{'token':app.token});return
-            files={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','application/javascript'),'/backtest.js':('backtest.js','application/javascript'),'/desk.js':('desk.js','application/javascript'),'/neuron-field.js':('neuron-field.js','application/javascript'),'/interactive-chart.js':('interactive-chart.js','application/javascript'),'/vendor/lightweight-charts.js':('vendor/lightweight-charts.js','application/javascript'),'/style.css':('style.css','text/css')}
+            files={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','application/javascript'),'/backtest.js':('backtest.js','application/javascript'),'/desk.js':('desk.js','application/javascript'),'/forward-panel.js':('forward-panel.js','application/javascript'),'/neuron-field.js':('neuron-field.js','application/javascript'),'/interactive-chart.js':('interactive-chart.js','application/javascript'),'/vendor/lightweight-charts.js':('vendor/lightweight-charts.js','application/javascript'),'/style.css':('style.css','text/css')}
             if self.path not in files:self.respond(404,{'error':'Not found'});return
             name,ctype=files[self.path];self.respond(200,(app.root/'dist'/name).read_bytes(),ctype)
         def do_POST(self):

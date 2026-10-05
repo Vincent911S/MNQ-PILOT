@@ -26,7 +26,7 @@ function render(){const s=state,c=s.config,p=s.position,independent=s.independen
  const names=mode==='continuation'?['VWAP continuation','Profile continuation','Footprint rejection']:mode==='scalp'?['EMA pullback scalp','Range breakout scalp','VWAP reclaim scalp']:['EMA pullback scalp','Range breakout scalp','VWAP reclaim scalp','Original continuation models'];
  $('strategy-list').innerHTML=names.map(n=>`<div><strong>${escape(n)}</strong><span>Research baseline</span></div>`).join('');
  $('exit-rule').innerHTML=mode==='continuation'?'<span>CONTINUATION</span><strong>Close 50% at $400 position GP</strong><small>Then manage protected runners.</small>':'<span>SCALP EXITS</span><strong>Full stop or profit target</strong><small>No scalp timer. Up to $50 planned risk; session exits apply. Account exits apply outside Test now. Continuation retains its own exits in mixed mode.</small>';
- $('session-heading').textContent=s.session_label;
+ $('session-heading').textContent=s.source==='forward_viewer'?'FORWARD PAPER / READ-ONLY':s.session_label;
  if(document.activeElement!==$('paper-session')&&!$('paper-session').dataset.edited)$('paper-session').value=s.paper_session;
  $('session-help').textContent=`${s.session_label} · ${s.strategy_label}. Pause and flatten to change. Applies to live paper trading; synthetic demo uses original continuation.`;
  const m=s.market;
@@ -36,7 +36,7 @@ function render(){const s=state,c=s.config,p=s.position,independent=s.independen
  $('history-levels').innerHTML=[['previous_day','Previous trading day'],['previous_week','Previous week'],['week_to_date','Week to date']].map(([key,label])=>{const row=history[key]||{},v=row.levels;return `<tr><td>${label}</td><td>${v?number(v.poc):'—'}</td><td>${v?number(v.vah):'—'}</td><td>${v?number(v.val):'—'}</td><td>${escape((row.days_available||[]).join(', ')||'No data')}</td></tr>`}).join('');
  $('history-basis').textContent=history.basis||'Connect TopstepX data to load historical context. Profiles use futures trading days beginning at 18:00 New York time.';
 
- $('source-title').textContent=s.source==='demo'?'SYNTHETIC DEMO — not historical market performance':s.source==='shadow'?'TOPSTEPX DATA — local paper fills only':'HISTORICAL REPLAY — simulated fills';
+ $('source-title').textContent=s.source==='forward_viewer'?'FORWARD PAPER VIEWER — live-data snapshots, simulated trades':s.source==='demo'?'SYNTHETIC DEMO — not historical market performance':s.source==='shadow'?'TOPSTEPX DATA — local paper fills only':'HISTORICAL REPLAY — simulated fills';
  $('source-note').textContent=s.halt||s.data_note||(independent?'INDEPENDENT PAPER TRIALS — no daily trade, profit, loss or account drawdown lock. Each trade has its own stop and budget.':'No XFA orders can be sent. Results do not establish a trading edge.');
  $('source-note').classList.toggle('halt-note',!!s.halt);
  colorMoney('day-net',s.day_net);colorMoney('open-net',s.unrealized);

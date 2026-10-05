@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MNQ Pilot — Trading workspace</title><meta name="description" content="Local MNQ research, replay and risk management workspace."><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script><script src="/neuron-field.js" defer></script><script src="/vendor/lightweight-charts.js" defer></script><script src="/interactive-chart.js" defer></script><script src="/desk.js" defer></script><script src="/backtest.js" defer></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MNQ Pilot — Trading workspace</title><meta name="description" content="Local MNQ research, replay and risk management workspace."><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script><script src="/neuron-field.js" defer></script><script src="/vendor/lightweight-charts.js" defer></script><script src="/interactive-chart.js" defer></script><script src="/desk.js" defer></script><script src="/forward-panel.js" defer></script><script src="/backtest.js" defer></script></head>
 <body><div class="app">
 <aside class="sidebar"><a class="brand" href="/" aria-label="MNQ Pilot home"><span class="mark">P</span><span>PILOT<small>MNQ / SYSTEMS</small></span></a>
 <nav aria-label="Workspace"><button class="nav active" data-tab="master"><span>⌘</span> Master desk</button><button class="nav" data-tab="overview"><span>◫</span> Workspace</button><button class="nav" data-tab="journal"><span>≡</span> Trade journal</button><button class="nav" data-tab="risk"><span>◇</span> Risk settings</button><button class="nav" data-tab="backtest"><span>▷</span> Backtesting</button><button class="nav" data-tab="research"><span>⌁</span> Research lab</button></nav>
@@ -11,6 +11,14 @@
 <div><span class="eyebrow">VISUAL TRADING DESK · READ ONLY</span><h2>One recorded frame. Every specialist in context.</h2><p>This operations view explains observational agents and shadow decisions. It does not route orders, change risk, or represent a trained neural network.</p></div>
 <div class="desk-tags" aria-label="Selected evidence mode"><span id="desk-mode" class="desk-tag">UNAVAILABLE</span><span id="desk-provenance" class="desk-tag subtle">NO RECORDED FRAME</span><span id="desk-integrity" class="desk-tag subtle">INTEGRITY UNKNOWN</span></div>
 </div>
+<section class="panel forward-panel" aria-labelledby="forward-title">
+<div class="panel-heading"><div><span class="eyebrow">LIVE DATA / SIMULATED TRADES</span><h2 id="forward-title">Forward test · candidate heatmap</h2></div><span id="forward-health" class="desk-status">LOADING</span></div>
+<div class="forward-toolbar"><label for="forward-run">Forward evidence run<select id="forward-run"><option value="">Latest run</option></select></label><span id="forward-scope">Separate from the recorded agent timeline. No broker orders.</span></div>
+<p id="forward-meta" class="muted small" aria-live="polite">Waiting for the local forward collector snapshot.</p>
+<div class="forward-legend"><span class="forward-profit-key">+ Profit</span><span class="forward-loss-key">− Loss</span><span>Neutral = zero / unavailable</span><span>Net marked paper P&amp;L · estimated costs included · 30s snapshots</span></div>
+<div id="forward-grid" class="forward-grid" aria-label="Candidate profit and loss heatmap"></div>
+<div class="forward-bottom"><section><h3 id="forward-detail-title">Candidate inspector</h3><div id="forward-detail"><p class="muted">Select a candidate tile.</p></div></section><section><h3>Recent simulated closes</h3><div id="forward-trades" class="forward-trades"><p class="muted">No forward trades available.</p></div></section></div>
+</section>
 <div class="desk-summary" aria-label="Selected frame summary">
 <article><span>Selected evidence</span><strong id="desk-selected-time">—</strong><small id="desk-frame-id">No frame selected</small></article>
 <article><span>MNQ recorded price</span><strong id="desk-price">—</strong><small id="desk-contract">Contract unavailable</small></article>

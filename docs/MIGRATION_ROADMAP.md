@@ -1,5 +1,14 @@
 # MNQ PILOT migration roadmap
 
+## Forward display connected — October 4, 2026 HST
+
+User-approved [candidate heatmap](FORWARD-DASHBOARD.md) connects existing forward
+reports to the visual desk without changing collector/trading behavior. Local
+HTTP/UI receipt flow verified after user-authenticated collector restart.
+Interrupted prior run preserved. Full-session evidence, nonempty forward fills
+and economic replay remain the next research acceptance checks, not new strategy
+or broker activation. 749 Python + 20 distinct JS tests passed locally.
+
 ## Forward paper research authorized — October 4, 2026 HST
 
 The user approves prospective live-data paper testing of all eighteen frozen

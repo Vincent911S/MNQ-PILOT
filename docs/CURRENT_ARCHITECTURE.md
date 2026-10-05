@@ -1,5 +1,14 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Read-only forward dashboard — October 4, 2026 HST
+
+[Heatmap](FORWARD-DASHBOARD.md): `/api/forward-paper` projects bounded existing
+forward-run JSON into a separate master-desk panel. `forward-panel.js` owns
+selection/display only; the collector remains the sole producer. A standalone
+`forward_dashboard` shell uses isolated UI state and rejects every POST, allowing
+viewing without touching the running collector or existing runtime databases.
+Stale/censored evidence is explicit; candidate account P&L is not a portfolio.
+
 ## Standalone frozen-candidate forward paper testing — October 4, 2026 HST
 
 [Forward testing](FORWARD-PAPER-TESTING.md) adds a separate user-operated
