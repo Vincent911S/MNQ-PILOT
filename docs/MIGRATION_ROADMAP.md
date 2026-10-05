@@ -4,8 +4,10 @@
 
 First provider preview established account/market access but exposed local
 readback starvation. V2 fixes scheduling and completed-preview UI states;
-793 Python / 33 JS tests pass. Repeat read-only provider validation before
-order-envelope arming. All prior recordings and account restrictions remain.
+793 Python / 33 JS tests pass. Corrected provider preview passed with zero
+coverage resets and maximum local delay 0.051015s. Exact order-envelope approval
+and short-side provider certification remain pending. All prior recordings and
+account restrictions remain.
 
 [Bounded Practice workspace](PRACTICE-CANDIDATE-EXPERIMENT.md) implements the
 user-approved next operational phase: frozen band2.5R short execution candidate,

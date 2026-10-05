@@ -1,5 +1,26 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Corrected provider preview passed — October 4, 2026, 23:30 HST
+
+User-operated preview `practice-run-20261005T092940Z-81be7153` used `dd32ad4`.
+Verified intact plan/journal/final/raw-receipt hashes and matching current source.
+It completed normally: 286 prints, 19 readbacks, zero coverage resets and zero
+mutation intents. Final account evidence was flat, with no working orders or
+balance change. Local processing delay median 0.020342s / maximum 0.051015s,
+versus the prior maximum 2.081948s. Full readbacks still took 2.062–2.187s,
+confirming the fix removed consumer blocking rather than loosening freshness.
+Provider receipt delay maximum 0.608589s. Baseline is unchanged from the reviewed
+preview; the prior smoke-test session-history warning remains documented.
+
+**Read-only connectivity/timing gate passed. No new order certification yet.**
+The original manifest remains disarmed with prior-review approval unset. Next
+step is explicit approval of the documented one-MNQ short envelope and a new
+short-lived local arming record bound to this preview's fingerprint/source hashes,
+then user-operated execution launcher and console confirmation. No automatic
+launch, credential handling, scaling, funded activation or parameter changes.
+Keep both previews and all prior evidence. Test counts remain 793 Python / 33 JS;
+no code changed during this provider-evidence review. macOS remains untested.
+
 ## Readback scheduling and preview display corrected — October 4, 2026 HST
 
 Implemented on `codex/practice-strategy-desk`, starting from `dafa076`.

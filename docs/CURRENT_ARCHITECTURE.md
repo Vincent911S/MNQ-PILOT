@@ -21,8 +21,9 @@ are required. `practice_records` retains hash-chained runs/raw receipts and
 descriptive versioned reviews; uncertainty holds an exclusive account reservation.
 `practice_desk` on loopback 18769 serves read-only account, position, P&L, orders,
 candidate ranking and archived-run views without creating an App/broker/database.
-Implementation is disarmed; authenticated preview and short-side provider
-certification remain pending. No production strategy/risk/legacy order edits.
+Implementation is disarmed; corrected authenticated read-only preview passed.
+Exact arming approval and short-side provider certification remain pending.
+No production strategy/risk/legacy order edits.
 
 ## Read-only forward dashboard — October 4, 2026 HST
 

@@ -2,13 +2,19 @@
 
 Implementation authorized October 4, 2026 HST; Astra High selected by the user.
 Branch `codex/practice-strategy-desk`, baseline `adb6566`.
-**Offline implementation complete; authenticated preview and order activation pending.**
+**Offline implementation and corrected read-only preview passed; order activation pending.**
 
 First authenticated read-only preview reviewed October 4 at 23:12 HST:
 account/market connectivity and final flat exposure verified, but local processing
 latency caused 19 freshness resets among 328 prints. Order activation remains
-blocked pending another preview. The v2 scheduling correction passes offline
-tests; see SESSION-HANDOFF.md. Original evidence is preserved.
+blocked until the corrected preview below and exact order-envelope approval.
+Original evidence is preserved.
+
+Corrected user-operated preview on `dd32ad4` completed at October 4 23:30 HST:
+286 prints, 19 readbacks, zero coverage resets, median/max local processing delay
+0.020342/0.051015 seconds, intact evidence/source hashes and confirmed-flat end.
+No orders were attempted. The read-only timing gate passed; the manifest remains
+disarmed pending exact approval. A short-side order lifecycle is still unverified.
 
 V2 uses a bounded read-only snapshot worker; the consumer remains the sole state
 and mutation owner. Entry gating uses a completed reconciled snapshot <=2 seconds
@@ -22,7 +28,8 @@ that separate uncertain-outcome behavior is not weakened by this fix.
 UI fixes honor hidden chart placeholders, distinguish warmup from absent market
 data and label confirmed-flat archived completion without claiming current
 exposure. Updated offline suite: 793 Python / 33 JS passed, zero failures/errors/
-skips. macOS and corrected provider timing remain unverified until actually run.
+skips. Corrected provider timing is verified by the preview above; macOS remains
+untested.
 
 ## Selection and retained evidence
 
