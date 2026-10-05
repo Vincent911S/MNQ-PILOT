@@ -73,6 +73,18 @@ class CandidateRun:
         self.market_verified = False
         self.readbacks = None
         self.entry_snapshot = None
+        self.feed_fault = None
+
+    def feature_progress(self):
+        bars = getattr(getattr(self.market, 'features', None), 'bars', ())
+        required = max(16, self.spec.lookback + 1)
+        return {'completed_minutes': len(bars), 'required_minutes': required,
+                'history_ready': len(bars) >= required}
+
+    def capture_feed_fault(self):
+        if self.feed_fault is None and self.feed.fault:
+            self.feed_fault = self.feed.diagnostics()
+            self.event('feed_fault', diagnostic=self.feed_fault)
 
     def event(self, kind, **data):
         self.journal.append(kind, **data)
@@ -91,6 +103,7 @@ class CandidateRun:
                 'snapshot_at': self.clock().isoformat(), 'run_id': self.journal.path.name,
                 'orders_enabled': self.execute and not self.stop_requested and not self.uncertain,
                 'phase': self.phase, 'reason': self.reason,
+                'feed_fault': self.feed_fault, 'warmup': self.feature_progress(),
                 'account_read_at': self.last_read.isoformat() if self.last_read else None,
                 'account': self.account, 'contract_id': self.policy.contract_id,
                 'candidate_id': self.policy.candidate_id, 'prices': self.prices,
@@ -142,8 +155,8 @@ class CandidateRun:
         self.market.receipt = max(event.received_at, event.timestamp)
         self.market.identity = event.metadata()
         self.market.update(event.to_print())
-        if not self.active and not self.stop_requested and self.market.atr:
-            self.phase = 'observing'
+        if not self.active and not self.stop_requested:
+            self.phase = 'observing' if self.feature_progress()['history_ready'] else 'warmup'
         for signal in self.market.signals(self.cfg):
             if signal.timestamp == self.last_signal:
                 continue
@@ -403,6 +416,7 @@ class CandidateRun:
                     self.request_stop('SESSION_ROLLOVER')
                 reason = market_reason(self.feed, t)
                 if reason:
+                    self.capture_feed_fault()
                     self.prices = None
                     if self.active or self.feed.fault:
                         self.request_stop(reason)
@@ -412,7 +426,7 @@ class CandidateRun:
                     self.market_verified = True
                     self.prices = {'bid': p.bid, 'ask': p.ask, 'trade': p.trade, 'at': t.isoformat()}
                     if not self.active and not self.stop_requested and self.phase == 'waiting_for_market':
-                        self.phase = 'observing' if self.market.atr else 'warmup'
+                        self.phase = 'observing' if self.feature_progress()['history_ready'] else 'warmup'
                 try:
                     session_check(t)
                 except ValueError:
@@ -452,6 +466,7 @@ class CandidateRun:
                 self.sleep(.05)
         except (Exception, KeyboardInterrupt) as error:
             self.uncertain = True
+            self.capture_feed_fault()
             self.phase, self.reason = 'reconciliation_required', str(error) if isinstance(error, (PracticeFault, CheckpointError)) else type(error).__name__
             self.event('halt', reason=self.reason, native_protection_retained=True,
                        market_reason=market_reason(self.feed, self.clock()),
@@ -470,7 +485,7 @@ class CandidateRun:
             self.reason = 'NO_VALIDATED_MARKET_SNAPSHOT'
         status = 'review_required' if self.uncertain else 'stopped'
         if status == 'stopped':
-            self.phase = 'completed'
+            self.phase = 'completed' if self.reason == 'DURATION_LIMIT' else 'stopped_early'
         try:
             self.publish(status)
         except CheckpointError as error:
@@ -495,7 +510,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--prepare', action='store_true')
     parser.add_argument('--execute', action='store_true')
+    parser.add_argument('--preview-seconds', type=int, default=60)
     args = parser.parse_args(argv)
+    if not 60 <= args.preview_seconds <= 1200 or (args.execute and args.preview_seconds != 60):
+        parser.error('Preview duration must be 60–1200 seconds and cannot override execution limits')
     REPORTS.mkdir(parents=True, exist_ok=True)
     manifest_path = REPORTS/'candidate-manifest.json'
     if args.prepare:
@@ -522,6 +540,7 @@ def main(argv=None):
         journal = RunJournal(REPORTS, policy, 'execute' if args.execute else 'preview')
         plan = {'policy': asdict(policy), 'version': VERSION,
             'mode': 'execute' if args.execute else 'preview', 'created_at': now().isoformat(),
+            'preview_seconds': None if args.execute else args.preview_seconds,
             'source_sha256': source_hashes(), 'candidate_selection': 'frozen after exploratory forward and historical review'}
         write_once(journal.path/'plan.json', plan)
         journal.append('plan', digest=digest(plan))
@@ -566,7 +585,8 @@ def main(argv=None):
                 raise PracticeFault('Account changed after consent')
         feed = CandidateFeed(api, policy.contract_id)
         feed.start()
-        run = CandidateRun(api, policy, journal, feed, cfg, spec, path, balance, execute=args.execute)
+        run = CandidateRun(api, policy, journal, feed, cfg, spec, path, balance,
+                           execute=args.execute, preview_seconds=args.preview_seconds)
         print('Practice', 'EXECUTION' if args.execute else 'READ-ONLY PREVIEW', 'started. Evidence:', journal.path, flush=True)
         result = run.run()
         write_once(journal.path/'REVIEW.json', review_runs(retained_runs(REPORTS, policy.account_id)))

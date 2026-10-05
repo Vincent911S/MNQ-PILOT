@@ -77,6 +77,11 @@ class SmokeFeed:
         self.thread = None
         self.fault = False
         self.fault_reason = None
+        self.fault_at = self.fault_stage = None
+        self.stage = 'not_started'
+        self.last_frame_at = self.last_ping_at = None
+        self.frames = 0
+        self.server_close = None
         self.observations = []
         self.acks = set()
         self.bid = self.ask = self.trade = None
@@ -86,6 +91,8 @@ class SmokeFeed:
             if not isinstance(message, dict):
                 raise FeedError('Malformed market message')
             if message.get('type') == 7:
+                self.server_close = {'error_present': 'error' in message,
+                                     'allow_reconnect': message.get('allowReconnect') if type(message.get('allowReconnect')) is bool else None}
                 raise FeedError('Market connection closed')
             if message.get('type') == 3 and message.get('invocationId') in ('quotes', 'trades'):
                 if 'error' in message:
@@ -160,6 +167,10 @@ class SmokeFeed:
         with self.lock:
             return {'acknowledged': sorted(self.acks), 'fault': self.fault,
                     'fault_reason': self.fault_reason,
+                    'fault_at': self.fault_at, 'fault_stage': self.fault_stage,
+                    'stage': self.stage, 'last_frame_at': self.last_frame_at,
+                    'last_ping_at': self.last_ping_at, 'frames': self.frames,
+                    'server_close': self.server_close,
                     'has_quote': self.bid is not None and self.ask is not None,
                     'has_bid': self.bid is not None, 'has_ask': self.ask is not None,
                     'has_trade': self.trade is not None,
@@ -185,6 +196,7 @@ class SmokeFeed:
         try:
             import websocket
             connect = self.connect or websocket.create_connection
+            self.stage = 'connect'
             ws = connect('wss://rtc.topstepx.com/hubs/market',
                          header={'Authorization': 'Bearer ' + self.api.token},
                          timeout=1, enable_multithread=True)
@@ -192,6 +204,7 @@ class SmokeFeed:
                 self.socket = ws
             if self.stop_event.is_set():
                 return
+            self.stage = 'handshake_send'
             ws.send('{"protocol":"json","version":1}\x1e')
             started = ping = time.monotonic()
             buffer, handshake = '', False
@@ -199,12 +212,17 @@ class SmokeFeed:
                 if time.monotonic() - started > 15 and self.acks != {'quotes', 'trades'}:
                     raise FeedError('Subscription timeout')
                 try:
+                    self.stage = 'receive'
                     raw = ws.recv()
                 except websocket.WebSocketTimeoutException:
                     raw = None
                 if raw == '' or raw == b'':
                     raise FeedError('Socket closed')
                 if raw is not None:
+                    with self.lock:
+                        self.frames += 1
+                        self.last_frame_at = self.clock().isoformat()
+                    self.stage = 'decode_frame'
                     if len(raw) > 1024 * 1024:
                         raise FeedError('Oversized market frame')
                     buffer += raw.decode('utf-8') if isinstance(raw, bytes) else raw
@@ -216,17 +234,23 @@ class SmokeFeed:
                             continue
                         msg = json.loads(item)
                         if not handshake:
+                            self.stage = 'handshake'
                             if msg != {}:
                                 raise FeedError('Invalid handshake')
                             handshake = True
                             for kind in ('quotes', 'trades'):
+                                self.stage = 'subscribe_' + kind
                                 ws.send(json.dumps({'type': 1, 'invocationId': kind,
                                     'target': 'SubscribeContract' + kind.title(),
                                     'arguments': [self.contract_id]}) + '\x1e')
                         else:
+                            self.stage = 'market_message'
                             self.accept(msg)
                 if time.monotonic() - ping > 8:
+                    self.stage = 'heartbeat_send'
                     ws.send('{"type":6}\x1e')
+                    with self.lock:
+                        self.last_ping_at = self.clock().isoformat()
                     ping = time.monotonic()
         except Exception as exc:
             with self.lock:
@@ -234,6 +258,7 @@ class SmokeFeed:
                 # ValueError messages produced by parsing libraries can echo
                 # provider data. Only our fixed FeedError text is retained.
                 self.fault_reason = str(exc) if type(exc) is FeedError else type(exc).__name__
+                self.fault_at, self.fault_stage = self.clock().isoformat(), self.stage
         finally:
             if self.socket:
                 self.socket.close()

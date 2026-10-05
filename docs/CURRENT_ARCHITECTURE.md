@@ -1,5 +1,17 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Persistent Practice feed diagnostics — October 5, 2026 HST
+
+[V7 connection investigation](PRACTICE-CONNECTION-DIAGNOSTICS.md) retains fixed
+feed error/class, failure stage/time, frame and heartbeat timing and safe server
+close flags in the run journal and FINAL. It does not retain provider error prose
+or credentials. Existing strict feed checks and single-owner execution remain.
+The desk distinguishes early flat shutdown from duration completion and exposes
+completed-minute history progress. A separate 20-minute read-only launcher can
+observe full warmup without granting mutations. Original connection cause and
+multi-contract execution remain unverified pending provider evidence.
+
+
 ## Zero-order failure resolution — October 5, 2026 HST
 
 [V6 resolution](PRACTICE-ZERO-ORDER-RECOVERY.md) validates immutable failed-run

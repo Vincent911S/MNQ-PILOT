@@ -190,20 +190,29 @@
     if(!values.length){host.append(node('li','No limitations reported.'));return;}for(const value of values)host.append(node('li',text(value)));
   }
 
+  function completionPresentation(data) {
+    const ended=data?.status==='stopped'&&data?.is_final&&data?.reconciled_flat;
+    const completed=Boolean(ended&&data.reason==='DURATION_LIMIT');
+    const interrupted=Boolean(ended&&!completed);
+    return {completed,interrupted,title:interrupted?(data.reason==='CONNECTION_FAULT'?'Stopped early — connection fault':'Practice run stopped early'):completed?(data.mode?.includes('PREVIEW')?'Read-only preview completed':'Practice run completed'):null};
+  }
+
   function render(data, paper) {
     const stale=isStale(data),status=data?.status||'not_started',metrics=data?.metrics||{},account=data?.account||null,prices=data?.prices||null,position=data?.position||null;
-    const completed=status==='stopped'&&data?.is_final&&data?.reconciled_flat;
+    const {completed,interrupted,title}=completionPresentation(data);
     document.body.classList.toggle('stale',stale);setText('snapshot-status',statusLabel(status));setText('mode-chip',statusLabel(data?.mode||'PRACTICE'));
     const dot=byId('freshness-dot');dot.className=`status-dot ${completed?'idle':stale?'stale':status==='running'?'live':['stopped','review_required'].includes(status)?'fault':'idle'}`;
     setText('snapshot-time',data?.snapshot_at?`${dateTime(data.snapshot_at)} · ${finite(data.age_seconds)?`${Math.round(data.age_seconds)}s old`:'age —'}`:'No Practice snapshot');
     const problem=['stopped','review_required','stale'].includes(status);const banner=byId('fault-banner');banner.className=`fault-banner ${completed||status==='running'&&!stale?'good':problem?status==='review_required'||status==='stopped'?'fault':'warn':'neutral'}`;
-    setText('fault-title',completed?(data.mode?.includes('PREVIEW')?'Read-only preview completed':'Practice run completed'):status==='running'&&!stale?'Practice observation active':status==='review_required'?'Review required':status==='stopped'?'Practice runner stopped':stale?'Practice evidence is stale':status==='preview'?'Practice preview':'Practice runner not started');
-    setText('fault-reason',data?.reason||(!data?.snapshot_at?'Waiting for read-only Practice evidence. No values are inferred.':'No fault reported.'));
+    setText('fault-title',title|| (status==='running'&&!stale?'Practice observation active':status==='review_required'?'Review required':status==='stopped'?'Practice runner stopped':stale?'Practice evidence is stale':status==='preview'?'Practice preview':'Practice runner not started'));
+    const detail=data?.feed_fault?.fault_reason;
+    setText('fault-reason',data?.reason?`${data.reason}${detail?` · ${detail} (${text(data.feed_fault.fault_stage)})`:data.reason==='CONNECTION_FAULT'?' · Detailed cause was not recorded.':''}`:(!data?.snapshot_at?'Waiting for read-only Practice evidence. No values are inferred.':'No fault reported.'));
     setText('account-balance',money(account?.balance));setTone('account-balance',account?.balance,stale);setText('account-name',account?.name||'No account reported');setText('account-id',`ID ${text(account?.id)}`);
     setText('contract-id',text(data?.contract_id));setText('bid',number(prices?.bid));setText('ask',number(prices?.ask));setText('trade-price',number(prices?.trade));setText('price-time',prices?.at?`BROKER · ${dateTime(prices.at)}`:'No broker price');
     const positionView=positionPresentation(position,status,account,stale,data||{}),positionCard=byId('position-card');positionCard.classList.remove('flat','long','short');positionCard.classList.add(position?.side===1?'long':position?.side===-1?'short':'flat');
     setText('position-state',positionView.state);setText('position-summary',positionView.summary);setText('position-unrealized',money(position?.unrealized));setTone('position-unrealized',position?.unrealized,stale);setText('position-entry',number(position?.entry));setText('position-stop',number(position?.stop));setText('position-target',number(position?.target));setText('position-candidate',`BROKER · Candidate ${text(position?.candidate_id)}`);
-    setText('orders-chip',data?.orders_enabled===true?'ENABLED':data?.orders_enabled===false?'LOCKED':'—');setText('phase',completed?'COMPLETED':statusLabel(data?.phase));setText('protection-copy',completed?'Flat at final readback; monitoring stopped.':finite(position?.stop)?`Native protection reported at ${number(position.stop)}.`:data?.reason||'No native stop reported.');setText('orders-state',data?.orders_enabled===true?'ENABLED':data?.orders_enabled===false?'LOCKED':'—');
+    const warming=['running','preview'].includes(status)&&data?.warmup?.history_ready===false;
+    setText('orders-chip',data?.orders_enabled===true?'ENABLED':data?.orders_enabled===false?'LOCKED':'—');setText('phase',interrupted?'STOPPED EARLY':completed?'COMPLETED':warming?`WARMUP ${integer(data.warmup.completed_minutes)} / ${integer(data.warmup.required_minutes)} MIN`:statusLabel(data?.phase));setText('protection-copy',completed||interrupted?'Flat at final readback; monitoring stopped.':finite(position?.stop)?`Native protection reported at ${number(position.stop)}.`:warming?'Building complete one-minute history before evaluating entries.':data?.reason||'No native stop reported.');setText('orders-state',data?.orders_enabled===true?'ENABLED':data?.orders_enabled===false?'LOCKED':'—');
     const metricMap=[['closed-net',metrics.closed_net,money],['day-net',metrics.day_net,money],['open-net',metrics.unrealized,money],['fees',metrics.fees,money],['drawdown-headroom',metrics.drawdown_headroom,money],['combine-net',metrics.combine_net,money],['consistency',metrics.consistency_pct,percent]];
     for(const [id,value,format] of metricMap){setText(id,format(value));if(id!=='consistency'&&id!=='fees'&&id!=='drawdown-headroom')setTone(id,value,stale);}
     setText('trade-count',integer(metrics.trades));setText('record-copy',`W ${integer(metrics.wins)} · L ${integer(metrics.losses)}`);setText('loss-floor',`Virtual floor ${money(metrics.loss_floor)}`);setText('profit-target',`Target ${money(metrics.profit_target)}`);setText('daily-target',money(metrics.daily_profit_target));
@@ -224,6 +233,6 @@
     finally{busy=false;}
   }
   function boot(){byId('run-picker').addEventListener('change',()=>{version++;busy=false;refresh(true)});window.addEventListener('resize',()=>{if(currentData)renderChart(currentData.equity,isStale(currentData))});refresh(true);window.setInterval(refresh,5000);}
-  window.PracticeDesk={finite,money,number,isStale,orderPresentation,positionPresentation,candidateDescription,learningPresentation,paperPresentation,candidateRanking,renderCandidateRows,renderChart};
+  window.PracticeDesk={finite,money,number,isStale,orderPresentation,positionPresentation,completionPresentation,candidateDescription,learningPresentation,paperPresentation,candidateRanking,renderCandidateRows,renderChart};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();

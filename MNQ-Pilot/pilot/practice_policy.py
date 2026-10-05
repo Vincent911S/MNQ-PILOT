@@ -11,7 +11,7 @@ from .domain import POINT, TICK, stamp, trading_day
 from .practice_preflight import practice_account
 from .practice_smoke_feed import price
 
-VERSION = 'practice-candidate-v6'
+VERSION = 'practice-candidate-v7'
 CANDIDATE = 'cb7c153a766c62a6e1f9'
 COMPARATOR = 'd88b167f7c26dd6791e6'
 FEE_VERSION = 'topstep-mnq-2026-07-28-api-fees-plus-commission'

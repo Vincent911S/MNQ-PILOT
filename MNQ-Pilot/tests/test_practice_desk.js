@@ -100,6 +100,14 @@ test('completed flat evidence never claims current live exposure',()=>{
   assert.equal(api.positionPresentation(null,'review_required',{id:1},false,{is_final:true,reconciled_flat:false}).state,'UNKNOWN');
 });
 
+test('connection-fault shutdown is interrupted even for older completed records',()=>{
+  const d={status:'stopped',phase:'completed',is_final:true,reconciled_flat:true,reason:'CONNECTION_FAULT'};
+  assert.deepEqual(plain(api.completionPresentation(d)),{completed:false,interrupted:true,title:'Stopped early — connection fault'});
+  assert.equal(api.completionPresentation({...d,reason:'DURATION_LIMIT'}).completed,true);
+  assert.equal(api.completionPresentation({...d,reason:'MARKET_CONTINUITY_BREAK'}).interrupted,true);
+  assert.equal(api.completionPresentation({...d,status:'review_required'}).completed,false);
+});
+
 test('paper candidate description uses readable settings and a short identifier',()=>{
   assert.deepEqual(plain(api.candidateDescription({candidate_id:'1234567890abcdef',variant:{family:'opening_breakout',lookback:20,direction:'long',reward_risk:2}})),{
     label:'Opening Breakout · 20 bars · LONG · 2.0 R',shortId:'12345678',

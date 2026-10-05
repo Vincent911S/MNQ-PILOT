@@ -1,5 +1,16 @@
 # MNQ PILOT migration roadmap
 
+## Practice connection investigation — October 5, 2026 HST
+
+Second candidate execution stopped on CONNECTION_FAULT before strategy warmup,
+with no signals or orders and confirmed flat shutdown. V7 fixes missing diagnostic
+persistence and misleading completion display; the underlying transport/data
+fault is not yet identified. Next gate is the bounded read-only connection check
+in [the runbook](PRACTICE-CONNECTION-DIAGNOSTICS.md), followed by an evidence-based
+fix if needed. No new architecture phase, strategy change, order retry or automatic
+reconnect is authorized by this diagnostic work. Windows: 843 Python / 40 JS pass.
+
+
 ## Practice restart recovery — October 5, 2026 HST
 
 User requests another Practice run. [V6 zero-order resolution](PRACTICE-ZERO-ORDER-RECOVERY.md)

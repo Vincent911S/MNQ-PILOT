@@ -1,5 +1,27 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Connection fault investigation — October 5, 2026 HST
+
+On `codex/practice-strategy-desk`, after `2ed5d92`, v7 adds persistent sanitized
+feed diagnostics and corrects misleading completion/warmup display. The second
+execution stopped early with CONNECTION_FAULT after 2,304 prints and only two
+completed minute bars, before the unchanged 16-bar strategy history requirement.
+No signals, intents or trades occurred; final broker reconciliation was flat.
+The precise original feed exception was not retained and remains unknown.
+
+[Report and controlled diagnostic](PRACTICE-CONNECTION-DIAGNOSTICS.md). Dashboard
+verification shows “Stopped early — connection fault” on the original archive,
+without modifying that archive. Next: user-authenticated 20-minute read-only
+`Check-Practice-Connection.cmd` capture, then diagnose its specific failure or
+verify uninterrupted warmup. This is not yet a proven transport fix or order
+certification. Execution manifest is disarmed after a byte-verified backup.
+
+Full Windows suite: **843 passed, 0 failed, 0 errored, 0 skipped**. JavaScript:
+**40 passed, 0 failed, 0 skipped**. macOS untested. Strategy, risk, order rules,
+transport fault checks and freshness thresholds are unchanged. No automatic
+reconnect or order retry was added. Original evidence and databases preserved.
+
+
 ## User-requested Practice restart — October 5, 2026 HST
 
 Following `0468635`, v6 implements [zero-order resolution](PRACTICE-ZERO-ORDER-RECOVERY.md)
