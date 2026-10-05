@@ -1,5 +1,64 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Practice strategy desk and run learning — October 4, 2026 HST / October 5 UTC
+
+Branch `codex/practice-strategy-desk`, based on clean `adb6566`. Implementation
+and feature publication authorized; user selected Astra High. This checkpoint
+adds the [bounded experiment and runbook](PRACTICE-CANDIDATE-EXPERIMENT.md).
+Use the commit containing this section as the code checkpoint; the commit hash
+cannot be embedded in its own contents. No merge, authenticated run or new broker
+order occurred during implementation. Trading defaults remain disarmed.
+
+Latest retained forward status: October 4 22:17 HST, 320,230 prints, 25 closed
+paper trades and zero open at that saved snapshot. Collector is no longer running
+and no final artifact exists; retain it as interrupted, not accepted. Band2.5R
+short is selected for the first bounded execution experiment (+$95.50 / 3 forward
+trades, +$414.50 over twelve historical RTH sessions); band2R stays the paper
+comparator. EMA30 led this forward session but lost historically. Exposed, small,
+correlated samples do not establish edge or a 2–3-day Combine pass probability.
+
+Implemented a separate one-owner Practice runner, fixed one-MNQ short policy,
+one-shot native-bracket transport, continuous virtual $50K path with daily
+counters, $2K EOD trailing floor, $3K objective and stricter personal 50%/$1.5K
+daily policy. Initial bounds: three attempts / two losses per day, $100 planned
+trade risk, $300 daily stop, $200 floor reserve, 120 minutes, 15-second entry
+expiry and ten-minute hold. Later Combine sizing remains unapproved.
+
+All new runs retain raw trade receipts, decisions/rejections, broker reads,
+intent-before-send events, reconciled fills/costs and final/review artifacts.
+Hash chains and an exclusive account reservation block integrity/uncertainty
+resets. Cross-run review retains failed, zero-trade and incomplete outcomes;
+learning proposes offline investigations only, with no auto retuning/promotion.
+Old smoke/forward archives and databases/backups remain unchanged.
+
+The consolidated read-only workspace is http://127.0.0.1:18769/
+(`MNQ-Pilot/View-Practice-Desk.cmd`). It shows Practice account/market/exposure,
+P&L, native protection, equity, candidate rankings, trade/order evidence and
+archived reviews. Method text is collapsed; unknown/stale states stay visible.
+Practice fields remain unknown until authenticated preview; retained paper data
+is explicitly stale. Mobile uses the user's remote PC connection, not a public
+or LAN endpoint. Desktop/narrow viewport checked; macOS remains untested.
+
+Final local verification: **784 Python + 32 distinct JavaScript tests passed;
+0 failed, 0 errored, 0 skipped.** Independent safety review's three blockers
+(historical working sibling, fee-schedule mismatch, duplicate-launch directory)
+were fixed with regressions and rechecked. No changes to existing production
+signals, strategy/risk settings, legacy order paths or runtime schemas.
+
+**Next operator step:** close competing Topstep browser/API sessions, open
+`MNQ-Pilot/Check-Practice-Candidates.cmd`, enter credentials locally and let the
+60-second read-only preview finish. It cannot submit/cancel/modify/close orders.
+Review account/contract, exact market freshness, prior evidence, baseline
+fingerprint and matching code/config hashes. Then obtain the exact envelope
+approval and <=24-hour local manifest arming before the execution launcher.
+Local confirmation is also required at launch. Do not delete reservations or
+retry an uncertain order. Prior long-smoke commission mapping now has dated
+support ($0.36 API fee + $0.25 commission per side); original REVIEW_REQUIRED
+artifact is preserved. Its old generic market-fault subtype is still unknown.
+Short fill/native protection and new authenticated UI remain provider-unverified.
+Next execution certification needs Astra Medium or higher for broker/state
+review; the user's High selection is sufficient. Stop before further scaling.
+
 ## Forward heatmap connected — October 4, 2026 HST
 
 [Dashboard report](FORWARD-DASHBOARD.md): master desk now has eighteen selectable

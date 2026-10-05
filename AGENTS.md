@@ -14,6 +14,17 @@
 
 ## Phase-level development cadence
 
+- October 4, 2026: the user approves implementation of the bounded Practice
+  candidate experiment and consolidated operations dashboard under
+  docs/PRACTICE-CANDIDATE-EXPERIMENT.md, including persistent run evidence and
+  cross-run analysis. Astra High was selected for execution/state review.
+  Keep the new runner disarmed until the authenticated read-only preview,
+  prior-evidence reconciliation and exact one-MNQ envelope are approved locally.
+  General implementation approval is not account arming. Retain all outcomes;
+  learning produces versioned review proposals, never automatic retuning,
+  increased risk, candidate promotion or funded/live activation. Publish this
+  feature branch without merging. Existing production behavior stays unchanged.
+
 - October 4, 2026: the user authorizes isolated live-data forward paper testing
   of the eighteen frozen research candidates. See docs/FORWARD-PAPER-TESTING.md.
   This permits a bounded market-data-only collector, shared signal/tick-paper

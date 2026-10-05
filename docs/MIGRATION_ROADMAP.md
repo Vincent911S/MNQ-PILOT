@@ -1,5 +1,19 @@
 # MNQ PILOT migration roadmap
 
+## Practice candidate experiment implemented, activation pending — October 4, 2026 HST
+
+[Bounded Practice workspace](PRACTICE-CANDIDATE-EXPERIMENT.md) implements the
+user-approved next operational phase: frozen band2.5R short execution candidate,
+shared deterministic signals, conservative initial one-MNQ envelope, continuous
+virtual Combine accounting, persistent all-run evidence and unified read-only
+dashboard. Band2R remains the paper comparator. This is an execution experiment;
+selection on exposed results does not establish edge or authorize scaling.
+Next gate: local 60-second read-only preview, reviewed baseline/code hashes and
+exact test-envelope approval, then user-operated Practice certification of short
+fills/native protection/reconciliation. Do not start funded/live orders or claim
+the 2–3-day Combine objective validated. Learning remains review-only. Full
+verification/publication state is recorded in SESSION-HANDOFF.md.
+
 ## Forward display connected — October 4, 2026 HST
 
 User-approved [candidate heatmap](FORWARD-DASHBOARD.md) connects existing forward

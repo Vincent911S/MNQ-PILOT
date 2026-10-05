@@ -1,5 +1,21 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Bounded Practice candidate workspace — October 4, 2026 HST
+
+[Implementation and runbook](PRACTICE-CANDIDATE-EXPERIMENT.md): separate
+`practice_candidate` process owns deterministic signal/risk/order state, reusing
+the frozen completed-bar research calculations. `practice_policy` pins the first
+one-MNQ short experiment, continuous virtual $50K account path and fee schedule.
+`practice_candidate_client` retains one-use transport permissions and durable
+intent-before-send; no retries after uncertain mutations. Native protection,
+terminal order history, consecutive flat readbacks and balance reconciliation
+are required. `practice_records` retains hash-chained runs/raw receipts and
+descriptive versioned reviews; uncertainty holds an exclusive account reservation.
+`practice_desk` on loopback 18769 serves read-only account, position, P&L, orders,
+candidate ranking and archived-run views without creating an App/broker/database.
+Implementation is disarmed; authenticated preview and short-side provider
+certification remain pending. No production strategy/risk/legacy order edits.
+
 ## Read-only forward dashboard — October 4, 2026 HST
 
 [Heatmap](FORWARD-DASHBOARD.md): `/api/forward-paper` projects bounded existing

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>MNQ PILOT · Practice Desk</title>
+  <link rel="stylesheet" href="practice-desk.css">
+</head>
+<body>
+  <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">M</span><div><p>MNQ PILOT</p><h1>Practice strategy desk</h1></div></div>
+      <div class="top-actions">
+        <label class="archive-control" for="run-picker"><span>Observation</span><select id="run-picker"><option value="">Current run</option></select></label>
+        <div class="snapshot"><span id="freshness-dot" class="status-dot idle"></span><div><strong id="snapshot-status">NOT STARTED</strong><small id="snapshot-time">No Practice snapshot</small></div></div>
+      </div>
+    </header>
+
+    <section id="fault-banner" class="fault-banner neutral" aria-live="polite">
+      <div><span id="mode-chip" class="chip practice">PRACTICE</span><strong id="fault-title">Practice runner not started</strong></div>
+      <p id="fault-reason">Waiting for read-only Practice evidence. No values are inferred.</p>
+    </section>
+
+    <section class="hero-grid">
+      <article class="card account-card">
+        <div class="card-heading"><span>Verified account</span><span class="chip broker">BROKER</span></div>
+        <strong id="account-balance" class="hero-number">—</strong>
+        <p id="account-name">No account reported</p><small id="account-id">ID —</small>
+      </article>
+      <article class="card quote-card">
+        <div class="card-heading"><span>MNQ market</span><span id="contract-id" class="chip outline">—</span></div>
+        <div class="quote"><div><small>BID</small><strong id="bid">—</strong></div><div><small>TRADE</small><strong id="trade-price">—</strong></div><div><small>ASK</small><strong id="ask">—</strong></div></div>
+        <p id="price-time">No broker price</p>
+      </article>
+      <article id="position-card" class="card position-card flat">
+        <div class="card-heading"><span>Open position</span><span id="position-state" class="chip outline">UNKNOWN</span></div>
+        <div class="position-line"><strong id="position-summary" class="hero-number">Position unknown</strong><strong id="position-unrealized">—</strong></div>
+        <div class="levels"><div><small>ENTRY</small><b id="position-entry">—</b></div><div class="stop-level"><small>NATIVE STOP</small><b id="position-stop">—</b></div><div><small>TARGET</small><b id="position-target">—</b></div></div>
+        <p id="position-candidate">BROKER · Candidate —</p>
+      </article>
+      <article id="protection-card" class="card protection-card">
+        <div class="card-heading"><span>Execution boundary</span><span id="orders-chip" class="chip locked">LOCKED</span></div>
+        <strong id="phase" class="hero-number">—</strong>
+        <p id="protection-copy">No order state reported.</p>
+      </article>
+    </section>
+
+    <section class="metric-grid" aria-label="Practice performance and risk">
+      <article class="metric"><span>Closed net</span><strong id="closed-net">—</strong><small>BROKER · realized</small></article>
+      <article class="metric"><span>Day net</span><strong id="day-net">—</strong><small>BROKER · session</small></article>
+      <article class="metric"><span>Open P&amp;L</span><strong id="open-net">—</strong><small>Marked estimate · quote less estimated exit fee</small></article>
+      <article class="metric"><span>Fees</span><strong id="fees">—</strong><small>BROKER · recorded</small></article>
+      <article class="metric"><span>Trades</span><strong id="trade-count">—</strong><small id="record-copy">W — · L —</small></article>
+      <article class="metric"><span>Drawdown room</span><strong id="drawdown-headroom">—</strong><small id="loss-floor">Virtual floor —</small></article>
+      <article class="metric"><span>Combine progress</span><strong id="combine-net">—</strong><small id="profit-target">Target —</small></article>
+      <article class="metric"><span>Consistency</span><strong id="consistency">—</strong><small>Observed value</small></article>
+    </section>
+
+    <section class="workspace-grid">
+      <article class="card equity-card">
+        <div class="card-heading"><div><span>Practice equity path</span><small>BROKER · marked-equity estimate including open P&amp;L and estimated exit fee</small></div><span id="equity-count" class="chip broker">0 SAMPLES</span></div>
+        <div class="chart-wrap"><canvas id="equity-chart" aria-label="Practice marked-equity estimate"></canvas><p id="equity-empty">No marked-equity observations</p></div>
+      </article>
+      <article class="card risk-card">
+        <div class="card-heading"><div><span>Account objectives</span><small>VIRTUAL $50K · strategy desk objectives</small></div></div>
+        <div class="progress-row"><span>Profit target</span><b id="target-progress-copy">—</b><div class="progress"><i id="target-progress"></i></div></div>
+        <div class="progress-row danger"><span>Loss-floor headroom</span><b id="headroom-copy">—</b><div class="progress"><i id="headroom-progress"></i></div></div>
+        <div class="risk-facts"><span>Daily target <b id="daily-target">—</b></span><span>Orders <b id="orders-state">—</b></span></div>
+      </article>
+    </section>
+
+    <section class="card ranking-card">
+      <div class="card-heading"><div><span>Candidate scoreboard</span><small>Actual Practice closes first; forward paper remains separate evidence</small></div><small id="paper-status" class="paper-status">Paper evidence unavailable</small></div>
+      <div class="table-wrap"><table><thead><tr><th>Rank</th><th>Candidate</th><th>Practice closed net</th><th>Practice samples</th><th>Forward closed net</th><th>Forward samples</th></tr></thead><tbody id="candidate-rows"><tr><td colspan="6" class="empty-cell">No candidate evidence</td></tr></tbody></table></div>
+    </section>
+
+    <section class="lower-grid">
+      <article class="card">
+        <div class="card-heading"><div><span>Broker trade ledger</span><small>Closed and open trade observations</small></div><span class="chip broker">ACTUAL</span></div>
+        <div class="table-wrap"><table><thead><tr><th>Candidate</th><th>Side</th><th>Qty</th><th>Entry</th><th>Exit</th><th>Net</th><th>Fees</th></tr></thead><tbody id="trade-rows"><tr><td colspan="7" class="empty-cell">No broker trades</td></tr></tbody></table></div>
+      </article>
+      <article class="card">
+        <div class="card-heading"><div><span>Order &amp; protection record</span><small>Read-only broker receipts</small></div></div>
+        <div id="order-list" class="stack-list"><p class="empty-copy">No orders reported</p></div>
+      </article>
+      <article class="card">
+        <div class="card-heading"><div><span>Run activity</span><small>Stops, faults, and transitions</small></div></div>
+        <div id="event-list" class="stack-list"><p class="empty-copy">No events reported</p></div>
+      </article>
+      <article class="card">
+        <div class="card-heading"><div><span>Learning boundary</span><small>Observations and proposals cannot promote themselves</small></div><span id="promotion-chip" class="chip locked">NO AUTO-PROMOTION</span></div>
+        <strong id="learning-status" class="learning-status">—</strong>
+        <div id="learning-list" class="stack-list"><p class="empty-copy">No learning observations</p></div>
+      </article>
+    </section>
+
+    <details class="card evidence-card">
+      <summary><span>Evidence, method, and limitations</span><small>Expand for provenance and interpretation boundaries</small></summary>
+      <div class="evidence-grid">
+        <div><h2>Method</h2><p>Practice figures are read from the local Practice observation endpoint. Forward results are shown only beside their candidate and are never totaled as an account.</p></div>
+        <div><h2>Source labels</h2><p><span class="chip broker">BROKER</span> marks Practice account observations. <span class="chip paper">PAPER</span> marks simulated forward evidence.</p></div>
+        <div><h2>Limitations</h2><ul id="limitations"><li>No limitations reported.</li></ul></div>
+      </div>
+    </details>
+  </main>
+  <script src="practice-desk.js"></script>
+</body>
+</html>

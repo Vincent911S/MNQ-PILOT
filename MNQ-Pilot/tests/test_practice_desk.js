@@ -1,0 +1,139 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+function element(tagName='DIV') {
+  const classes=new Set();
+  return {tagName:String(tagName).toUpperCase(),textContent:'',className:'',children:[],value:'',colSpan:1,
+    classList:{add:value=>classes.add(value),remove:value=>classes.delete(value),contains:value=>classes.has(value),toggle(value,on){on?classes.add(value):classes.delete(value)}},
+    append(...items){this.children.push(...items)},replaceChildren(...items){this.children=items},addEventListener(){},
+    set innerHTML(_){throw new Error('Unsafe HTML insertion')},get innerHTML(){return ''}};
+}
+
+function boot() {
+  const document={readyState:'loading',createElement:tag=>element(tag),addEventListener(){},getElementById(){return element()}};
+  const window={setInterval(){},addEventListener(){},devicePixelRatio:1};
+  const source=fs.readFileSync(path.join(__dirname,'..','dist','practice-desk.js'),'utf8');
+  vm.runInNewContext(source,{document,window,Number,Date,Math,JSON,String,Array,Intl,Promise,encodeURIComponent,fetch:async()=>{}},{filename:'practice-desk.js'});
+  return {api:window.PracticeDesk,document};
+}
+
+const {api}=boot();
+const plain=value=>JSON.parse(JSON.stringify(value));
+
+test('missing and non-finite numbers stay absent instead of becoming zero',()=>{
+  for(const value of [null,undefined,NaN,Infinity,-Infinity]){
+    assert.equal(api.money(value),'—');
+    assert.equal(api.number(value),'—');
+  }
+  assert.equal(api.money(0),'$0.00');
+  assert.equal(api.money(-25.5),'−$25.50');
+});
+
+test('staleness follows explicit state and bounded snapshot age',()=>{
+  assert.equal(api.isStale({status:'running',age_seconds:12}),false);
+  assert.equal(api.isStale({status:'stale',age_seconds:1}),true);
+  assert.equal(api.isStale({status:'running',age_seconds:91}),true);
+  assert.equal(api.isStale({status:'running',age_seconds:null}),false);
+});
+
+test('candidate ranking keeps broker closes distinct and sorts closed net descending',()=>{
+  const rows=plain(api.candidateRanking([
+    {candidate_id:'actual-low',source:'broker',closed:'2026-10-04T20:00:00Z',net:-4},
+    {candidate_id:'actual-high',source:'broker',closed:'2026-10-04T20:01:00Z',net:7},
+    {candidate_id:'actual-high',source:'broker',closed:'2026-10-04T20:02:00Z',net:3},
+    {candidate_id:'ignored-paper-trade',source:'paper',closed:true,net:999},
+    {candidate_id:'ignored-open',source:'broker',closed:null,net:500},
+  ],[
+    {variant_id:'paper-low',closed_net:-30,trade_count:8},
+    {variant_id:'paper-high',closed_net:40,trade_count:5},
+    {variant_id:'paper-censored',closed_net:400,trade_count:2,censored:true},
+  ]));
+  assert.deepEqual(rows.map(row=>row.candidate_id),['actual-high','actual-low','paper-high','paper-low','paper-censored']);
+  assert.equal(rows[0].practice_closed_net,10);
+  assert.equal(rows[0].practice_samples,2);
+  assert.equal(rows[2].paper_closed_net,40);
+  assert.ok(!rows.some(row=>row.candidate_id==='ignored-paper-trade'||row.candidate_id==='ignored-open'));
+});
+
+test('Practice sample count stays unknown until a run account is confirmed',()=>{
+  const paper=[{variant_id:'candidate-a',closed_net:4,trade_count:2}];
+  assert.equal(api.candidateRanking([],paper)[0].practice_samples,null);
+  assert.equal(api.candidateRanking([],paper,true)[0].practice_samples,0);
+  assert.equal(api.candidateRanking([{candidate_id:'candidate-a',source:'broker',closed:true,net:1}],paper)[0].practice_samples,1);
+});
+
+test('candidate renderer treats identifiers as text and never parses markup',()=>{
+  const host=element('TBODY');
+  api.renderCandidateRows(host,[{candidate_id:'<img src=x onerror=alert(1)>',variant:{family:'<img src=x onerror=alert(1)>',lookback:20,direction:'long',reward_risk:2},practice_closed_net:5,practice_samples:1,paper_closed_net:9,paper_samples:2,paper_censored:false}],false);
+  const flatten=root=>[root,...root.children.flatMap(child=>typeof child==='object'?flatten(child):[])];
+  const rendered=flatten(host);
+  assert.ok(rendered.some(item=>item.textContent.includes('<Img Src=X Onerror=Alert(1)>')));
+  assert.equal(rendered.some(item=>item.tagName==='IMG'||item.tagName==='SCRIPT'),false);
+  assert.equal(rendered.find(item=>item.textContent==='+$5.00').className,'positive');
+});
+
+test('normalized broker order enums render readable type, state, side, size, and prices',()=>{
+  assert.deepEqual(plain(api.orderPresentation({id:41,type:1,status:2,side:0,size:3,limitPrice:23000,stopPrice:null,filledPrice:23000.25})),{
+    title:'LIMIT · FILLED',meta:'BUY 3 · fill 23,000.25 · limit 23,000.00',detail:'Order 41',rejected:false,
+  });
+  assert.deepEqual(plain(api.orderPresentation({id:42,type:4,status:5,side:1,size:1,limitPrice:null,stopPrice:22990,filledPrice:null})),{
+    title:'STOP · REJECTED',meta:'SELL 1 · stop 22,990.00',detail:'Order 42',rejected:true,
+  });
+  assert.equal(api.orderPresentation({type:2,status:6,side:0,size:null}).meta,'BUY —');
+});
+
+test('absent position is unknown without a fresh complete account snapshot',()=>{
+  assert.deepEqual(plain(api.positionPresentation(null,'not_started',null,false)),{state:'UNKNOWN',summary:'Position unknown'});
+  assert.deepEqual(plain(api.positionPresentation(null,'review_required',{id:1},false)),{state:'UNKNOWN',summary:'Position unknown'});
+  assert.deepEqual(plain(api.positionPresentation(null,'running',{id:1},true)),{state:'UNKNOWN',summary:'Position unknown'});
+  assert.deepEqual(plain(api.positionPresentation(null,'running',{id:1},false)),{state:'FLAT',summary:'No open position'});
+  assert.deepEqual(plain(api.positionPresentation({side:-1,quantity:2},'stale',null,true)),{state:'SHORT',summary:'Short 2 MNQ'});
+});
+
+test('paper candidate description uses readable settings and a short identifier',()=>{
+  assert.deepEqual(plain(api.candidateDescription({candidate_id:'1234567890abcdef',variant:{family:'opening_breakout',lookback:20,direction:'long',reward_risk:2}})),{
+    label:'Opening Breakout · 20 bars · LONG · 2.0 R',shortId:'12345678',
+  });
+});
+
+test('learning strings and structured entries remain literal text',()=>{
+  assert.deepEqual(plain(api.learningPresentation('<img src=x onerror=alert(1)>')),{at:'—',detail:'<img src=x onerror=alert(1)>'});
+  assert.equal(api.learningPresentation({proposal:'review this candidate'}).detail,'review this candidate');
+  assert.equal(api.learningPresentation(null).detail,'—');
+});
+
+test('stale paper evidence has an explicit timestamped status',()=>{
+  const stale=api.paperPresentation({status:'stale',snapshot_at:'2026-10-04T20:00:00Z'});
+  assert.equal(stale.stale,true);
+  assert.match(stale.label,/^Paper snapshot stale • as of /);
+  assert.doesNotMatch(stale.label,/—$/);
+  assert.deepEqual(plain(api.paperPresentation({status:'unavailable'})),{label:'Paper evidence unavailable',stale:true});
+});
+
+test('stale candidate rows suppress profit and loss styling',()=>{
+  const host=element('TBODY');
+  api.renderCandidateRows(host,[{candidate_id:'candidate',practice_closed_net:5,practice_samples:1,paper_closed_net:-2,paper_samples:1,paper_censored:false}],true);
+  const cells=host.children[0].children;
+  assert.equal(cells[2].className,'stale-value');
+  assert.equal(cells[4].className,'stale-value');
+});
+
+test('dashboard assets expose read-only Practice and forward GET endpoints only',()=>{
+  const script=fs.readFileSync(path.join(__dirname,'..','dist','practice-desk.js'),'utf8');
+  const html=fs.readFileSync(path.join(__dirname,'..','dist','practice-desk.html'),'utf8');
+  assert.match(script,/getJson\('\/api\/practice-desk'/);
+  assert.match(script,/getJson\('\/api\/forward-paper'\)/);
+  assert.doesNotMatch(script,/method\s*:\s*['"](?:POST|PUT|PATCH|DELETE)['"]/i);
+  assert.doesNotMatch(script,/innerHTML/);
+  assert.doesNotMatch(html,/<button\b|<form\b/i);
+  assert.match(html,/NATIVE STOP/);
+  assert.match(html,/NO AUTO-PROMOTION/);
+  assert.match(html,/marked-equity estimate including open P&amp;L and estimated exit fee/);
+  assert.match(html,/Marked estimate · quote less estimated exit fee/);
+  assert.match(html,/VIRTUAL \$50K/);
+  assert.doesNotMatch(html,/NO PORTFOLIO SUM|GET ONLY/);
+});
