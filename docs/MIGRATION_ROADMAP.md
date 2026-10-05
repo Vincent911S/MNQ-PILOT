@@ -1,5 +1,17 @@
 # MNQ PILOT migration roadmap
 
+## Identified-history evaluation checkpoint — October 4, 2026 HST
+
+[Report](IDENTIFIED-HISTORY-VALIDATION.md): authorized read-only Topstep download
+obtained 45,652 identified MNQZ6 candles. Twelve complete verified sessions were
+selected before P&L; all 18 frozen research candidates completed normal-cost and
+higher-slippage evaluations. Band-reversion results were positive but small;
+the previously promising EMA candidate lost money. No validated edge, final
+holdout, five-winning-day qualification or production promotion is established.
+48 targeted tests passed; application source and runtime state are unchanged.
+Next dependency remains broader contract-aware liquid history and predeclared
+validation, plus the separate dated Topstep account simulator and Practice gate.
+
 ## Authorized offline strategy search — October 3, 2026 HST
 
 [Research phase report](STRATEGY-SEARCH.md): six new offline hypothesis families,

@@ -1,5 +1,42 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Identified Topstep history and frozen-candidate check — October 4, 2026 HST
+
+Resumed the user-authorized read-only acquisition after local masked login.
+From clean `bc9214c`, results branch `codex/identified-history-validation`.
+[Full report](IDENTIFIED-HISTORY-VALIDATION.md) contains all eighteen outcomes,
+dataset hash, precise scope, exclusions and limitations.
+
+Downloaded 45,652 one-minute bars for MNQZ6 / `CON.F.US.MNQ.Z26`, August 6 through
+October 2 UTC, from an 89-day request. The older active-contract data are sparse;
+this is not 89 complete front-month sessions. Provider identity and input/source
+hashes verified. No stitching, tick conversion or invented missing bars.
+Primary coverage audit retained 12 complete calendar-verified RTH sessions /
+4,632 bars, September 16–October 2. September 18 remained excluded for unverified
+expiry scheduling. Selection and all candidate IDs were frozen before P&L.
+
+All 18 candidates completed baseline plus higher-slippage runs, zero failed or
+censored. Eleven were positive at baseline, seven at both costs. Three short-only
+band-reversion variants returned $318.50/$448/$414.50 baseline and
+$203.50/$234.50/$257.50 under higher slippage. Only 18 baseline trades each;
+they had lost money in the earlier three-day comparison. The previously promising
+EMA10/20 long-only candidate lost $369 here. No candidate is accepted/promoted,
+and none recorded five $150+ winning days. No prop-firm simulation is claimed.
+
+Preserve `reports/identified-history-20261005T002509Z/` and its
+`frozen-candidate-evaluation/` subdirectory, plus both local helper scripts.
+Earlier paused-acquisition and search artifacts are unchanged. Credentials stayed
+in memory; acquisition exited. Runtime DBs, backups, live strategy/risk/order
+behavior and configuration were unchanged. Only report/handoff/roadmap are tracked
+for this results checkpoint; no raw data, merge or broker orders.
+
+Targeted Windows verification: 48 passed, zero failed/errored/skipped. Application
+source is unchanged from the previous 728-pass full suite; macOS not run here.
+Next: acquire broader liquid contract history with explicit roll handling and
+predeclare further evaluation, preserving the contradictory evidence. Do not
+retune on these twelve sessions. Dated Topstep account modeling and Practice
+certification remain separate. Astra Medium is recommended for that next work.
+
 ## Offline strategy-family search completed — October 3, 2026 HST
 
 User explicitly approved testing new strategies and thousands of parameters.
