@@ -1,5 +1,25 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Team execution authorized for local launch - October 5, 2026 HST
+
+The user explicitly requested the Practice execution step after the successful
+team preview. Review confirms no account reservation, resolved prior zero-order
+failure and unchanged approved limits. Corrected a remaining console-only label
+that named the old single candidate: team consent now lists Band short, EMA both,
+Channel short, priority/conflict rules and historical bootstrap. No calculation,
+risk, order or lifecycle behavior changed. Targeted verification: 9 startup
+approval tests and 20 team tests passed; previous full suite remains 888/43.
+
+Prepare the ignored team manifest against the reviewed preview/account baseline,
+current exact source hashes and bounded startup expiry, preserving the prior
+manifest in a separate local arming audit. The execution launcher still requires
+local credentials, fresh matching preflights and APPROVE TEAM console consent.
+Launching the console is not evidence that execution or any fill has occurred.
+Next: inspect the new execution run's startup, account ownership, signals,
+intents, broker fills/protection and final reconciliation. Never infer fills
+from order acknowledgements or relax the shared limits to force a trade.
+
+
 ## Practice team and historical startup - October 5, 2026 HST
 
 Implemented v10 within the user's approved Practice scope. Band 2.5R short,

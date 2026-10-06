@@ -665,7 +665,13 @@ def main(argv=None):
             scope = 'TEAM' if args.team else 'CANDIDATE'
             phrase = f'APPROVE {scope} {policy.account_id} FIVE TO TEN MNQ'
             print('Practice:', policy.account_id, policy.account_name)
-            print('MNQZ6 band 2.5R SHORT; 5–10 contracts, max 3 entries / 2 losses per trading day.')
+            if args.team:
+                print('MNQZ6: Band 2.5R SHORT, EMA30 BOTH, Channel10 SHORT; one account entry owner.')
+                print('Opposing eligible signals skip; agreeing signals prioritize Band > EMA > Channel.')
+                print('Historical bootstrap requests 90 minutes; no historical/catch-up entries.')
+            else:
+                print('MNQZ6 band 2.5R SHORT.')
+            print('Shared: 5–10 contracts, max 3 entries / 2 losses per trading day.')
             print('$250 maximum planned risk, $1,000 daily stop, $200 drawdown reserve; native bracket required.')
             print('Frozen ATR stops and candidate R/R retained; $500 profit is an objective, not a forced minimum.')
             print('120-minute run, 15-second entry expiry, 10-minute maximum hold; no mutation retries.')
