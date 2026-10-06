@@ -10,11 +10,16 @@ unchanged balances. A strict version-6 proof reconciled the zero-order startup;
 original files are byte-identical and reservation bytes archived. Prior three
 attempts, one loss and +455.60 cumulative net remain. No broker orders sent.
 
-Old overnight approval archived/disarmed; updated-code read-only preview opened.
-Next: inspect that preview, then renew exact source/baseline approval and local
-execution confirmation within the already-approved overnight bounds. Do not
-reuse the earlier approval or reset counters. The earlier startup cause and
-continuous post-fix broker management remain unverified.
+Old overnight approval archived/disarmed. Updated-code read-only preview passed
+at 02:25 HST: 90 seeded minutes, 19 account readbacks, 1,064 recorded receipts,
+fresh prices, flat exposure, unchanged balance and no feed fault or orders.
+Reviewed source/baseline approval expires 02:55:56 HST. Execution launcher opened
+for local credentials/confirmation; execution start is not yet established.
+Three additional attempts remain, with one further loss reaching the two-loss
+stop. No counters reset. The original startup cause and continuous post-fix
+broker management remain unverified. Inspect saved results directly; the user
+does not need to relay routine run completion or console status. Ask only for
+necessary local credentials/setup or a decision outside existing authorization.
 
 945 Windows Python passed, zero failed/errored/skipped; Practice subset 264.
 Frontend unchanged (last JS 47 passed); macOS untested. On the current feature

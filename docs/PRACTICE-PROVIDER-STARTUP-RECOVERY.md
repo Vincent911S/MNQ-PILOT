@@ -38,9 +38,13 @@ prove the cause of the earlier failure.
 The version-6 resolution was applied and original run files verified byte-for-byte
 unchanged. Three daily attempts, one loss and cumulative net +455.60 remain
 counted. No orders were sent and no counters were reset. The old overnight
-approval was archived and disarmed. A fresh read-only preview was opened for
-the updated code; activation still requires reviewed baseline/source approval
-and the existing local confirmation/preflights.
+approval was archived and disarmed. The fresh updated-code preview passed at
+02:25 HST: 90 seeded minutes, 19 account readbacks, 1,064 recorded receipts,
+fresh prices, unchanged balance, flat exposure and no feed fault. Final reason
+was the expected DURATION_LIMIT; no order was attempted. Exact source hashes
+and broker baseline were re-reviewed; bounded startup approval expires at
+02:55:56 HST. The execution launcher is open for credentials and the existing
+local confirmation/fresh preflights; execution start is not established yet.
 
 ## Verification and remaining gate
 
