@@ -1,5 +1,34 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Interrupted Practice trade reconciled - October 05, 2026, 20:07 HST
+
+Fresh read-only recovery completed two matching rounds: parent entry and native
+target fully filled, sibling stop terminal/cancelled, no position and no working
+orders. All eight collection validations passed and four balance observations
+agreed. Full fill, pinned fee/commission and account-balance reconciliation passed.
+
+Applied the tested offline manual-trade resolver. Its append-only local proof
+preserves the original plan, FINAL, hash-chain journal and receipts; their byte
+hashes were verified unchanged. The original account reservation was archived
+unchanged after durable proof. Subsequent retained-evidence validation and
+continuous account-path reconstruction passed, carrying the actual net result,
+one entry and zero losses into session limits. Private evidence stays ignored.
+
+The user-confirmed manual stop change remains labeled manual_intervention and
+excluded from automatic-strategy performance. Target fill does not certify the
+halted runner's ongoing management or hold-time behavior. Original readback
+trigger remains unconfirmed; diagnostic loss is fixed, strict validation retained.
+
+No broker orders were placed, modified, cancelled or closed by this recovery.
+No execution was restarted or re-armed. Before another Practice run: fresh normal
+preflights and preview, matching source hashes and local console consent; retain
+all existing shared account limits and the reconciled profit/entry counts.
+This supersedes the pending-recovery status in the earlier checkpoint below.
+Last code verification remains 901 Python / 43 JS passed, no failures/errors/skips;
+this follow-up changed documentation and ignored reconciliation evidence only.
+macOS was not tested. No new architecture phase started.
+
+
 ## Readback diagnostics and manual-trade reconciliation ready - October 5, 2026 HST
 
 Implemented the user's requested recovery work. Local validation failures now

@@ -4,8 +4,10 @@
 
 The current work remains Practice certification. Readback diagnostics and strict
 manual-trade financial reconciliation are offline verified (901 Python / 43 JS).
-Fresh broker evidence is pending; the original provider failure trigger remains
-unconfirmed. Resolve the interrupted trade before any new Practice entry run.
+Fresh broker evidence now verifies a closed, flat, financially reconciled manual
+trade. Its reservation is archived and account limits carry its actual result.
+The original provider failure trigger remains unconfirmed. Any next Practice run
+still requires normal fresh preflights, preview and local approval.
 No additional architecture phase has started.
 See [recovery report](PRACTICE-READBACK-RECOVERY.md).
 
