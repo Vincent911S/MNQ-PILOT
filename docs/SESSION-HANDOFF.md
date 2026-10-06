@@ -13,8 +13,12 @@ attempts, one loss and +455.60 cumulative net remain. No broker orders sent.
 Old overnight approval archived/disarmed. Updated-code read-only preview passed
 at 02:25 HST: 90 seeded minutes, 19 account readbacks, 1,064 recorded receipts,
 fresh prices, flat exposure, unchanged balance and no feed fault or orders.
-Reviewed source/baseline approval expires 02:55:56 HST. Execution launcher opened
-for local credentials/confirmation; execution start is not yet established.
+Reviewed startup source/baseline approval expires 02:55:56 HST. The user completed
+local credentials/confirmation. Execution was verified running/observing at
+02:28 HST, with 90 minutes seeded, all three candidates history-ready, no feed
+fault and no entry owner. Deterministic entry permission is enabled. Inspect the
+current local run before starting any other provider client or changing code;
+this is a point-in-time startup observation, not full-trade certification.
 Three additional attempts remain, with one further loss reaching the two-loss
 stop. No counters reset. The original startup cause and continuous post-fix
 broker management remain unverified. Inspect saved results directly; the user

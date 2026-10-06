@@ -4,8 +4,9 @@ Latest state: the initial execution launch blocked before completed preflight
 with ProjectXError and no order attempt. Fresh read-only recovery passed; the
 failed startup is reconciled with all prior counters preserved. Its original
 cause remains unknown. Old approval is archived; the updated-code preview passed
-at 02:25 HST and reviewed restart approval expires at 02:55:56 HST. The execution
-launcher is open for local credentials/confirmation; start is not established. See
+at 02:25 HST and reviewed startup approval expires at 02:55:56 HST. Execution
+was verified running/observing at 02:28 HST after local confirmation, with all
+three candidates ready and no feed fault. Full-trade management is still pending. See
 [provider startup recovery](PRACTICE-PROVIDER-STARTUP-RECOVERY.md). The earlier
 launcher/approval description below records the initial handoff, not current
 execution permission.

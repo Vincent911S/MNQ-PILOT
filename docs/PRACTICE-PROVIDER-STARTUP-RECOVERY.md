@@ -43,8 +43,10 @@ approval was archived and disarmed. The fresh updated-code preview passed at
 fresh prices, unchanged balance, flat exposure and no feed fault. Final reason
 was the expected DURATION_LIMIT; no order was attempted. Exact source hashes
 and broker baseline were re-reviewed; bounded startup approval expires at
-02:55:56 HST. The execution launcher is open for credentials and the existing
-local confirmation/fresh preflights; execution start is not established yet.
+02:55:56 HST. After local credentials/confirmation and fresh preflights, execution
+was verified running/observing at 02:28 HST: 90 minutes seeded, all three
+candidates history-ready, no feed fault, entry permission enabled and no entry
+owner. This establishes startup only, not a completed managed broker trade.
 
 ## Verification and remaining gate
 
