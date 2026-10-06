@@ -1,5 +1,29 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Read-only recovery captured open Practice trade - October 5, 2026, 14:35 HST
+
+The user completed Check-Practice-Recovery. Both sequential rounds confirmed
+10 MNQ long, one matching full entry fill, and two working full-quantity sell
+exit orders. The stop is the user's manually changed level; target matches the
+submitted plan. Shared normalization and order/fill identity checks passed for
+all current rows; entry balance debit matched the pinned fees plus commission.
+No orders were changed, no reservation released and no automatic management
+resumed. This is a timestamped read-only observation, not continuing monitoring
+or final reconciliation; later exposure must be checked again.
+
+The original post-entry ValueError did not reproduce. Broker history shows
+initial entry/child/fill updates around the failure, so a transient update is
+possible, but the failed response was not retained and the exact field/root
+cause remains unknown. Do not claim it fixed or relax validation on this basis.
+Next engineering work: sanitized stage/field diagnostics at the readback failure
+boundary and evidence-based handling of transient provider updates. Do not
+blindly retry mutations or adopt manually widened protection under the old
+risk policy. The current trade stays operator-managed in TopstepX; reconcile
+its actual close and manual intervention before another automatic entry run.
+The zero-order resolver is inapplicable. Runtime recovery evidence remains
+ignored; original run records and protection were not modified.
+
+
 ## Practice execution halted after acknowledged entry - October 5, 2026 HST
 
 At 14:28 HST an EMA long observation was rejected because an account readback
