@@ -1,5 +1,15 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Practice readback recovery - October 5, 2026 HST
+
+Readback validation now carries sanitized stage/field diagnostics to the owner
+thread for durable failure recording. A separate offline proof can financially
+reconcile one manually intervened, flat Practice trade; original failed evidence
+is preserved and manual outcomes are excluded from strategy performance. Actual
+P&L and counts still carry into shared account limits. No automatic resumption.
+See [recovery report](PRACTICE-READBACK-RECOVERY.md).
+
+
 ## Isolated Practice team and historical bootstrap - October 5, 2026 HST
 
 V10 adds an explicitly scoped three-candidate Practice policy, separate local

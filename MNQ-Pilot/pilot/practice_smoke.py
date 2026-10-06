@@ -19,6 +19,7 @@ from .order_intents import utc, integer, text_id
 from .practice_preflight import practice_account, collect_preflight
 from .practice_smoke_feed import SmokeFeed, price
 from .practice_smoke_readback import normalize_rows, summarize_closed
+from .practice_readback_diagnostics import ReadbackValidationError, safe_rows
 from .projectx import ProjectX, ProjectXError
 
 
@@ -184,17 +185,30 @@ def read_snapshot(api, envelope, since, clock, *, allow_average_prices=False):
         response = api.call(path, payload)
         if (not isinstance(response, dict) or response.get('success') is not True
                 or response.get('errorCode', 0) != 0):
-            raise ValueError('Readback unsuccessful')
-        result[key] = normalize_rows(response.get(kind), kind, envelope.account_id, envelope.contract_id,
-                                     allow_average_prices=allow_average_prices)
+            raise ReadbackValidationError(path, 'response', 'Readback unsuccessful')
+        rows = response.get(kind)
+        try:
+            result[key] = normalize_rows(rows, kind, envelope.account_id, envelope.contract_id,
+                                         allow_average_prices=allow_average_prices)
+        except ValueError as error:
+            # Fixed local validator messages only. Transport exceptions bypass this
+            # boundary and are still represented by class, never provider prose.
+            raise ReadbackValidationError(path, 'normalization', str(error),
+                safe_rows(rows, kind, envelope, set())) from None
         for row in result[key]:
             created = datetime.fromisoformat(row['creationTimestamp'])
             updated = datetime.fromisoformat(row.get('updateTimestamp', row['creationTimestamp']))
             if created < since or updated > utc(clock()) + timedelta(seconds=1):
-                raise ValueError('Readback timestamp outside the test window')
-    result['account'] = envelope.account(api.accounts())
+                raise ReadbackValidationError(path, 'timestamp_window',
+                    'Readback timestamp outside the test window', safe_rows(rows, kind, envelope, set()))
+    accounts = api.accounts()  # Transport exceptions must not expose their text.
+    try:
+        result['account'] = envelope.account(accounts)
+    except (ValueError, ProjectXError):
+        raise ReadbackValidationError('Account/search', 'account_identity',
+                                      'Bounded Practice account validation failed') from None
     if not 0 <= (utc(clock()) - started).total_seconds() <= 10:
-        raise ValueError('Readback too slow')
+        raise ReadbackValidationError('snapshot', 'duration', 'Readback too slow')
     return result
 
 

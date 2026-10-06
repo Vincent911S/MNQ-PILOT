@@ -522,6 +522,10 @@ class CandidateRun:
                 result = self.readbacks.take()
                 if result is not None:
                     if result.error:
+                        self.journal.append('broker_readback_failed',
+                            readback_sequence=result.sequence, started_at=result.started_at.isoformat(),
+                            completed_at=result.completed_at.isoformat(), elapsed_seconds=result.elapsed,
+                            error=result.error, diagnostic=result.diagnostic)
                         raise PracticeFault('Account readback failed: ' + result.error)
                     if not 0 <= result.elapsed <= 10 or not 0 <= (self.clock() - result.completed_at).total_seconds() <= 2:
                         raise PracticeFault('Account readback expired or too slow')

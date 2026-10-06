@@ -1,7 +1,6 @@
 """Read-only evidence for a halted Practice run. Never resumes or changes orders."""
 from datetime import datetime, timezone, timedelta
 import argparse
-import math
 from pathlib import Path
 import re
 import uuid
@@ -11,46 +10,9 @@ from .practice_candidate import REPORTS
 from .practice_policy import PracticePolicy
 from .practice_preflight import ReadOnlyPracticeClient
 from .practice_records import retained_runs, verified_events, write_once
-from .practice_smoke_readback import normalize_rows, _FIELDS
+from .practice_smoke_readback import normalize_rows
+from .practice_readback_diagnostics import safe_rows
 
-
-def safe_rows(rows, kind, policy, owned_tags):
-    """Only typed market/account fields; never unknown strings or response bodies."""
-    if not isinstance(rows, list) or len(rows) > 2000:
-        return None
-    result = []
-    for row in rows:
-        if not isinstance(row, dict):
-            result.append({'invalid_row_type': type(row).__name__})
-            continue
-        kept = {}
-        for key in _FIELDS[kind]:
-            if key not in row:
-                continue
-            value = row[key]
-            if value is None or type(value) is bool or type(value) is int:
-                kept[key] = value
-            elif type(value) is float:
-                kept[key] = value if math.isfinite(value) else {'invalid_number': True}
-            elif isinstance(value, str):
-                if key == 'contractId' and value == policy.contract_id:
-                    kept[key] = value
-                elif key == 'symbolId' and value == 'F.US.MNQ':
-                    kept[key] = value
-                elif key == 'customTag' and value in owned_tags:
-                    kept[key] = value
-                elif key in ('creationTimestamp', 'updateTimestamp') and len(value) <= 64:
-                    try:
-                        stamp(value)
-                        kept[key] = value
-                    except (TypeError, ValueError):
-                        kept[key] = '[invalid_timestamp]'
-                else:
-                    kept[key] = '[redacted_string]'
-            else:
-                kept[key] = {'invalid_type': type(value).__name__}
-        result.append(kept)
-    return result
 
 
 def collect(api, policy, since, owned_tags, clock=lambda: datetime.now(timezone.utc)):

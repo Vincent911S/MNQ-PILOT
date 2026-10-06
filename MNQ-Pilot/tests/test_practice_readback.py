@@ -17,7 +17,9 @@ from pilot.practice_readback import ReadbackWorker, ReadOnlySnapshotClient, Read
 from pilot.practice_records import RunJournal
 from pilot.practice_smoke_feed import Prices
 from pilot.sessions import paper_config
-from test_practice_candidate import NOW, POLICY, SPEC, path
+from test_practice_candidate import NOW, POLICY, SPEC, path, snapshot
+from pilot.practice_smoke import read_snapshot
+from pilot.practice_readback_diagnostics import ReadbackValidationError
 
 
 def flat():
@@ -62,6 +64,50 @@ class ReadbackTests(unittest.TestCase):
             self.assertEqual(reader.call_count,1)
         finally:self.assertTrue(worker.close())
 
+    def test_local_validation_retains_stage_field_and_redacted_values(self):
+        api=Mock()
+        rows=snapshot()['orders'];rows[1]['fillVolume']=None
+        rows[0]['customTag']='private text';rows[0]['token']='private text'
+        api.call.return_value={'success':True,'orders':rows}
+        worker=ReadbackWorker(api,POLICY,NOW,clock=lambda:NOW)
+        try:
+            worker.request();end=time.monotonic()+2;result=None
+            while result is None and time.monotonic()<end:
+                result=worker.take();time.sleep(.005)
+            self.assertIn('Order/search / normalization: fillVolume is invalid',result.error)
+            self.assertIsNone(result.snapshot)
+            self.assertIsNone(result.diagnostic['rows'][1]['fillVolume'])
+            self.assertNotIn('private text',json.dumps(result.diagnostic))
+            self.assertNotIn('token',result.diagnostic['rows'][0])
+            self.assertEqual(api.call.call_count,1)
+        finally:self.assertTrue(worker.close())
+
+    def test_transport_value_error_prose_is_never_logged(self):
+        api=Mock();api.call.side_effect=ValueError('secret transport text')
+        worker=ReadbackWorker(api,POLICY,NOW,clock=lambda:NOW)
+        try:
+            worker.request();end=time.monotonic()+2;result=None
+            while result is None and time.monotonic()<end:
+                result=worker.take();time.sleep(.005)
+            self.assertEqual(result.error,'ValueError');self.assertIsNone(result.diagnostic)
+        finally:self.assertTrue(worker.close())
+
+    def test_response_timestamp_and_account_stages(self):
+        api=Mock();api.call.return_value={'success':False,'errorMessage':'private text'}
+        with self.assertRaises(ReadbackValidationError) as caught:
+            read_snapshot(api,POLICY,NOW,lambda:NOW)
+        self.assertEqual(caught.exception.diagnostic['stage'],'response')
+        self.assertNotIn('private text',str(caught.exception))
+        api.call.return_value={'success':True,'orders':snapshot()['orders']}
+        with self.assertRaises(ReadbackValidationError) as caught:
+            read_snapshot(api,POLICY,NOW+timedelta(seconds=1),lambda:NOW)
+        self.assertEqual(caught.exception.diagnostic['stage'],'timestamp_window')
+        api.call.return_value={'success':True,'orders':[],'trades':[],'positions':[]}
+        api.accounts.return_value=[]
+        with self.assertRaises(ReadbackValidationError) as caught:
+            read_snapshot(api,POLICY,NOW,lambda:NOW)
+        self.assertEqual(caught.exception.diagnostic['stage'],'account_identity')
+
     def test_expired_failed_and_overlong_results_halt_without_mutations(self):
         for age,elapsed,error in ((3,1,None),(0,11,None),(0,1,'RuntimeError')):
             with self.subTest(age=age,elapsed=elapsed,error=error),TemporaryDirectory() as tmp:
@@ -78,6 +124,8 @@ class ReadbackTests(unittest.TestCase):
                     self.assertEqual(result['status'],'review_required');self.assertFalse(result['reconciled_flat'])
                     self.assertEqual(run.flat_reads,0);mutate.assert_not_called();worker.close.assert_called_once()
                     self.assertTrue(api.readback_pending())
+                    failures=[json.loads(line) for line in (journal.path/'events.jsonl').read_text(encoding='utf-8').splitlines() if json.loads(line)['event']=='broker_readback_failed']
+                    self.assertEqual(len(failures),1 if error else 0)
                 finally:journal.close()
 
     def test_cancellation_during_endpoint_prevents_the_rest_of_batch(self):

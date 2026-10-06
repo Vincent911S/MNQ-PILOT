@@ -125,7 +125,13 @@ def account_path(records, balance, at):
                          record.get('resolution', {}).get('status') == 'zero_order_reconciled' and
                          record.get('entries') == 0 and record.get('losses') == 0 and
                          record.get('start_balance') == record.get('end_balance'))
-        if not resolved_zero and (record.get('status') != 'stopped' or not record.get('reconciled_flat')):
+        resolved_manual = (record.get('resolution_verified') is True and
+                           record.get('resolution', {}).get('status') == 'manual_trade_reconciled')
+        if resolved_manual:
+            # Financial carry only. Preserve the original failed run and exclude
+            # its manually intervened outcome from strategy performance.
+            record = {**record, **record['resolution']['outcome']}
+        if not (resolved_zero or resolved_manual) and (record.get('status') != 'stopped' or not record.get('reconciled_flat')):
             raise PracticeFault('Prior execution requires reconciliation; no reset or resume')
         start, end = record['start_balance'], record['end_balance']
         if any(type(v) not in (int, float) or not math.isfinite(v) for v in (start, end)):

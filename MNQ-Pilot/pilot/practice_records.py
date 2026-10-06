@@ -251,7 +251,12 @@ def review_runs(records):
     observations = [f'{len(executed)} execution runs retained; {unresolved} require review; {len(active)} in progress.',
                     f'{len(trades)} reconciled trades across {len(days)} trading sessions.']
     if resolved:
-        observations.append(f'{len(resolved)} failed zero-order runs reconciled; original outcomes retained.')
+        zero = sum(r['resolution']['status'] == 'zero_order_reconciled' for r in resolved)
+        manual = len(resolved) - zero
+        if zero:
+            observations.append(f'{zero} failed zero-order runs reconciled; original outcomes retained.')
+        if manual:
+            observations.append(f'{manual} manually intervened trades financially reconciled; excluded from strategy performance.')
     proposals = []
     if unresolved:
         proposals.append('Reconcile interrupted or uncertain executions before another order run.')

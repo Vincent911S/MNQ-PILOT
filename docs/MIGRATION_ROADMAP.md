@@ -1,5 +1,15 @@
 # MNQ PILOT migration roadmap
 
+## Practice recovery gate - October 5, 2026 HST
+
+The current work remains Practice certification. Readback diagnostics and strict
+manual-trade financial reconciliation are offline verified (901 Python / 43 JS).
+Fresh broker evidence is pending; the original provider failure trigger remains
+unconfirmed. Resolve the interrupted trade before any new Practice entry run.
+No additional architecture phase has started.
+See [recovery report](PRACTICE-READBACK-RECOVERY.md).
+
+
 ## Approved Practice team experiment - October 5, 2026 HST
 
 The user approves three frozen candidates with one account entry owner and

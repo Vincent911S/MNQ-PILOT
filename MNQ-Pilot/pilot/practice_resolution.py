@@ -13,6 +13,9 @@ from .practice_records import RUN, artifact, digest, retained_runs, verified_eve
 
 def validate_resolution(run, plan, final, events, resolution):
     """Validate historical proof, not a reusable permission to send orders."""
+    if resolution.get('version') == 2:
+        from .practice_trade_resolution import validate_trade_resolution
+        return validate_trade_resolution(run, plan, final, events, resolution)
     if (plan['mode'] != 'execute' or not final or final.get('status') != 'review_required' or
             final.get('entries') != 0 or final.get('losses') != 0 or
             final.get('trades') != [] or final.get('order_ids') != [] or final.get('trade_ids') != [] or

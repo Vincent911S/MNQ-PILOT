@@ -7,6 +7,7 @@ import time
 
 from .practice_policy import PracticeFault
 from .practice_smoke import read_snapshot
+from .practice_readback_diagnostics import ReadbackValidationError
 
 
 def read_candidate_snapshot(api, policy, since, clock):
@@ -42,6 +43,7 @@ class ReadbackResult:
     elapsed: float
     snapshot: dict | None
     error: str | None
+    diagnostic: dict | None = None
 
 
 class ReadbackWorker:
@@ -85,13 +87,16 @@ class ReadbackWorker:
             if self.cancelled.is_set():
                 break
             started_at, start = self.clock(), self.monotonic()
-            snapshot, error = None, None
+            snapshot, error, diagnostic = None, None, None
             try:
                 snapshot = self.reader(self.client, self.policy, self.since, self.clock)
+            except ReadbackValidationError as exc:
+                diagnostic = exc.diagnostic
+                error = diagnostic['endpoint'] + ' / ' + diagnostic['stage'] + ': ' + diagnostic['reason']
             except Exception as exc:
                 error = str(exc) if type(exc) is PracticeFault else type(exc).__name__
             self.results.put_nowait(ReadbackResult(sequence, started_at, self.clock(),
-                self.monotonic() - start, snapshot, error))
+                self.monotonic() - start, snapshot, error, diagnostic))
 
     def close(self, timeout=9.):
         # Cancellation prevents subsequent endpoints. An in-flight HTTP request

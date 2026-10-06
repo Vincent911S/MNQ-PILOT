@@ -1,5 +1,33 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Readback diagnostics and manual-trade reconciliation ready - October 5, 2026 HST
+
+Implemented the user's requested recovery work. Local validation failures now
+retain sanitized endpoint/stage/field evidence before the existing halt.
+The original ValueError's underlying provider trigger is still unconfirmed;
+its response was not retained. Do not claim that a transient broker defect has
+been fixed or weaken validation to avoid another halt.
+
+Added a separate offline, same-session manual-trade resolver: two matching flat
+readbacks, terminal orders, coherent full fills, pinned fees and exact balance
+reconciliation are mandatory. It preserves the failed FINAL/journal/receipts,
+archives the reservation only after durable proof, carries actual P&L/counts
+into account limits and excludes manual outcomes from strategy performance.
+No broker mutation, automatic trade adoption or execution re-arming occurs.
+
+Windows verification: 901 Python and 43 JS passed; 0 failed/errored/skipped.
+Practice subset: 220 passed. macOS untested for this change. Exact file list and
+validation requirements: [PRACTICE-READBACK-RECOVERY.md](PRACTICE-READBACK-RECOVERY.md).
+
+Fresh recovery launcher is open; awaiting the user's local credential check.
+No new report yet, so the real trade remains unresolved and the account reservation
+remains in place. Last actual readback confirmed open exposure and the user's
+manual stop. Do not reuse that stale observation as current flatness. Next:
+inspect the new recovery evidence and reconcile only if the strict checks pass.
+No new execution or architecture phase was started. Existing arming hashes are
+invalidated by these source changes; new execution requires its normal gates.
+
+
 ## Read-only recovery captured open Practice trade - October 5, 2026, 14:35 HST
 
 The user completed Check-Practice-Recovery. Both sequential rounds confirmed
