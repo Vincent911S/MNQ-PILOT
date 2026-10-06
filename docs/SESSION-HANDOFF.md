@@ -1,5 +1,32 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Practice short entry rejected; runner halted - October 5, 2026, 20:59 HST
+
+The restarted team run completed warm-start and 745 account readbacks before a
+Channel10 short setup produced one durable Order/place intent. No acknowledgement
+was retained; execution halted with ProjectXError. The subsequent read-only
+recovery check returned two identical rejected parent orders (status 5), zero
+fill volume, no fills, no open position and no working orders. All eight collection
+validations passed; four balance observations matched the unchanged starting
+balance. The previously reconciled manual trade's profit remains intact.
+
+This is a provider-rejected order attempt, not the earlier post-fill readback
+failure and not a zero-order/no-intent run. The existing reservation remains;
+neither the zero-order resolver nor the manual filled-trade resolver applies.
+No retry, order mutation, permission reset or restart was performed. Exact
+provider rejection reason was not retained by the mutation error path. The user
+has been asked to read the rejected order's explanation in TopstepX after the
+read-only API check ended. Do not infer bracket/sign, entitlement or account-mode
+failure from the generic ProjectXError alone.
+
+Next: obtain the exact rejection explanation, apply an evidence-based request
+correction and sanitized mutation diagnostics as appropriate, then validate a
+separate rejected-order reconciliation before any new approved execution.
+Private order identifiers and recovery reports remain local/ignored. Last code
+verification remains 905 Python and 45 JS passed; this checkpoint is documentation
+only. The dashboard may show the original halt while exposure evidence is newer.
+
+
 ## Cumulative Practice dashboard - October 5, 2026 HST
 
 Default view is now Account overview: recorded execution trades, closed net,
