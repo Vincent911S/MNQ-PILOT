@@ -1,6 +1,7 @@
 """Read-only evidence for a halted Practice run. Never resumes or changes orders."""
 from datetime import datetime, timezone, timedelta
 import argparse
+import json
 from pathlib import Path
 import re
 import uuid
@@ -9,7 +10,7 @@ from .domain import stamp
 from .practice_candidate import REPORTS
 from .practice_policy import PracticePolicy
 from .practice_preflight import ReadOnlyPracticeClient
-from .practice_records import retained_runs, verified_events, write_once
+from .practice_records import retained_runs, verified_events, write_once, error_diagnostic
 from .practice_smoke_readback import normalize_rows
 from .practice_readback_diagnostics import safe_rows
 
@@ -51,6 +52,7 @@ def collect(api, policy, since, owned_tags, clock=lambda: datetime.now(timezone.
                     item['validation_error'] = str(error)
             except Exception as error:
                 item['request_error'] = type(error).__name__
+                item['diagnostic'] = error_diagnostic(error)
             item['finished_at'] = clock().isoformat()
             report['reads'].append(item)
         account = policy.account(api.accounts())
@@ -93,7 +95,14 @@ def main():
         print('Automatic management remains stopped; no order permission enabled.')
         return 0
     except (Exception, KeyboardInterrupt) as error:
-        print('Read-only recovery stopped:', type(error).__name__, '; no orders changed.')
+        diagnostic = error_diagnostic(error)
+        root = REPORTS.parent/'practice-recovery'
+        root.mkdir(exist_ok=True)
+        path = root/('blocked-recovery-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + uuid.uuid4().hex[:8] + '.json')
+        write_once(path, {'mode':'READ_ONLY_RECOVERY_BLOCKED', 'orders_enabled':False,
+                         'diagnostic':diagnostic, 'at':datetime.now(timezone.utc).isoformat()})
+        print('Read-only recovery stopped:', json.dumps(diagnostic), '; no orders changed.')
+        print('Local diagnostic:', path)
         return 1
     finally:
         if api:

@@ -13,7 +13,7 @@ from .practice_records import RUN, artifact, digest, retained_runs, verified_eve
 
 def validate_resolution(run, plan, final, events, resolution):
     """Validate historical proof, not a reusable permission to send orders."""
-    if resolution.get('version') == 4:
+    if resolution.get('version') in (4, 6):
         from .practice_setup_resolution import validate_setup_resolution
         return validate_setup_resolution(run, plan, final, events, resolution)
     if resolution.get('version') == 3:

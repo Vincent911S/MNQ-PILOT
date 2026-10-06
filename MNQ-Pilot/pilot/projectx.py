@@ -33,10 +33,12 @@ class ProjectX:
                 result=json.load(response)
         except HTTPError as e:
             if path in self.WRITE:raise UncertainOrder(f'Order response uncertain (HTTP {e.code}); reconcile before any retry') from None
-            raise ProjectXError(f'ProjectX HTTP {e.code}; request stopped') from None
+            raise ProjectXError(f'ProjectX HTTP {e.code}; request stopped', diagnostic={
+                'stage':'http','endpoint':path,'http_status':e.code,'reason':'HTTP_REQUEST_FAILED'}) from None
         except (URLError,TimeoutError,OSError):
             if path in self.WRITE:raise UncertainOrder('Order response uncertain; do not resend automatically') from None
-            raise ProjectXError('ProjectX unavailable; request stopped') from None
+            raise ProjectXError('ProjectX unavailable; request stopped', diagnostic={
+                'stage':'transport','endpoint':path,'reason':'TRANSPORT_UNAVAILABLE'}) from None
         if result.get('success') is not True or result.get('errorCode',0)!=0:
             # Do not return raw server messages: they can contain private request details.
             if path=='Auth/loginKey':
@@ -45,8 +47,11 @@ class ProjectX:
                     7:'AgreementsNotSigned: sign in to TopstepX and complete the required agreements.',
                     9:'ApiSubscriptionNotFound: verify that the active ProjectX subscription is linked to this TopstepX profile.',
                     10:'ApiKeyAuthenticationDisabled: contact Topstep/ProjectX support about API-key access.'}
-                code=result.get('errorCode','unknown')
-                raise ProjectXError(f'Login error {code}. '+descriptions.get(code,'Authentication was rejected; verify API access with Topstep/ProjectX support.'))
+                diagnostic = rejection_diagnostic(path, result)
+                code=diagnostic.get('errorCode','unknown')
+                diagnostic.update(stage='authentication',reason={3:'AUTH_INVALID_CREDENTIALS',
+                    7:'AUTH_AGREEMENTS_REQUIRED',9:'AUTH_SUBSCRIPTION_NOT_FOUND',10:'AUTH_API_KEY_DISABLED'}.get(code,'AUTH_REJECTED'))
+                raise ProjectXError(f'Login error {code}. '+descriptions.get(code,'Authentication was rejected; verify API access with Topstep/ProjectX support.'),diagnostic=diagnostic)
             diagnostic = rejection_diagnostic(path, result)
             raise ProjectXError(f"ProjectX rejected {path} (code {diagnostic.get('errorCode','unknown')})",
                                 diagnostic=diagnostic)

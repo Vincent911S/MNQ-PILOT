@@ -1,5 +1,29 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Provider startup recovery and manual-only CI - October 6, 2026 HST
+
+The overnight launch blocked at 02:12 with ProjectXError before completed
+preflight or any order attempt. Exact cause was not retained by the old
+diagnostic. Sanitized provider stage/code reporting is now implemented. Fresh
+02:21 read-only recovery passed all eight validations with empty exposure and
+unchanged balances. A strict version-6 proof reconciled the zero-order startup;
+original files are byte-identical and reservation bytes archived. Prior three
+attempts, one loss and +455.60 cumulative net remain. No broker orders sent.
+
+Old overnight approval archived/disarmed; updated-code read-only preview opened.
+Next: inspect that preview, then renew exact source/baseline approval and local
+execution confirmation within the already-approved overnight bounds. Do not
+reuse the earlier approval or reset counters. The earlier startup cause and
+continuous post-fix broker management remain unverified.
+
+945 Windows Python passed, zero failed/errored/skipped; Practice subset 264.
+Frontend unchanged (last JS 47 passed); macOS untested. On the current feature
+branch, Offline acceptance is now manual-only per user approval, published in
+9e7d01a. Cloud job failure cause was not independently inspected. Local checks
+and private Git pushes continue; no paid Actions usage was enabled.
+[Recovery report/files](PRACTICE-PROVIDER-STARTUP-RECOVERY.md) and
+[CI scope](CI-MANUAL-ONLY.md). No next architecture phase started.
+
 ## Approved overnight Practice profile implemented - October 6, 2026 HST
 
 User approves a separate six-total-attempt, six-hour Practice profile despite the

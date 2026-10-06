@@ -20,3 +20,27 @@ def rejection_diagnostic(path, result):
                 diagnostic['reason'] = reason
                 break
     return diagnostic
+
+
+def safe_diagnostic(value):
+    """Fixed enums and numeric codes only, including locally raised errors."""
+    if type(value) is not dict:
+        return {}
+    result = {}
+    allowed = {
+        'stage': {'provider_rejection', 'authentication', 'http', 'transport'},
+        'endpoint': {'Auth/loginKey', 'Account/search', 'Contract/available', 'Contract/search',
+                     'History/retrieveBars', 'Order/search', 'Order/searchOpen', 'Trade/search',
+                     'Position/searchOpen', 'Order/place', 'Order/modify', 'Order/cancel', 'Position/closeContract'},
+        'reason': {'SHORT_TARGET_OFFSET_MUST_BE_NEGATIVE', 'LONG_STOP_OFFSET_MUST_BE_NEGATIVE',
+                   'UNCLASSIFIED_PROVIDER_REJECTION', 'AUTH_INVALID_CREDENTIALS',
+                   'AUTH_AGREEMENTS_REQUIRED', 'AUTH_SUBSCRIPTION_NOT_FOUND',
+                   'AUTH_API_KEY_DISABLED', 'AUTH_REJECTED', 'HTTP_REQUEST_FAILED', 'TRANSPORT_UNAVAILABLE'},
+    }
+    for key, values in allowed.items():
+        if type(value.get(key)) is str and value[key] in values:
+            result[key] = value[key]
+    for key in ('errorCode', 'orderId', 'http_status'):
+        if type(value.get(key)) is int and 0 <= value[key] < 2**63:
+            result[key] = value[key]
+    return result

@@ -15,6 +15,8 @@ from test_practice_candidate import POLICY, NOW
 
 
 class SetupResolutionTests(unittest.TestCase):
+    provider_failure = False
+
     def setUp(self):
         temp = TemporaryDirectory(); self.addCleanup(temp.cleanup); self.root = Path(temp.name)
         prior = RunJournal(self.root, POLICY, 'execute', clock=lambda: NOW-timedelta(minutes=5))
@@ -27,9 +29,9 @@ class SetupResolutionTests(unittest.TestCase):
         self.j = RunJournal(self.root, POLICY, 'execute', clock=lambda: NOW)
         plan = {'mode': 'execute', 'policy': asdict(POLICY), 'created_at': NOW.isoformat()}
         write_once(self.j.path/'plan.json', plan); self.j.append('plan', digest=digest(plan))
-        self.j.append('blocked', reason='PracticeFault', stage='setup'); self.j.close()
+        self.j.append('blocked', reason='ProjectXError' if self.provider_failure else 'PracticeFault', stage='setup'); self.j.close()
         self.blocked = {'run_id': self.j.path.name, 'stage': 'setup', 'at': NOW.isoformat(),
-                        'order_attempt_possible': False, 'reason': 'Approval expired or validity exceeds one day'}
+                        'order_attempt_possible': False, 'reason': 'ProjectXError' if self.provider_failure else 'Approval expired or validity exceeds one day'}
         class API:
             def accounts(inner):
                 return [{'id': 123, 'name': POLICY.account_name, 'simulated': True, 'canTrade': True, 'balance': 150000.}]
@@ -43,7 +45,8 @@ class SetupResolutionTests(unittest.TestCase):
     def resolve(self):
         bp = self.root/'blocked.json'; rp = self.root/'recovery.json'
         bp.write_text(json.dumps(self.blocked)); rp.write_text(json.dumps(self.report))
-        return resolve_setup(self.root, self.j.path.name, bp, rp, clock=lambda: self.at)
+        return resolve_setup(self.root, self.j.path.name, bp, rp, clock=lambda: self.at,
+                             provider_failure=self.provider_failure)
 
     def test_preserves_evidence_and_counters_without_fabricating_final(self):
         original = {p.name: p.read_bytes() for p in self.j.path.iterdir()}
@@ -101,6 +104,25 @@ class SetupResolutionTests(unittest.TestCase):
             with self.assertRaises(PermissionError): self.resolve()
         self.assertTrue(self.j.reservation.exists())
         with self.assertRaises(FileNotFoundError): retained_runs(self.root)
+
+
+class ProviderSetupResolutionTests(SetupResolutionTests):
+    # Exercise the same preservation and refusal paths under the distinct proof.
+    provider_failure = True
+
+    def test_provider_classification_requires_explicit_matching_evidence(self):
+        self.blocked['reason'] = 'Approval expired or validity exceeds one day'
+        with self.assertRaises(ValueError): self.resolve()
+        self.blocked['reason'] = 'ProjectXError'
+        self.provider_failure = False
+        with self.assertRaises(ValueError): self.resolve()
+        self.provider_failure = True
+        proof = self.resolve()
+        self.assertEqual(proof['version'], 6)
+        self.assertEqual(proof['status'], 'provider_setup_reconciled')
+        self.assertEqual(proof['outcome']['classification'], 'provider_setup_failure')
+        from pilot.practice_records import review_runs
+        self.assertTrue(any('provider setup failures' in s for s in review_runs(retained_runs(self.root))['observations']))
 
 
 if __name__ == '__main__': unittest.main()

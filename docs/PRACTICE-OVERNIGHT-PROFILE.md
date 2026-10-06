@@ -1,5 +1,14 @@
 # Bounded overnight Practice profile
 
+Latest state: the initial execution launch blocked before completed preflight
+with ProjectXError and no order attempt. Fresh read-only recovery passed; the
+failed startup is reconciled with all prior counters preserved. Its original
+cause remains unknown. Old approval is archived/disarmed; a fresh preview of
+the updated diagnostics is pending review. See
+[provider startup recovery](PRACTICE-PROVIDER-STARTUP-RECOVERY.md). The earlier
+launcher/approval description below records the initial handoff, not current
+execution permission.
+
 October 6, 2026 HST. User explicitly approves six total attempts per trading day
 and up to six hours for an experimental Practice run. Earlier standard limits
 and the supervised-first restriction are superseded only within this profile.

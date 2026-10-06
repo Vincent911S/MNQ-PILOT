@@ -32,6 +32,10 @@ def error_diagnostic(error):
     if isinstance(error, CheckpointError):
         return dict(error.diagnostic)
     result = {'exception': type(error).__name__}
+    from .projectx_rejection import safe_diagnostic
+    provider = safe_diagnostic(getattr(error, 'diagnostic', None))
+    if provider:
+        result['provider'] = provider
     if isinstance(error, OSError):
         result.update(errno=error.errno, winerror=getattr(error, 'winerror', None))
         # Identify the failing application operation without exception prose,
@@ -260,6 +264,9 @@ def review_runs(records):
         setup = sum(r['resolution']['status'] == 'expired_setup_reconciled' for r in resolved)
         if setup:
             observations.append(f'{setup} expired startups reconciled before preflight; no orders attempted.')
+        provider_setup = sum(r['resolution']['status'] == 'provider_setup_reconciled' for r in resolved)
+        if provider_setup:
+            observations.append(f'{provider_setup} provider setup failures reconciled before completed preflight; no orders attempted.')
         if zero:
             observations.append(f'{zero} failed zero-order runs reconciled; original outcomes retained.')
         if rejected:
