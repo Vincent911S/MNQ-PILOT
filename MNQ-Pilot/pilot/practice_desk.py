@@ -49,7 +49,8 @@ def practice_document(root, selected=None, now=None):
     # Whitelist the workspace boundary; never forward raw journals or manifests.
     for key in ('status', 'snapshot_at', 'run_id', 'orders_enabled', 'phase', 'reason',
                 'account', 'contract_id', 'candidate_id', 'prices', 'position', 'orders',
-                'metrics', 'trades', 'equity', 'events', 'limitations', 'account_read_at', 'feed_fault', 'warmup'):
+                'metrics', 'trades', 'equity', 'events', 'limitations', 'account_read_at', 'feed_fault', 'warmup',
+                'candidates', 'candidate_owner', 'warm_start'):
         if key in value:
             doc[key] = value[key]
     age = (now - stamp(doc['snapshot_at'])).total_seconds()

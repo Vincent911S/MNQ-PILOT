@@ -1,5 +1,26 @@
 # MNQ PILOT engineering instructions
 
+## Approved three-candidate Practice experiment — October 5, 2026
+
+- The user authorizes the frozen Band 2.5R short, EMA30 both-directions and
+  Channel10 short candidates to scan together in an isolated Practice experiment.
+  One deterministic account owner locks before entry dispatch and releases only
+  after verified flat/terminal-order reconciliation. Opposing eligible signals
+  skip the batch; agreeing signals use fixed Band > EMA > Channel priority.
+  Discard suppressed signals, never queue them for later execution.
+- Preserve shared limits: 5–10 MNQ, $250 planned risk, $1,000 daily stop,
+  $1,500 objective, three entries/two losses per day, and existing overall
+  drawdown/reserve, freshness, protection and uncertainty restrictions.
+- The same user authorizes historical warm-start rather than waiting for live
+  candles: bounded 90-minute completed OHLCV request, continuous same-session
+  tail, fixed history/live boundary, no historical/catch-up orders. EMA needs
+  60 candles; incomplete history must not be labeled ready.
+- See docs/PRACTICE-TEAM-WARM-START.md. This changes only the explicitly approved
+  Practice experiment; it does not promote strategies or authorize funded/live
+  trading. Keep the running single-candidate process undisturbed. New team
+  launches use a separate disarmed manifest, read-only verification and current
+  local execution consent; prior single-candidate arming cannot expand itself.
+
 ## Scope and repository orientation
 
 - This is an existing application. Treat the checked-out code and preserved Git

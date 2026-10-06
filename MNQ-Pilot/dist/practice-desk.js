@@ -197,6 +197,43 @@
     return {completed,interrupted,title:interrupted?(data.reason==='CONNECTION_FAULT'?'Stopped early — connection fault':'Practice run stopped early'):completed?(data.mode?.includes('PREVIEW')?'Read-only preview completed':'Practice run completed'):null};
   }
 
+  function candidateTeamPresentation(data) {
+    const candidates=Array.isArray(data?.candidates)?data.candidates:null;
+    if(!candidates||!candidates.length)return null;
+    const stale=isStale(data),final=Boolean(data?.is_final),owner=data?.candidate_owner===null||data?.candidate_owner===undefined?null:String(data.candidate_owner),phase=String(data?.phase??'').toLowerCase();
+    const prefix=final?'AT END · ':stale?'LAST RECORDED · ':'';
+    const ownerKind=/position|in_position|open/.test(phase)?'POSITION OWNER':/pending|entry|order/.test(phase)?'PENDING OWNER':'ENTRY OWNER';
+    const rows=candidates.map(value=>{
+      const row=value&&typeof value==='object'?value:{};
+      const candidateId=text(row.candidate_id),isOwner=owner!==null&&candidateId===owner;
+      const rawStatus=['warming','observing','signal','blocked','selected'].includes(row.status)?row.status:'blocked';
+      const state=isOwner?ownerKind:statusLabel(rawStatus);
+      const completed=finite(row.completed_minutes)?Math.max(0,Math.trunc(row.completed_minutes)):null,required=finite(row.required_minutes)?Math.max(0,Math.trunc(row.required_minutes)):null;
+      const progress=finite(completed)&&finite(required)&&required>0?Math.max(0,Math.min(100,completed/required*100)):0;
+      return {candidate_id:candidateId,name:text(row.name),direction:statusLabel(row.direction),priority:finite(row.priority)?Math.trunc(row.priority):null,completed_minutes:completed,required_minutes:required,history_ready:row.history_ready===true,state:`${prefix}${state}`,tone:isOwner?'selected':rawStatus,progress,last_reason:text(row.last_reason)};
+    }).sort((left,right)=>(left.priority??Number.MAX_SAFE_INTEGER)-(right.priority??Number.MAX_SAFE_INTEGER));
+    const ownerRow=rows.find(row=>row.candidate_id===owner),ownerLabel=ownerRow?`${prefix}${ownerKind} · ${ownerRow.name}`:owner?`${prefix}${ownerKind} · ${owner}`:final?'NO OWNER AT END':stale?'NO RECORDED OWNER':'NO ENTRY OWNER';
+    const warm=data?.warm_start&&typeof data.warm_start==='object'?data.warm_start:null;
+    const warmCopy=warm?[finite(warm.seeded_minutes)?`${integer(warm.seeded_minutes)} min seeded`:null,warm.seam?`seam ${text(warm.seam)}`:null,warm.reason?text(warm.reason):null].filter(Boolean).join(' · '):null;
+    return {rows,ownerLabel,warmStart:warm?{status:`${prefix}${statusLabel(warm.status)}`,copy:warmCopy||'No historical seed detail reported.'}:null};
+  }
+
+  function renderCandidateTeam(data) {
+    const section=byId('candidate-team'),view=candidateTeamPresentation(data);
+    section.hidden=!view;
+    if(!view)return;
+    setText('candidate-owner',view.ownerLabel);
+    const warm=byId('warm-start');warm.hidden=!view.warmStart;
+    if(view.warmStart){setText('warm-start-status',view.warmStart.status);setText('warm-start-copy',view.warmStart.copy);}
+    const host=byId('candidate-team-rows');host.replaceChildren();
+    for(const row of view.rows){
+      const item=node('article',undefined,'candidate-team-row'),header=node('header'),title=node('h2',row.name),meta=node('small',`${row.direction} · PRIORITY ${integer(row.priority)} · ${row.candidate_id}`),state=node('span',row.state,`chip outline candidate-state ${row.tone}`);
+      header.append(title,meta);
+      const progress=node('div',undefined,'candidate-progress'),ready=row.history_ready?'HISTORY READY':'HISTORY INCOMPLETE',copy=node('small',`${integer(row.completed_minutes)} / ${integer(row.required_minutes)} MIN · ${ready}`),bar=node('div',undefined,'candidate-progress-bar'),fill=node('i');fill.style.width=`${row.progress}%`;bar.append(fill);progress.append(copy,node('small',`${number(row.progress,0)}%`),bar);
+      item.append(header,state,progress,node('p',row.last_reason==='—'?'No suppression reason reported.':`Latest reason · ${row.last_reason}`,'candidate-reason'));host.append(item);
+    }
+  }
+
   function render(data, paper) {
     const stale=isStale(data),status=data?.status||'not_started',metrics=data?.metrics||{},account=data?.account||null,prices=data?.prices||null,position=data?.position||null;
     const {completed,interrupted,title}=completionPresentation(data);
@@ -219,7 +256,7 @@
     const targetPct=finite(metrics.combine_net)&&finite(metrics.profit_target)&&metrics.profit_target>0?Math.max(0,Math.min(100,metrics.combine_net/metrics.profit_target*100)):null;byId('target-progress').style.width=finite(targetPct)?`${targetPct}%`:'0';setText('target-progress-copy',finite(targetPct)?`${number(targetPct,1)}%`:'—');
     const virtualStart=50000,headroomPct=finite(metrics.drawdown_headroom)&&finite(metrics.loss_floor)&&virtualStart!==metrics.loss_floor?Math.max(0,Math.min(100,metrics.drawdown_headroom/(virtualStart-metrics.loss_floor)*100)):null;byId('headroom-progress').style.width=finite(headroomPct)?`${headroomPct}%`:'0';setText('headroom-copy',money(metrics.drawdown_headroom));
     const paperView=paperPresentation(paper),paperStatus=byId('paper-status');paperStatus.textContent=paperView.label;paperStatus.classList.toggle('stale',paperView.stale);
-    updateRuns(data?.runs);renderChart(data?.equity,stale);renderCandidateRows(byId('candidate-rows'),candidateRanking(data?.trades,paper?.candidates,Boolean(data?.run_id&&account)),{practice:stale,paper:paperView.stale});renderTrades(data?.trades,stale);renderOrders(data?.orders);renderEvents(data?.events);renderLearning(data?.learning);renderLimitations(data?.limitations);
+    updateRuns(data?.runs);renderCandidateTeam(data);renderChart(data?.equity,stale);renderCandidateRows(byId('candidate-rows'),candidateRanking(data?.trades,paper?.candidates,Boolean(data?.run_id&&account)),{practice:stale,paper:paperView.stale});renderTrades(data?.trades,stale);renderOrders(data?.orders);renderEvents(data?.events);renderLearning(data?.learning);renderLimitations(data?.limitations);
   }
 
   let busy=false,version=0,currentData=null,currentPaper=null;
@@ -233,6 +270,6 @@
     finally{busy=false;}
   }
   function boot(){byId('run-picker').addEventListener('change',()=>{version++;busy=false;refresh(true)});window.addEventListener('resize',()=>{if(currentData)renderChart(currentData.equity,isStale(currentData))});refresh(true);window.setInterval(refresh,5000);}
-  window.PracticeDesk={finite,money,number,isStale,orderPresentation,positionPresentation,completionPresentation,candidateDescription,learningPresentation,paperPresentation,candidateRanking,renderCandidateRows,renderChart};
+  window.PracticeDesk={finite,money,number,isStale,orderPresentation,positionPresentation,completionPresentation,candidateTeamPresentation,candidateDescription,learningPresentation,paperPresentation,candidateRanking,renderCandidateRows,renderChart};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();

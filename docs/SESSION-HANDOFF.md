@@ -1,5 +1,45 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Practice team and historical startup - October 5, 2026 HST
+
+Implemented v10 within the user's approved Practice scope. Band 2.5R short,
+EMA30 both and Channel10 short share one bar/feature store, account limits and
+entry owner. Opposing eligible directions skip; otherwise fixed priority is
+Band > EMA > Channel. Ownership begins before transport and persists through
+uncertain outcomes until existing consecutive flat/order/fill reconciliation.
+
+The new --team launchers request 90 completed historical minutes across a fixed
+future-minute seam. Only a contiguous same-trading-day tail is seeded. EMA needs
+60 candles; Band/Channel need 16. Historical and buffered catch-up data cannot
+enter trades. Actual receipts and historical CSV hashes are retained separately.
+Missing history falls back to cold/partial readiness; malformed history halts.
+The existing single-candidate process and all its runtime evidence remain intact.
+
+The original v9 run stopped at 14:09 HST on its first eligible Band signal:
+17 stop ticks, 42 target ticks. Its old payload validator expected ceil(42.5)=43
+although the frozen generator correctly produced floor(42.5)=42. V10 fixes
+this mismatch. Verified retained journal: 39,211 receipts, 1,398 broker reads,
+one observation, zero entry plans/intents/acknowledgements/trades. The original FINAL remains
+review_required. A fresh user-operated read-only check at 14:14 HST passed; the
+existing resolver verified unchanged account history/balance and no exposure,
+wrote RESOLUTION.json and archived the original reservation bytes unchanged.
+The failure is zero_order_reconciled, not relabeled as a successful execution.
+
+Next: user-operated Check-Practice-Team.cmd for the new read-only warm-start
+check. This has been requested; inspect its saved result before any team arming.
+The separate ignored team manifest has been prepared with both approval flags
+false and current source hashes. Team execution stays disarmed pending its own
+exact source/account/expiry
+review and APPROVE TEAM console consent. No competing API/browser session.
+
+Verification: **888 Windows Python tests passed, 0 failed, 0 errored, 0 skipped**;
+**43 JavaScript tests passed, 0 failed, 0 skipped**. The observed 17-tick case is
+also covered by the targeted regression test. No broker test was launched by
+this implementation work. Branch: codex/practice-strategy-desk; no merge.
+
+[Implementation, verification and runbook](PRACTICE-TEAM-WARM-START.md).
+macOS and the new provider warm-start/team execution remain untested.
+
 ## Observed non-price quote parser fix — October 5, 2026 HST
 
 At 12:34:27 HST, the v8 execution stopped with CONNECTION_FAULT / Missing event

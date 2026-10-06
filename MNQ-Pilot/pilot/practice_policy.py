@@ -10,8 +10,9 @@ import math
 from .domain import POINT, TICK, stamp, trading_day
 from .practice_preflight import practice_account
 from .practice_smoke_feed import price
+from .practice_team import TEAM
 
-VERSION = 'practice-candidate-v9'
+VERSION = 'practice-candidate-v10'
 CANDIDATE = 'cb7c153a766c62a6e1f9'
 COMPARATOR = 'd88b167f7c26dd6791e6'
 FEE_VERSION = 'topstep-mnq-2026-07-28-api-fees-plus-commission'
@@ -47,9 +48,23 @@ class PracticePolicy:
     entry_seconds: int = 15
     commission_side: float = COMMISSION_SIDE
 
+    experiment: str = 'single-band'
+
+    @property
+    def specs(self):
+        return TEAM if self.experiment == 'three-candidate' else TEAM[:1]
+
+    def candidate(self, candidate_id, side):
+        spec = next((s for s in self.specs if s.identity == candidate_id), None)
+        if spec is None or type(side) is not int or side not in (-1, 1) or (side == 1 and spec.direction == 'short'):
+            raise PracticeFault('Signal is outside the approved candidate')
+        return spec
+
     def __post_init__(self):
         if type(self.account_id) is not int or self.account_id <= 0:
             raise PracticeFault('Invalid account identity')
+        if self.experiment not in ('single-band', 'three-candidate'):
+            raise PracticeFault('Unknown Practice experiment')
         self.account([{'id': self.account_id, 'name': self.account_name,
                        'simulated': True, 'canTrade': True, 'balance': 0.}])
         if self.contract_id != 'CON.F.US.MNQ.Z26' or self.candidate_id != CANDIDATE:
@@ -71,21 +86,22 @@ class PracticePolicy:
             raise PracticeFault('Pinned Practice account name changed')
         return row
 
-    def payload(self, entry, stop_ticks, target_ticks, tag, quantity):
+    def payload(self, entry, stop_ticks, target_ticks, tag, quantity, *, candidate_id=CANDIDATE, side=-1):
+        spec = self.candidate(candidate_id, side)
         price(entry)
         if type(quantity) is not int or not self.min_contracts <= quantity <= self.max_contracts:
             raise PracticeFault('Quantity outside the approved 5–10 MNQ range')
         if any(type(v) is not int or not 1 <= v <= 1000 for v in (stop_ticks, target_ticks)):
             raise PracticeFault('Invalid native bracket distance')
-        if quantity * (stop_ticks * .5 + RISK_COST) > self.trade_risk or target_ticks != math.ceil(stop_ticks * 2.5) or entry - target_ticks * .25 <= 0:
+        if quantity * (stop_ticks * .5 + RISK_COST) > self.trade_risk or target_ticks != math.floor(stop_ticks * spec.reward_risk) or min(entry - stop_ticks * .25, entry - target_ticks * .25) <= 0:
             raise PracticeFault('Bracket exceeds the frozen geometry or risk limit')
         if not isinstance(tag, str) or not tag.startswith('pilot-candidate-') or len(tag) > 100:
             raise PracticeFault('Invalid bounded entry identity')
-        # Frozen candidate is short-only. ProjectX short stop is positive;
-        # target is an unsigned distance in the official short example.
+        # ProjectX stop offset is signed; target distance is unsigned.
+        # Same long sign as the separately certified one-contract smoke test.
         return {'accountId': self.account_id, 'contractId': self.contract_id,
-                'type': 1, 'side': 1, 'size': quantity, 'limitPrice': entry, 'customTag': tag,
-                'stopLossBracket': {'ticks': stop_ticks, 'type': 4},
+                'type': 1, 'side': 0 if side == 1 else 1, 'size': quantity, 'limitPrice': entry, 'customTag': tag,
+                'stopLossBracket': {'ticks': -side * stop_ticks, 'type': 4},
                 'takeProfitBracket': {'ticks': target_ticks, 'type': 1}}
 
 
@@ -142,8 +158,9 @@ def account_path(records, balance, at):
 def entry_plan(policy, signal, prices, path, now):
     """Risk applies to the whole account, never independently per candidate."""
     prices.checked(now)
-    if signal.side != -1 or signal.setup_context.get('variant_id') != policy.candidate_id:
-        raise PracticeFault('Signal is outside the approved candidate')
+    candidate_id = signal.setup_context.get('variant_id')
+    spec = policy.candidate(candidate_id, signal.side)
+    side = signal.side
     if not 0 <= (stamp(now) - stamp(signal.timestamp)).total_seconds() <= 2:
         raise PracticeFault('Signal expired')
     if trading_day(now) != path['trading_day']:
@@ -154,14 +171,16 @@ def entry_plan(policy, signal, prices, path, now):
         raise PracticeFault('Daily account limit reached')
     # Use the signal's exact limit/geometry. Never chase to the current quote.
     entry, stop, target = (price(v) for v in (signal.entry, signal.stop, signal.target))
-    if not target < entry < stop or abs(entry - prices.bid) > 1.:
+    if side * (entry - stop) <= 0 or side * (target - entry) <= 0 or abs(entry - (prices.ask if side == 1 else prices.bid)) > 1.:
         raise PracticeFault('Signal geometry or quote distance invalid')
-    stop_ticks = round((stop - entry) / TICK)
-    target_ticks = round((entry - target) / TICK)
-    per_contract_risk = (stop - entry) * POINT + RISK_COST
+    stop_ticks = round(abs(stop - entry) / TICK)
+    target_ticks = round(abs(entry - target) / TICK)
+    if target_ticks != math.floor(stop_ticks * spec.reward_risk):
+        raise PracticeFault('Signal differs from frozen target geometry')
+    per_contract_risk = abs(stop - entry) * POINT + RISK_COST
     available = min(policy.trade_risk, policy.daily_loss + path['day_net'],
                     path['net'] - path['floor'] - policy.reserve)
-    per_contract_target = (entry - target) * POINT - 1.22
+    per_contract_target = abs(entry - target) * POINT - 1.22
     if per_contract_target <= 0:
         raise PracticeFault('Target does not cover the pinned transaction costs')
     quantity = min(policy.max_contracts, math.floor(available / per_contract_risk),
@@ -169,10 +188,10 @@ def entry_plan(policy, signal, prices, path, now):
     if quantity < policy.min_contracts:
         raise PracticeFault('Five contracts exceed available risk or daily target headroom')
     risk = quantity * per_contract_risk
-    return {'entry': entry, 'stop': stop, 'target': target, 'quantity': quantity, 'side': -1,
+    return {'entry': entry, 'stop': stop, 'target': target, 'quantity': quantity, 'side': side,
             'stop_ticks': stop_ticks, 'target_ticks': target_ticks, 'risk': round(risk, 2),
             'planned_net_target': round(quantity * per_contract_target, 2),
-            'candidate_id': policy.candidate_id, 'signal_at': signal.timestamp}
+            'candidate_id': candidate_id, 'signal_at': signal.timestamp}
 
 
 def validate_fill_evidence(orders, trades):
@@ -202,6 +221,10 @@ def reconcile_round_trip(orders, trades, parent_id, plan, start_balance, end_bal
     Preserve their evidence/protection and require operator reconciliation.
     """
     quantity = plan['quantity']
+    side = plan['side']
+    if side not in (-1, 1):
+        raise PracticeFault('Invalid reconciled direction')
+    entry_side = 0 if side == 1 else 1
     if type(quantity) is not int or not 5 <= quantity <= 10:
         raise PracticeFault('Reconciliation quantity outside the approved envelope')
     if any(o['status'] not in (2, 3, 4, 5) or
@@ -214,18 +237,18 @@ def reconcile_round_trip(orders, trades, parent_id, plan, start_balance, end_bal
     if not trades or any(t['voided'] or type(t['size']) is not int or not 1 <= t['size'] <= quantity for t in trades):
         raise PracticeFault('Incomplete or unexpected fill history')
     validate_fill_evidence(orders, trades)
-    entries = [t for t in trades if t['orderId'] == parent_id and t['side'] == 1]
-    exits = [t for t in trades if t['orderId'] != parent_id and t['side'] == 0]
+    entries = [t for t in trades if t['orderId'] == parent_id and t['side'] == entry_side]
+    exits = [t for t in trades if t['orderId'] != parent_id and t['side'] == 1 - entry_side]
     if (len(entries) + len(exits) != len(trades) or sum(t['size'] for t in entries) != quantity or
             sum(t['size'] for t in exits) != quantity):
         raise PracticeFault('Trade ownership mismatch')
     if min(stamp(t['creationTimestamp']) for t in exits) < max(stamp(t['creationTimestamp']) for t in entries):
         raise PracticeFault('Exit precedes complete entry')
-    if any(t['price'] < plan['entry'] or t['profitAndLoss'] is not None for t in entries):
-        raise PracticeFault('Short limit fill or PnL scope invalid')
+    if any(side * (t['price'] - plan['entry']) > 0 or t['profitAndLoss'] is not None for t in entries):
+        raise PracticeFault('Limit fill or PnL scope invalid')
     entry_price = sum(t['price'] * t['size'] for t in entries) / quantity
     exit_price = sum(t['price'] * t['size'] for t in exits) / quantity
-    gross = round((entry_price - exit_price) * quantity * POINT, 2)
+    gross = round(side * (exit_price - entry_price) * quantity * POINT, 2)
     if any(t['profitAndLoss'] is None for t in exits) or abs(sum(t['profitAndLoss'] for t in exits) - gross) > .01:
         raise PracticeFault('Provider gross PnL mismatch')
     if any(t['fees'] is None for t in trades):
@@ -241,9 +264,9 @@ def reconcile_round_trip(orders, trades, parent_id, plan, start_balance, end_bal
     net = round(gross - fees, 2)
     if abs(net - (end_balance - start_balance)) > .01:
         raise PracticeFault('Balance/fee reconciliation failed')
-    return {'candidate_id': plan['candidate_id'], 'side': -1, 'quantity': quantity,
+    return {'candidate_id': plan['candidate_id'], 'side': side, 'quantity': quantity,
             'entry': entry_price, 'exit': exit_price, 'gross': gross,
             'api_fees': api_fees, 'commission': commission, 'fees': fees, 'net': net,
             'fee_version': FEE_VERSION, 'closed': max(exits, key=lambda t: stamp(t['creationTimestamp']))['creationTimestamp'],
             'opened': min(entries, key=lambda t: stamp(t['creationTimestamp']))['creationTimestamp'], 'source': 'broker',
-            'entry_slippage_ticks': round((plan['entry'] - entry_price) / TICK, 2)}
+            'entry_slippage_ticks': round(side * (entry_price - plan['entry']) / TICK, 2)}

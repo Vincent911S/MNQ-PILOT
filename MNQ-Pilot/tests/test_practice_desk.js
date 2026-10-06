@@ -108,6 +108,46 @@ test('connection-fault shutdown is interrupted even for older completed records'
   assert.equal(api.completionPresentation({...d,status:'review_required'}).completed,false);
 });
 
+test('three-candidate team keeps frozen names, priorities, warmups, and reasons distinct',()=>{
+  const view=plain(api.candidateTeamPresentation({
+    status:'running',age_seconds:2,phase:'observing',candidate_owner:null,
+    candidates:[
+      {candidate_id:'band',name:'Band2.5R short',direction:'short',priority:1,completed_minutes:16,required_minutes:16,history_ready:true,status:'observing',last_reason:'NO_SIGNAL'},
+      {candidate_id:'ema',name:'EMA30 both',direction:'both',priority:2,completed_minutes:16,required_minutes:60,history_ready:false,status:'warming',last_reason:'HISTORY_INCOMPLETE'},
+      {candidate_id:'channel',name:'Channel10 short',direction:'short',priority:3,completed_minutes:16,required_minutes:16,history_ready:true,status:'signal',last_reason:'ENTRY_LOCK_BUSY'},
+    ],
+    warm_start:{status:'ready',reason:'PROVIDER_OHLCV',seam:'2026-10-05T18:00:00Z',seeded_minutes:60},
+  }));
+  assert.equal(view.ownerLabel,'NO ENTRY OWNER');
+  assert.deepEqual(view.rows.map(row=>[row.name,row.priority,row.completed_minutes,row.required_minutes,row.state]),[
+    ['Band2.5R short',1,16,16,'OBSERVING'],
+    ['EMA30 both',2,16,60,'WARMING'],
+    ['Channel10 short',3,16,16,'SIGNAL'],
+  ]);
+  assert.equal(view.rows[0].history_ready,true);
+  assert.equal(view.rows[1].progress,16/60*100);
+  assert.equal(view.rows[2].last_reason,'ENTRY_LOCK_BUSY');
+  assert.equal(view.warmStart.status,'READY');
+  assert.match(view.warmStart.copy,/60 min seeded/);
+  assert.match(view.warmStart.copy,/PROVIDER_OHLCV/);
+});
+
+test('old single-candidate archives retain the existing desk without a team claim',()=>{
+  assert.equal(api.candidateTeamPresentation({status:'stopped',is_final:true,warmup:{completed_minutes:16,required_minutes:16,history_ready:true}}),null);
+  assert.equal(api.candidateTeamPresentation({status:'stale',candidates:[]}),null);
+});
+
+test('candidate owner overrides scan status and stale or final evidence is historical',()=>{
+  const candidate={candidate_id:'ema',name:'EMA30 both',direction:'both',priority:2,completed_minutes:60,required_minutes:60,history_ready:true,status:'observing',last_reason:null};
+  const pending=plain(api.candidateTeamPresentation({status:'stale',phase:'pending',candidate_owner:'ema',candidates:[candidate]}));
+  assert.equal(pending.ownerLabel,'LAST RECORDED · PENDING OWNER · EMA30 both');
+  assert.equal(pending.rows[0].state,'LAST RECORDED · PENDING OWNER');
+  assert.equal(pending.rows[0].tone,'selected');
+  const position=plain(api.candidateTeamPresentation({status:'stopped',is_final:true,phase:'position',candidate_owner:'ema',candidates:[{...candidate,status:'blocked'}]}));
+  assert.equal(position.ownerLabel,'AT END · POSITION OWNER · EMA30 both');
+  assert.equal(position.rows[0].state,'AT END · POSITION OWNER');
+});
+
 test('paper candidate description uses readable settings and a short identifier',()=>{
   assert.deepEqual(plain(api.candidateDescription({candidate_id:'1234567890abcdef',variant:{family:'opening_breakout',lookback:20,direction:'long',reward_risk:2}})),{
     label:'Opening Breakout · 20 bars · LONG · 2.0 R',shortId:'12345678',
@@ -149,5 +189,6 @@ test('dashboard assets expose read-only Practice and forward GET endpoints only'
   assert.match(html,/marked-equity estimate including open P&amp;L and estimated exit fee/);
   assert.match(html,/Marked estimate · quote less estimated exit fee/);
   assert.match(html,/VIRTUAL \$50K/);
+  assert.match(html,/Three frozen candidates scan together · one account entry lock/);
   assert.doesNotMatch(html,/NO PORTFOLIO SUM|GET ONLY/);
 });

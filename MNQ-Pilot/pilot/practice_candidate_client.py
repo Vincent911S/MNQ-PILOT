@@ -8,6 +8,8 @@ class CandidateClient(SmokeClient):
     def __init__(self, username, key, policy):
         super().__init__(username, key, policy)
         self.entry_payload = None
+        self.entry_candidate_id = policy.candidate_id
+        self.entry_side = -1
         self.allowed_cancel = set()
         self.close_allowed = False
         self.entry_count = 0
@@ -25,8 +27,9 @@ class CandidateClient(SmokeClient):
             if (not self.entry_payload or payload != self.entry_payload or
                     self.entry_count >= policy.max_entries):
                 raise PracticeFault('Entry outside the deterministic candidate envelope')
-            expected = policy.payload(payload['limitPrice'], payload['stopLossBracket']['ticks'],
-                                      payload['takeProfitBracket']['ticks'], payload['customTag'], payload['size'])
+            expected = policy.payload(payload['limitPrice'], abs(payload['stopLossBracket']['ticks']),
+                                      payload['takeProfitBracket']['ticks'], payload['customTag'], payload['size'],
+                                      candidate_id=self.entry_candidate_id, side=self.entry_side)
             if payload != expected:
                 raise PracticeFault('Invalid candidate order')
             key = 'entry-' + payload['customTag']

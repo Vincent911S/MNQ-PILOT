@@ -16,7 +16,8 @@ import uuid
 
 from .domain import Config, CT, stamp, trading_day, tick_round
 from .sessions import paper_config
-from .forward_paper import ForwardMarket, load_candidates
+from .forward_paper import load_candidates
+from .practice_team import TeamMarket, TEAM, NAMES, required_minutes, select_candidate
 from .practice_policy import PracticeFault, PracticePolicy, VERSION, FEE_VERSION, account_path, entry_plan, reconcile_round_trip, validate_fill_evidence
 from .practice_records import RunJournal, write_once, checkpoint, digest, retained_runs, review_runs, CheckpointError, error_diagnostic
 from .practice_candidate_client import CandidateClient
@@ -68,7 +69,10 @@ class CandidateRun:
         self.execute, self.start_balance = execute, start_balance
         self.preview_seconds = preview_seconds
         self.account = {'id': policy.account_id, 'name': policy.account_name, 'balance': start_balance}
-        self.market = ForwardMarket(cfg, spec, clock())
+        if spec != policy.specs[0]:
+            raise PracticeFault('Primary candidate differs from frozen policy')
+        self.specs = policy.specs
+        self.market = self.new_market(clock())
         self.since = clock() - timedelta(seconds=1)
         self.started = self.monotonic()
         self.active = None
@@ -91,10 +95,29 @@ class CandidateRun:
         self.readbacks = None
         self.entry_snapshot = None
         self.feed_fault = None
+        self.last_signals = {}
+        self.candidate_state = {}
+        self.warm_start = {'status': 'not_requested', 'reason': None, 'seeded_minutes': 0}
+        self.connection_id = None
+        self.validate_approval = None
+
+    def new_market(self, at):
+        return TeamMarket(self.cfg, self.specs, at)
+
+    def candidate_progress(self):
+        count = len(getattr(getattr(self.market, 'features', None), 'bars', ()))
+        return [{'candidate_id': spec.identity, 'name': NAMES[TEAM.index(spec)],
+                 'direction': spec.direction, 'priority': TEAM.index(spec) + 1,
+                 'completed_minutes': count, 'required_minutes': required_minutes(spec),
+                 'history_ready': count >= required_minutes(spec),
+                 'status': 'warming' if count < required_minutes(spec) else
+                     self.candidate_state.get(spec.identity, {}).get('status', 'observing'),
+                 'last_reason': self.candidate_state.get(spec.identity, {}).get('last_reason')}
+                for spec in self.specs]
 
     def feature_progress(self):
         bars = getattr(getattr(self.market, 'features', None), 'bars', ())
-        required = max(16, self.spec.lookback + 1)
+        required = max(required_minutes(s) for s in self.specs)
         return {'completed_minutes': len(bars), 'required_minutes': required,
                 'history_ready': len(bars) >= required}
 
@@ -118,12 +141,15 @@ class CandidateRun:
         return {'schema_version': 1, 'mode': 'PRACTICE',
                 'status': status or ('running' if self.execute else 'preview'),
                 'snapshot_at': self.clock().isoformat(), 'run_id': self.journal.path.name,
-                'orders_enabled': self.execute and not self.stop_requested and not self.uncertain,
+                'orders_enabled': self.execute and not self.stop_requested and not self.uncertain
+                                  and self.phase != 'historical_warmup',
                 'phase': self.phase, 'reason': self.reason,
                 'feed_fault': self.feed_fault, 'warmup': self.feature_progress(),
                 'account_read_at': self.last_read.isoformat() if self.last_read else None,
                 'account': self.account, 'contract_id': self.policy.contract_id,
                 'candidate_id': self.policy.candidate_id, 'prices': self.prices,
+                'candidates': self.candidate_progress(), 'warm_start': self.warm_start,
+                'candidate_owner': self.active['plan']['candidate_id'] if self.active else None,
                 'position': self.position, 'orders': self.orders,
                 'metrics': {'closed_net': round(sum(t['net'] for t in self.trades), 2), 'day_net': round(day_net, 2),
                     'unrealized': unrealized, 'fees': round(sum(t['fees'] for t in self.trades), 2),
@@ -152,15 +178,20 @@ class CandidateRun:
 
     def consume(self, event):
         t = self.clock()
-        if event.sequence <= self.sequence or event.contract_id != self.policy.contract_id:
+        if (event.sequence <= self.sequence or event.contract_id != self.policy.contract_id or
+                (self.connection_id is not None and event.connection_id != self.connection_id)):
             raise PracticeFault('Trade identity or receipt order invalid')
+        self.connection_id = event.connection_id
         self.sequence = event.sequence
         self.journal.receipt({'identity': event.metadata(), 'processed_at': t.isoformat()})
         age = (t - event.received_at).total_seconds()
         provider_age = (event.received_at - event.timestamp).total_seconds()
         gap = (event.timestamp - self.last_event.timestamp).total_seconds() if self.last_event else 0
         if not 0 <= age <= 2 or not -1 <= provider_age <= 2 or gap < 0 or gap > 10:
-            self.market = ForwardMarket(self.cfg, self.spec, t)
+            self.market = self.new_market(t)
+            self.candidate_state.clear()
+            self.warm_start = {**self.warm_start, 'status': 'invalidated',
+                               'reason': 'LIVE_CONTINUITY_RESET', 'seeded_minutes': 0}
             self.last_event = event
             self.phase = 'rewarming'
             self.event('coverage_reset', reason='STALE_QUEUED_OR_DISCONTINUOUS_TRADE',
@@ -174,65 +205,95 @@ class CandidateRun:
         self.market.update(event.to_print())
         if not self.active and not self.stop_requested:
             self.phase = 'observing' if self.feature_progress()['history_ready'] else 'warmup'
-        for signal in self.market.signals(self.cfg):
-            if signal.timestamp == self.last_signal:
+        self.evaluate_signals(self.market.signals(self.cfg), t)
+
+    def blocked(self, candidate_id, reason):
+        self.candidate_state[candidate_id] = {'status': 'blocked', 'last_reason': reason}
+        self.event('entry_blocked', candidate_id=candidate_id, reason=reason)
+
+    def evaluate_signals(self, signals, t):
+        if getattr(self.market, 'closed_batch', False):
+            for spec in self.specs:
+                self.candidate_state[spec.identity] = {'status': 'observing', 'last_reason': 'NO_SIGNAL'}
+        eligible, by_id = {}, {}
+        for signal in signals:
+            cid = signal.setup_context.get('variant_id')
+            # Legacy scalar remains for old single-candidate consumers/tests.
+            previous = self.last_signal if len(self.specs) == 1 else self.last_signals.get(cid)
+            if signal.timestamp == previous:
                 continue
             self.last_signal = signal.timestamp
-            self.event('candidate_observation', candidate_id=self.spec.identity, signal=asdict(signal))
+            self.last_signals[cid] = signal.timestamp
+            self.event('candidate_observation', candidate_id=cid, signal=asdict(signal))
             if self.active or self.stop_requested:
-                self.event('entry_blocked', reason='POSITION_OR_STOP_ACTIVE')
+                self.blocked(cid, 'POSITION_OR_STOP_ACTIVE')
                 continue
             try:
                 session_check(t)
                 if not self.cfg.entry_allowed(t):
                     raise PracticeFault('Configured entry window or blackout')
-                prices = self.feed.snapshot()
-                plan = entry_plan(self.policy, signal, prices, self.path, t)
+                eligible[cid] = entry_plan(self.policy, signal, self.feed.snapshot(), self.path, t)
+                by_id[cid] = signal
             except ValueError:
-                self.event('entry_blocked', reason='RISK_SESSION_OR_FRESHNESS_GATE')
-                continue
-            if not self.execute:
-                self.event('preview_candidate', plan=plan)
-                continue
-            # Consume only a completed, reconciled snapshot. No HTTP on the
-            # market-consumer path and no writes overlapping a snapshot batch.
-            try:
-                snapshot = self.entry_readback()
-            except PracticeFault as error:
-                self.event('entry_blocked', reason=str(error))
-                continue
-            if snapshot['positions'] or snapshot['open']:
-                raise PracticeFault('Existing exposure before entry')
-            if (any(o['id'] not in self.known_orders for o in snapshot['orders']) or
-                    any(v['id'] not in self.known_trades for v in snapshot['trades'])):
-                raise PracticeFault('Unexpected account activity before entry')
-            if abs(snapshot['account']['balance'] - self.account['balance']) > .01:
-                raise PracticeFault('Unexplained balance change before entry')
-            plan = entry_plan(self.policy, signal, self.feed.snapshot(), self.path, self.clock())
-            tag = 'pilot-candidate-' + uuid.uuid4().hex
-            payload = self.policy.payload(plan['entry'], plan['stop_ticks'], plan['target_ticks'], tag, plan['quantity'])
-            self.api.entry_payload = deepcopy(payload)
-            self.api.order_key = tag
-            def before_entry(_):
-                self.entry_readback()
-                session_check(self.clock())
-                if not self.cfg.entry_allowed(self.clock()):
-                    raise PracticeFault('Entry window changed')
-                if entry_plan(self.policy, signal, self.feed.snapshot(), self.path, self.clock()) != plan:
-                    raise PracticeFault('Risk plan changed')
-            self.api.before_entry = before_entry
-            # Active identity is durable before dispatch; uncertain outcomes
-            # retain it and cannot be retried or replaced by another signal.
-            self.active = {'plan': plan, 'tag': tag, 'id': None, 'sent': self.monotonic(),
-                           'start_balance': self.account['balance'], 'fill_at': None,
-                           'protection_seen': False, 'settling_at': None, 'flat_reads': 0}
-            self.event('entry_plan', plan=plan, tag=tag)
-            response = self.api.mutate(self.journal, 'Order/place', payload)
-            self.entry_snapshot = None
-            self.active['id'] = response['orderId']
-            self.entries += 1
-            self.path['entries'] += 1
-            self.phase = 'entry_pending'
+                self.blocked(cid, 'RISK_SESSION_OR_FRESHNESS_GATE')
+        choice = select_candidate(eligible)
+        for cid in eligible:
+            if cid != choice.candidate_id:
+                self.blocked(cid, choice.reason if choice.candidate_id is None else 'LOWER_FIXED_PRIORITY')
+        if choice.candidate_id is None:
+            return
+        cid = choice.candidate_id
+        plan, signal = eligible[cid], by_id[cid]
+        self.candidate_state[cid] = {'status': 'selected', 'last_reason': choice.reason}
+        self.event('candidate_selected', candidate_id=cid, reason=choice.reason)
+        if not self.execute:
+            self.event('preview_candidate', plan=plan)
+            return
+        self.dispatch(signal, plan)
+
+    def dispatch(self, signal, plan):
+        # Consume only a completed, reconciled snapshot. No HTTP on the
+        # market-consumer path and no writes overlapping a snapshot batch.
+        try:
+            snapshot = self.entry_readback()
+        except PracticeFault as error:
+            self.blocked(plan['candidate_id'], str(error))
+            return
+        if snapshot['positions'] or snapshot['open']:
+            raise PracticeFault('Existing exposure before entry')
+        if (any(o['id'] not in self.known_orders for o in snapshot['orders']) or
+                any(v['id'] not in self.known_trades for v in snapshot['trades'])):
+            raise PracticeFault('Unexpected account activity before entry')
+        if abs(snapshot['account']['balance'] - self.account['balance']) > .01:
+            raise PracticeFault('Unexplained balance change before entry')
+        plan = entry_plan(self.policy, signal, self.feed.snapshot(), self.path, self.clock())
+        tag = 'pilot-candidate-' + uuid.uuid4().hex
+        payload = self.policy.payload(plan['entry'], plan['stop_ticks'], plan['target_ticks'], tag, plan['quantity'],
+                                      candidate_id=plan['candidate_id'], side=plan['side'])
+        self.api.entry_candidate_id = plan['candidate_id']
+        self.api.entry_side = plan['side']
+        self.api.entry_payload = deepcopy(payload)
+        self.api.order_key = tag
+        def before_entry(_):
+            self.entry_readback()
+            session_check(self.clock())
+            if not self.cfg.entry_allowed(self.clock()):
+                raise PracticeFault('Entry window changed')
+            if entry_plan(self.policy, signal, self.feed.snapshot(), self.path, self.clock()) != plan:
+                raise PracticeFault('Risk plan changed')
+        self.api.before_entry = before_entry
+        # Active identity is durable before dispatch; uncertain outcomes
+        # retain it and cannot be retried or replaced by another signal.
+        self.active = {'plan': plan, 'tag': tag, 'id': None, 'sent': self.monotonic(),
+                       'start_balance': self.account['balance'], 'fill_at': None,
+                       'protection_seen': False, 'settling_at': None, 'flat_reads': 0}
+        self.event('entry_plan', plan=plan, tag=tag)
+        response = self.api.mutate(self.journal, 'Order/place', payload)
+        self.entry_snapshot = None
+        self.active['id'] = response['orderId']
+        self.entries += 1
+        self.path['entries'] += 1
+        self.phase = 'entry_pending'
 
     def read(self):
         s = read_candidate_snapshot(self.api, self.policy, self.since, self.clock)
@@ -275,6 +336,8 @@ class CandidateRun:
             return
         a = self.active
         quantity = a['plan']['quantity']
+        side = a['plan']['side']
+        entry_side = 0 if side == 1 else 1
         if s['positions'] or s['open'] or any(o['status'] not in (2, 3, 4, 5) for o in current_orders):
             a['flat_reads'] = 0
         p = next((o for o in current_orders if o['id'] == a['id']), None)
@@ -290,22 +353,22 @@ class CandidateRun:
             if (working['status'] != 1 or working['fillVolume'] != 0 or prior is None or
                     any(working[k] != prior[k] for k in identity_fields)):
                 raise PracticeFault('Open order conflicts with history; reconcile without mutation')
-        if any(p[k] != v for k, v in {'customTag': a['tag'], 'side': 1, 'size': quantity,
+        if any(p[k] != v for k, v in {'customTag': a['tag'], 'side': entry_side, 'size': quantity,
                                       'type': 1, 'limitPrice': a['plan']['entry']}.items()):
             raise PracticeFault('Parent identity mismatch')
         if 0 < p['fillVolume'] < quantity:
             raise PracticeFault('Partial entry requires operator reconciliation; native protection retained')
-        if p['fillVolume'] and (p['fillVolume'] != quantity or p['filledPrice'] < a['plan']['entry']):
-            raise PracticeFault('Entry fill violates short limit')
+        if p['fillVolume'] and (p['fillVolume'] != quantity or side * (p['filledPrice'] - a['plan']['entry']) > 0):
+            raise PracticeFault('Entry fill violates limit')
         for row in current_orders + s['open']:
             if row['id'] == p['id']:
                 continue
-            if (row['side'] != 0 or not 1 <= row['size'] <= quantity or row['type'] not in (1, 2, 4)
+            if (row['side'] != 1 - entry_side or not 1 <= row['size'] <= quantity or row['type'] not in (1, 2, 4)
                     or (row['type'] == 2 and 'close-' + a['tag'] not in self.journal.used)):
                 raise PracticeFault('Unexpected exit order')
             if 0 < row['fillVolume'] < row['size']:
                 raise PracticeFault('Partial exit requires operator reconciliation; native protection retained')
-        if len(s['positions']) > 1 or any(p['type'] != 2 or p['size'] != quantity for p in s['positions']):
+        if len(s['positions']) > 1 or any(p['type'] != (1 if side == 1 else 2) or p['size'] != quantity for p in s['positions']):
             raise PracticeFault('Unexpected account position')
         validate_fill_evidence(current_orders, current_trades)
         self.account = s['account']
@@ -332,8 +395,8 @@ class CandidateRun:
             # Multi-price fills can have fractional-tick averages. Require
             # outward tick rounding; any other provider geometry stops this
             # experiment rather than silently accepting different protection.
-            stop = tick_round(p['filledPrice'] + a['plan']['stop_ticks'] * .25, 1)
-            target = tick_round(p['filledPrice'] - a['plan']['target_ticks'] * .25, -1)
+            stop = tick_round(p['filledPrice'] - side * a['plan']['stop_ticks'] * .25, -side)
+            target = tick_round(p['filledPrice'] + side * a['plan']['target_ticks'] * .25, side)
             exits = [o for o in s['open'] if o['id'] != p['id']]
             stops = [o for o in exits if o['type'] == 4 and o['stopPrice'] == stop]
             targets = [o for o in exits if o['type'] == 1 and o['limitPrice'] == target]
@@ -343,11 +406,11 @@ class CandidateRun:
                          sum(o['size'] for o in targets) == quantity)
             a['protection_seen'] |= protected
             self.api.close_allowed = True
-            mark = self.prices['ask'] if self.prices else None
-            unrealized = round(((p['filledPrice'] - mark)*2 - .61)*quantity, 2) if mark is not None else None
-            self.position = {'side': -1, 'quantity': quantity, 'entry': p['filledPrice'],
+            mark = self.prices['bid' if side == 1 else 'ask'] if self.prices else None
+            unrealized = round((side*(mark - p['filledPrice'])*2 - .61)*quantity, 2) if mark is not None else None
+            self.position = {'side': side, 'quantity': quantity, 'entry': p['filledPrice'],
                              'stop': stop if protected else None, 'target': target if protected else None,
-                             'candidate_id': self.spec.identity, 'unrealized': unrealized}
+                             'candidate_id': a['plan']['candidate_id'], 'unrealized': unrealized}
             self.phase = 'position_open'
             if not protected:
                 self.request_stop('NATIVE_PROTECTION_NOT_VERIFIED')
@@ -389,7 +452,7 @@ class CandidateRun:
             if unfilled:
                 if current_trades or any(o['fillVolume'] for o in current_orders) or abs(self.account['balance']-a['start_balance']) > .01:
                     raise PracticeFault('Unfilled order has unexplained activity')
-                self.event('entry_unfilled', candidate_id=self.spec.identity)
+                self.event('entry_unfilled', candidate_id=a['plan']['candidate_id'])
             else:
                 if not a['protection_seen']:
                     raise PracticeFault('Native protection was never observed')
@@ -425,6 +488,14 @@ class CandidateRun:
         self.api.readback_pending = lambda: self.readbacks.pending
         try:
             self.publish()
+            if self.policy.experiment == 'three-candidate':
+                from .practice_startup import warm_start_run
+                warm_start_run(self)
+                if self.validate_approval:
+                    self.validate_approval()
+                if not self.execute:
+                    # Preview includes its full observation window after setup.
+                    deadline = self.monotonic() + self.preview_seconds
             while True:
                 mono, t = self.monotonic(), self.clock()
                 if mono >= deadline:
@@ -526,16 +597,18 @@ class CandidateRun:
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--prepare', action='store_true')
+    parser.add_argument('--team', action='store_true', help='Separate approved three-candidate experiment')
     parser.add_argument('--execute', action='store_true')
     parser.add_argument('--preview-seconds', type=int, default=60)
     args = parser.parse_args(argv)
     if not 60 <= args.preview_seconds <= 1200 or (args.execute and args.preview_seconds != 60):
         parser.error('Preview duration must be 60–1200 seconds and cannot override execution limits')
     REPORTS.mkdir(parents=True, exist_ok=True)
-    manifest_path = REPORTS/'candidate-manifest.json'
+    manifest_path = REPORTS/('candidate-team-manifest.json' if args.team else 'candidate-manifest.json')
     if args.prepare:
         previous = json.loads((ROOT/'reports'/'practice-certification'/'smoke-manifest.json').read_text())
-        policy = PracticePolicy(previous['account_id'], previous['account_name'], previous['contract_id'])
+        policy = PracticePolicy(previous['account_id'], previous['account_name'], previous['contract_id'],
+                                experiment='three-candidate' if args.team else 'single-band')
         write_once(manifest_path, {'policy': asdict(policy), 'source_sha256': source_hashes(),
                                   'baseline_review': None, 'expires_at': None})
         print('Created disarmed local manifest:', manifest_path)
@@ -544,6 +617,8 @@ def main(argv=None):
     try:
         manifest = json.loads(manifest_path.read_text())
         policy = PracticePolicy(**manifest['policy'])
+        if (policy.experiment == 'three-candidate') != args.team:
+            raise PracticeFault('Launcher and approved candidate scope differ')
         if args.execute:
             validate_start_approval(manifest_path, manifest)
         else:
@@ -580,16 +655,19 @@ def main(argv=None):
                          if r['run_id'] != journal.path.name]
         path = account_path(previous_runs, balance, now())
         specs, _ = load_candidates(ROOT/'config'/'forward-shortlist.json')
-        spec = next(s for s in specs if s.identity == policy.candidate_id)
+        if any(s not in specs for s in policy.specs):
+            raise PracticeFault('Candidate set differs from the frozen shortlist')
+        spec = policy.specs[0]
         cfg = paper_config(Config(**json.loads((ROOT/'config'/'forward-settings.json').read_text())), 'all', 'scalp')
         cfg.validate()
         if args.execute:
             validate_start_approval(manifest_path, manifest)
-            phrase = f'APPROVE CANDIDATE {policy.account_id} FIVE TO TEN MNQ'
+            scope = 'TEAM' if args.team else 'CANDIDATE'
+            phrase = f'APPROVE {scope} {policy.account_id} FIVE TO TEN MNQ'
             print('Practice:', policy.account_id, policy.account_name)
             print('MNQZ6 band 2.5R SHORT; 5–10 contracts, max 3 entries / 2 losses per trading day.')
             print('$250 maximum planned risk, $1,000 daily stop, $200 drawdown reserve; native bracket required.')
-            print('ATR stop and 2.5R target retained; $500 profit per trade is an objective, not a forced minimum.')
+            print('Frozen ATR stops and candidate R/R retained; $500 profit is an objective, not a forced minimum.')
             print('120-minute run, 15-second entry expiry, 10-minute maximum hold; no mutation retries.')
             print('Keep account exclusive; Auto OCO mode required. Ctrl+C HALTS and may leave protected exposure.')
             if input('Type ' + phrase + ': ').strip() != phrase:
@@ -605,6 +683,8 @@ def main(argv=None):
         run = CandidateRun(api, policy, journal, feed, cfg, spec, path, balance,
                            execute=args.execute, preview_seconds=args.preview_seconds)
         print('Practice', 'EXECUTION' if args.execute else 'READ-ONLY PREVIEW', 'started. Evidence:', journal.path, flush=True)
+        if args.execute:
+            run.validate_approval = lambda: validate_start_approval(manifest_path, manifest)
         result = run.run()
         write_once(journal.path/'REVIEW.json', review_runs(retained_runs(REPORTS, policy.account_id)))
         print('Result:', result['status'], '; evidence retained:', journal.path)

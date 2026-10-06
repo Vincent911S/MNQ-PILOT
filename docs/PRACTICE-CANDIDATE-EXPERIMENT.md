@@ -1,5 +1,13 @@
 # Bounded Practice candidate experiment and operations desk
 
+## Approved v10 extension - October 5, 2026
+
+The subsequent user approval extends the experiment to Band 2.5R short, EMA30
+both and Channel10 short, with shared limits and a single entry owner. It also
+authorizes historical startup coverage. Earlier single-candidate selection and
+run results below remain historical evidence. The new experiment has separate
+local approval and provenance; see [PRACTICE-TEAM-WARM-START.md](PRACTICE-TEAM-WARM-START.md).
+
 Implementation authorized October 4, 2026 HST; Astra High selected by the user.
 Branch `codex/practice-strategy-desk`, baseline `adb6566`.
 **Offline implementation and corrected read-only preview passed; order activation pending.**

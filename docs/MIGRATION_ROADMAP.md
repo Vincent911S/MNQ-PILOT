@@ -1,5 +1,16 @@
 # MNQ PILOT migration roadmap
 
+## Approved Practice team experiment - October 5, 2026 HST
+
+The user approves three frozen candidates with one account entry owner and
+historical warm-start. V10 implements this bounded experiment; no production
+promotion or additional architecture phase starts. Implementation is offline
+verified; new provider history/handoff and team fills remain acceptance gates.
+The preserved v9 zero-order rounding failure is now reconciled using a fresh
+read-only account check. Next: team warm-start preview, exact local arming and
+bounded team execution. Automated verification: 888 Python and 43 JS tests pass. Follow
+[PRACTICE-TEAM-WARM-START.md](PRACTICE-TEAM-WARM-START.md).
+
 ## Practice quote parser failure isolated — October 5, 2026 HST
 
 V8's bounded execution captured Missing event timestamp on a price-less quote

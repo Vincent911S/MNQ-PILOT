@@ -1,5 +1,21 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Isolated Practice team and historical bootstrap - October 5, 2026 HST
+
+V10 adds an explicitly scoped three-candidate Practice policy, separate local
+manifest/launchers, shared TeamMarket feature store and deterministic batch
+selection. Account ownership is acquired before dispatch and released only by
+the existing reconciliation path. EMA long/short and Channel short use their
+frozen geometry through direction-aware native bracket validation, marking and
+fill reconciliation. Production strategy/risk dispatch is unchanged.
+
+A bounded startup-only history reader seeds completed OHLCV into the shared
+CandleMarket. A fixed seam excludes historical/live overlap; buffered receipts
+are replayed only into market state, with entries suppressed. Fresh live ticks
+still pass the unchanged age/gap checks. History and receipts retain separate
+provenance. The read-only desk exposes per-candidate readiness, suppression and
+account ownership. [Details](PRACTICE-TEAM-WARM-START.md).
+
 ## Non-price quote patches — October 5, 2026 HST
 
 V9's shared isolated Practice feed ignores matching GatewayQuote patches with
