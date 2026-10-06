@@ -11,9 +11,11 @@ uncertainty boundary changed. No daily counter reset or automatic restart.
 
 Last reconciled account path: three attempts, one loss, +455.60 cumulative net.
 Thus three additional attempts remain, but one more loss stops the session.
-Separate candidate-overnight-manifest.json was prepared disarmed. Read-only
-Check-Practice-Overnight.cmd is open for fresh credentials/account/market preview.
-Review that result before source/baseline approval and Test-Practice-Overnight.cmd.
+Separate overnight read-only preview passed at 02:11 HST: 90 minutes seeded,
+20 account readbacks, fresh market data, flat exposure and unchanged account path.
+Original disarmed manifest was archived; exact source/baseline approval now expires
+at 02:41:57 HST. Test-Practice-Overnight.cmd is open for local credentials and
+confirmation. No execution start or order submission is yet established.
 The execution console explicitly identifies the profile, used counts, exact
 limits and separate overnight confirmation. Credentials remain local.
 

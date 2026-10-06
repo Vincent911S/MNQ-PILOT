@@ -41,7 +41,10 @@ user must enter the distinct APPROVE OVERNIGHT TEAM ... SIX ATTEMPTS SIX HOURS
 phrase locally. Execution still performs fresh broker preflights and historical
 warm-start. A new profile never enables orders by itself.
 
-The current overnight manifest is disarmed pending the open read-only preview.
+The fresh overnight preview passed: 90 minutes seeded, 20 account readbacks,
+flat exposure and unchanged account path. The initial disarmed manifest was
+archived before bounded source/baseline approval. Execution launcher is open
+for user credentials and local confirmation; execution is not yet confirmed.
 No broker orders were submitted during implementation. All actual reports,
 credentials, account identifiers and approval artifacts remain excluded from Git.
 Post-fix continuous trade management remains unverified with the provider.
