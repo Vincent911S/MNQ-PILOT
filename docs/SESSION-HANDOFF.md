@@ -25,8 +25,17 @@ existing resolver verified unchanged account history/balance and no exposure,
 wrote RESOLUTION.json and archived the original reservation bytes unchanged.
 The failure is zero_order_reconciled, not relabeled as a successful execution.
 
-Next: user-operated Check-Practice-Team.cmd for the new read-only warm-start
-check. This has been requested; inspect its saved result before any team arming.
+The authenticated team read-only preview now PASSED at 14:18 HST: 90 historical
+candles seeded, 2,099 receipts (1,271 buffered during startup), 19 account reads,
+zero signals/intents/trades, duration completion, reconciled flat and unchanged
+balance. Both archived history hashes verified. Offline reconstruction from
+those exact candles/receipts yields 91 unique contiguous completed candles,
+matching FINAL; all three candidates ready. No handoff gap/duplicate observed.
+The read-only desk at http://127.0.0.1:18769 exposes the three candidate rows.
+
+Next: exact local arming and console consent for the bounded team execution;
+new team broker fills/protection remain unverified. Do not automatically launch
+execution from this read-only success or retune any candidate.
 The separate ignored team manifest has been prepared with both approval flags
 false and current source hashes. Team execution stays disarmed pending its own
 exact source/account/expiry
@@ -35,10 +44,12 @@ review and APPROVE TEAM console consent. No competing API/browser session.
 Verification: **888 Windows Python tests passed, 0 failed, 0 errored, 0 skipped**;
 **43 JavaScript tests passed, 0 failed, 0 skipped**. The observed 17-tick case is
 also covered by the targeted regression test. No broker test was launched by
-this implementation work. Branch: codex/practice-strategy-desk; no merge.
+this implementation work. Implementation commit: 1055a22 on codex/practice-strategy-desk; published to
+origin, no merge. This follow-up documentation records provider acceptance.
 
 [Implementation, verification and runbook](PRACTICE-TEAM-WARM-START.md).
-macOS and the new provider warm-start/team execution remain untested.
+macOS and the new team execution remain untested. Provider warm-start passed
+this bounded active-session check; no broader reliability claim is implied.
 
 ## Observed non-price quote parser fix — October 5, 2026 HST
 

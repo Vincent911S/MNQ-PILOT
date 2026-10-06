@@ -5,10 +5,12 @@
 The user approves three frozen candidates with one account entry owner and
 historical warm-start. V10 implements this bounded experiment; no production
 promotion or additional architecture phase starts. Implementation is offline
-verified; new provider history/handoff and team fills remain acceptance gates.
+verified and the bounded read-only provider warm-start/handoff check passed.
+Three-candidate fills/protection remain an acceptance gate.
 The preserved v9 zero-order rounding failure is now reconciled using a fresh
-read-only account check. Next: team warm-start preview, exact local arming and
-bounded team execution. Automated verification: 888 Python and 43 JS tests pass. Follow
+read-only account check. The team preview seeded 90 historical candles and
+continued into a unique live candle, flat/unchanged with no order intents. Next:
+exact local arming and bounded team execution. Automated verification: 888 Python and 43 JS tests pass. Follow
 [PRACTICE-TEAM-WARM-START.md](PRACTICE-TEAM-WARM-START.md).
 
 ## Practice quote parser failure isolated — October 5, 2026 HST

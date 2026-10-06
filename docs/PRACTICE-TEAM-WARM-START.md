@@ -119,8 +119,8 @@ protection and flat reconciliation, historical tail validation, cancellation,
 feed failure, immutable evidence, duplicate-free seam handling and no startup
 orders. Existing full-suite behavior is retained.
 
-New authenticated warm-start and three-candidate fills/protection remain
-unverified. Existing source/UI process versions are not silently reloaded.
+Authenticated warm-start passed the bounded provider check recorded below.
+Three-candidate fills/protection remain unverified. Existing source/UI process versions are not silently reloaded.
 No runtime database schema/data change, live account activation, strategy
 promotion, adaptive retuning or additional architecture phase occurs.
 
@@ -152,3 +152,27 @@ RESOLUTION.json and archived the original reservation bytes. Original FINAL is
 unchanged; this is a reconciled zero-order failure, not a successful execution.
 The user has been asked to run Check-Practice-Team.cmd next. The new local team
 manifest is prepared with current source hashes and both approval flags false.
+
+## Authenticated read-only warm-start acceptance
+
+October 5, 2026, approximately 14:17-14:18 HST: Check-Practice-Team completed
+normally, reason DURATION_LIMIT, reconciled flat, balance unchanged. It seeded
+90 validated historical one-minute candles at the fixed 00:17 UTC seam, retained
+2,099 real receipts (1,271 startup-buffered), and completed 19 broker readbacks.
+There were zero candidate signals, entry plans, mutation intents or trades and
+no feed faults or coverage resets. All three candidates reported sufficient
+history. This confirms readiness/handoff, not a successful strategy entry.
+
+The two historical CSV SHA-256 and byte counts match the hash-chained warm-start
+event. Offline reconstruction using those exact historical rows and recorded
+receipts produces 91 unique, consecutive completed-minute timestamps, matching
+FINAL's feature count. Historical candles precede the seam and live aggregation
+begins at it. No duplicate or missing completed minute occurred at this handoff.
+The original runtime databases were not opened or changed.
+
+The updated read-only server on port 18769 now returns all three candidate rows
+and warm-start metadata; the obsolete read-only server was stopped without
+interrupting any broker runner. Team manifest remains disarmed. Next is separately
+locally armed bounded team execution with exact console consent; this provider
+preview alone does not activate orders. Implementation is commit 1055a22, with
+this acceptance evidence published in a follow-up documentation commit.
