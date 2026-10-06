@@ -1,5 +1,27 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Overnight run stopped; two defects isolated - October 6, 2026 HST
+
+Current actual state supersedes the running observation below: the overnight
+executor stopped at 02:35:54 HST, about eight minutes after scanning began.
+CONNECTION_FAULT was caused by an unchanged bestAsk quote patch with lastUpdated
+but no timestamp. Its saved sanitized sequence reproduces the fatal parser error.
+Three Channel10 signals were blocked before the stop; each signal timestamp was
+56–68 ms ahead of the local observation clock and independently fails the entry
+gate as Signal expired. Generic gate labels do not reveal possible additional
+earlier blockers. No Band/EMA candidate observations occurred in this interval.
+
+Zero order attempts; 150 broker readbacks; final account flat and balance
+unchanged. No reservation remains. Earlier three attempts, one loss and +455.60
+net remain historical account evidence. No restart, code/risk change or new
+provider connection during this investigation. Working source is still the
+previously tested version (945 Windows Python passes; no new full-suite run).
+
+Next is a Medium-or-higher feed/timing reliability repair, preserving freshness,
+account ownership and existing signal/risk geometry. See exact reproductions,
+limitations and proposed bounded repair in
+[overnight stop investigation](PRACTICE-OVERNIGHT-STOP-INVESTIGATION.md).
+
 ## Provider startup recovery and manual-only CI - October 6, 2026 HST
 
 The overnight launch blocked at 02:12 with ProjectXError before completed
