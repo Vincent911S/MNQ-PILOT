@@ -1,5 +1,14 @@
 # MNQ PILOT migration roadmap
 
+## Authorized bounded overnight experiment - October 6, 2026 HST
+
+The user approves six total daily attempts and a six-hour Practice run; other
+limits stay intact. V13 isolates this profile from standard runs and carries all
+prior account activity. Next: finish fresh read-only overnight preview, then local
+arming/confirmation. Provider validation of continuous post-fix trade management
+remains open; permission does not establish certification. No next architecture
+phase starts. [Report](PRACTICE-OVERNIGHT-PROFILE.md).
+
 ## Practice post-entry stability - October 6, 2026 HST
 
 V12 handles the evidenced initial parent-history visibility race with bounded

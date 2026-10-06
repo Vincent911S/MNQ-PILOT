@@ -1,5 +1,30 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Approved overnight Practice profile implemented - October 6, 2026 HST
+
+User approves a separate six-total-attempt, six-hour Practice profile despite the
+pending provider validation of the post-entry fix. V13 adds overnight-v1, allowed
+only with the three-candidate experiment and its exact frozen bounds. Standard
+historical/current policies stay three attempts/two hours. No candidate, geometry,
+sizing, loss limit, two-loss stop, native protection, hold/expiry, session or broker
+uncertainty boundary changed. No daily counter reset or automatic restart.
+
+Last reconciled account path: three attempts, one loss, +455.60 cumulative net.
+Thus three additional attempts remain, but one more loss stops the session.
+Separate candidate-overnight-manifest.json was prepared disarmed. Read-only
+Check-Practice-Overnight.cmd is open for fresh credentials/account/market preview.
+Review that result before source/baseline approval and Test-Practice-Overnight.cmd.
+The execution console explicitly identifies the profile, used counts, exact
+limits and separate overnight confirmation. Credentials remain local.
+
+933 Windows Python tests passed, zero failed/errored/skipped; Practice subset 252.
+Frontend unchanged; last JS suite 47 passed. macOS untested. Existing
+runtime evidence/proofs are preserved. Post-fix broker management remains
+live-unverified; overnight permission is not certification. Genuine uncertainty
+halts still leave native protection in place and require operator reconciliation.
+No new architecture phase or funded/live activation.
+[Report and files](PRACTICE-OVERNIGHT-PROFILE.md).
+
 ## Post-entry visibility fix; short loss reconciled - October 6, 2026 HST
 
 The corrected short payload was accepted and filled. The first sequential read

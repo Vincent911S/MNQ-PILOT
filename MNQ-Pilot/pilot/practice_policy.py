@@ -12,7 +12,7 @@ from .practice_preflight import practice_account
 from .practice_smoke_feed import price
 from .practice_team import TEAM
 
-VERSION = 'practice-candidate-v12'
+VERSION = 'practice-candidate-v13'
 CANDIDATE = 'cb7c153a766c62a6e1f9'
 COMPARATOR = 'd88b167f7c26dd6791e6'
 FEE_VERSION = 'topstep-mnq-2026-07-28-api-fees-plus-commission'
@@ -49,6 +49,7 @@ class PracticePolicy:
     commission_side: float = COMMISSION_SIDE
 
     experiment: str = 'single-band'
+    test_profile: str = 'standard'
 
     @property
     def specs(self):
@@ -65,14 +66,19 @@ class PracticePolicy:
             raise PracticeFault('Invalid account identity')
         if self.experiment not in ('single-band', 'three-candidate'):
             raise PracticeFault('Unknown Practice experiment')
+        if self.test_profile not in ('standard', 'overnight-v1'):
+            raise PracticeFault('Unknown Practice test profile')
+        overnight = self.test_profile == 'overnight-v1'
+        if overnight and self.experiment != 'three-candidate':
+            raise PracticeFault('Overnight profile requires the approved three-candidate team')
         self.account([{'id': self.account_id, 'name': self.account_name,
                        'simulated': True, 'canTrade': True, 'balance': 0.}])
         if self.contract_id != 'CON.F.US.MNQ.Z26' or self.candidate_id != CANDIDATE:
             raise PracticeFault('Only the frozen MNQZ6 band-2.5R experiment is implemented')
         if type(self.approved) is not bool or type(self.prior_review_complete) is not bool:
             raise PracticeFault('Explicit boolean approvals required')
-        for key, expected in {'min_contracts': 5, 'max_contracts': 10, 'max_entries': 3, 'max_losses': 2,
-                              'duration_minutes': 120, 'hold_seconds': 600, 'entry_seconds': 15}.items():
+        for key, expected in {'min_contracts': 5, 'max_contracts': 10, 'max_entries': 6 if overnight else 3, 'max_losses': 2,
+                              'duration_minutes': 360 if overnight else 120, 'hold_seconds': 600, 'entry_seconds': 15}.items():
             if type(getattr(self, key)) is not int or getattr(self, key) != expected:
                 raise PracticeFault('Initial certification bounds cannot be changed: ' + key)
         for key, expected in {'trade_risk': 250., 'daily_loss': 1000., 'reserve': 200.,

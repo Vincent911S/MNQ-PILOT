@@ -1,5 +1,19 @@
 # MNQ PILOT engineering instructions
 
+## Approved bounded overnight Practice profile - October 6, 2026
+
+The user approves six total attempts per trading day and a maximum six-hour run
+for a separate Practice-only overnight experiment. This supersedes the earlier
+keep-current-limits/supervised-first restriction only for this explicitly approved
+profile. Continuous post-fix provider management remains unverified; do not claim
+certified unattended operation. Preserve all prior attempts, losses and P&L.
+Keep 5–10 MNQ, $250 planned risk, $1,000 daily loss, two-loss stop, $1,500 objective,
+$200 drawdown reserve, native brackets, one account owner, 10-minute maximum hold,
+15-second entry expiry, source/account approval, local confirmation, freshness,
+session rollover and uncertainty stops. No order retry or automatic restart.
+Use separate disarmed overnight manifest/launchers; standard profiles remain
+three attempts/two hours. See docs/PRACTICE-OVERNIGHT-PROFILE.md.
+
 ## Practice reliability gate - October 6, 2026
 
 The user explicitly retains current limits until a full trade is managed

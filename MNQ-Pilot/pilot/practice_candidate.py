@@ -149,6 +149,7 @@ class CandidateRun:
                 'account_read_at': self.last_read.isoformat() if self.last_read else None,
                 'account': self.account, 'contract_id': self.policy.contract_id,
                 'candidate_id': self.policy.candidate_id, 'prices': self.prices,
+                'test_profile': self.policy.test_profile,
                 'candidates': self.candidate_progress(), 'warm_start': self.warm_start,
                 'candidate_owner': self.active['plan']['candidate_id'] if self.active else None,
                 'position': self.position, 'orders': self.orders,
@@ -163,7 +164,7 @@ class CandidateRun:
                     'consistency_pct': round(100 * best / net, 2) if net > 0 else None},
                 'trades': self.trades, 'equity': self.equity[-2000:], 'events': self.events,
                 'limitations': ['Practice broker fills are simulated by the provider, not exchange fills.',
-                    'Approved envelope: 5–10 MNQ, three entries/day, two losses/day, $250 planned risk, $1,000 daily stop.',
+                    f'Approved envelope: 5–10 MNQ, {self.policy.max_entries} attempts/day, two losses/day, $250 planned risk, $1,000 daily stop; {self.policy.duration_minutes}-minute run.',
                     'Stops and profit objectives can overshoot during gaps, latency or uncertain execution.',
                     'Virtual $50K Combine tracking is separate from the actual Practice account balance.',
                     'No automatic strategy promotion or risk increases.']}
@@ -621,17 +622,23 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--prepare', action='store_true')
     parser.add_argument('--team', action='store_true', help='Separate approved three-candidate experiment')
+    parser.add_argument('--overnight', action='store_true', help='Approved bounded six-attempt/six-hour Practice profile; requires --team')
     parser.add_argument('--execute', action='store_true')
     parser.add_argument('--preview-seconds', type=int, default=60)
     args = parser.parse_args(argv)
+    if args.overnight and not args.team:
+        parser.error('Overnight profile requires --team')
     if not 60 <= args.preview_seconds <= 1200 or (args.execute and args.preview_seconds != 60):
         parser.error('Preview duration must be 60–1200 seconds and cannot override execution limits')
     REPORTS.mkdir(parents=True, exist_ok=True)
-    manifest_path = REPORTS/('candidate-team-manifest.json' if args.team else 'candidate-manifest.json')
+    manifest_path = REPORTS/('candidate-overnight-manifest.json' if args.overnight else
+                           'candidate-team-manifest.json' if args.team else 'candidate-manifest.json')
     if args.prepare:
         previous = json.loads((ROOT/'reports'/'practice-certification'/'smoke-manifest.json').read_text())
         policy = PracticePolicy(previous['account_id'], previous['account_name'], previous['contract_id'],
-                                experiment='three-candidate' if args.team else 'single-band')
+                                experiment='three-candidate' if args.team else 'single-band',
+                                test_profile='overnight-v1' if args.overnight else 'standard',
+                                max_entries=6 if args.overnight else 3, duration_minutes=360 if args.overnight else 120)
         write_once(manifest_path, {'policy': asdict(policy), 'source_sha256': source_hashes(),
                                   'baseline_review': None, 'expires_at': None})
         print('Created disarmed local manifest:', manifest_path)
@@ -642,6 +649,8 @@ def main(argv=None):
         policy = PracticePolicy(**manifest['policy'])
         if (policy.experiment == 'three-candidate') != args.team:
             raise PracticeFault('Launcher and approved candidate scope differ')
+        if (policy.test_profile == 'overnight-v1') != args.overnight:
+            raise PracticeFault('Launcher and approved test profile differ')
         if args.execute:
             validate_start_approval(manifest_path, manifest)
         else:
@@ -687,6 +696,8 @@ def main(argv=None):
             validate_start_approval(manifest_path, manifest)
             scope = 'TEAM' if args.team else 'CANDIDATE'
             phrase = f'APPROVE {scope} {policy.account_id} FIVE TO TEN MNQ'
+            if args.overnight:
+                phrase = f'APPROVE OVERNIGHT TEAM {policy.account_id} SIX ATTEMPTS SIX HOURS'
             print('Practice:', policy.account_id, policy.account_name)
             if args.team:
                 print('MNQZ6: Band 2.5R SHORT, EMA30 BOTH, Channel10 SHORT; one account entry owner.')
@@ -694,10 +705,13 @@ def main(argv=None):
                 print('Historical bootstrap requests 90 minutes; no historical/catch-up entries.')
             else:
                 print('MNQZ6 band 2.5R SHORT.')
-            print('Shared: 5–10 contracts, max 3 entries / 2 losses per trading day.')
+            print(f'Shared: 5–10 contracts, max {policy.max_entries} attempts / 2 losses per trading day.')
+            print(f'Already used today: {path["entries"]} attempts, {path["losses"]} losses; counters are not reset.')
             print('$250 maximum planned risk, $1,000 daily stop, $200 drawdown reserve; native bracket required.')
             print('Frozen ATR stops and candidate R/R retained; $500 profit is an objective, not a forced minimum.')
-            print('120-minute run, 15-second entry expiry, 10-minute maximum hold; no mutation retries.')
+            print(f'{policy.duration_minutes}-minute run, 15-second entry expiry, 10-minute maximum hold; no mutation retries.')
+            if args.overnight:
+                print('Experimental overnight Practice: post-fix continuous provider management is not certified.')
             print('Keep account exclusive; Auto OCO mode required. Ctrl+C HALTS and may leave protected exposure.')
             if input('Type ' + phrase + ': ').strip() != phrase:
                 raise PracticeFault('Local confirmation not supplied')

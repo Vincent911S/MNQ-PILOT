@@ -1,5 +1,14 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Explicit overnight Practice profile - October 6, 2026 HST
+
+Policy v13 adds named overnight-v1 with exactly six total attempts and 360 minutes,
+restricted to the frozen three-candidate team. Standard defaults and historical
+policies remain unchanged. CLI profile, separate local manifest and explicit
+console confirmation must agree. Both profiles share the same cumulative account
+path, strategy/owner logic and all remaining protections. No automatic activation.
+[Report](PRACTICE-OVERNIGHT-PROFILE.md).
+
 ## Practice v12 initial visibility grace - October 6, 2026 HST
 
 The owner tolerates only a narrowly validated, bounded initial missing-parent
