@@ -1,5 +1,29 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Short target offset fixed; rejected attempt resolved - October 5, 2026 HST
+
+The user supplied the exact provider rejection: short take-profit ticks must be
+negative. The preserved payload used positive ticks. V11 corrects signed targets
+in the candidate and shared Practice bracket serializers, preserving all strategy
+prices/distances and risk limits. Sanitized structured mutation rejection evidence
+is now retained; no automatic mutation retries were added.
+
+Two matching fresh read-only rounds proved the attempted parent rejected with no
+fills, positions or working orders and unchanged balance. The new strict
+rejected-entry resolver archived the reservation with append-only version-3 proof;
+original plan/FINAL/journal/receipts remain byte-identical. Existing v10 proofs
+remain valid under their historical serialization. Account carry retains the
+prior manual trade's profit and this dispatched attempt: two daily slots used,
+one further attempt remains. Rejection is not a filled trade or strategy sample.
+
+913 Python / 45 JS passed; zero failures/errors/skips. Practice subset 232 passed.
+macOS untested. Corrected short acceptance/fill needs a future bounded provider
+run; no execution was restarted during the fix. Next: normal fresh read-only
+team preview, source-hash approval and local console confirmation. Never reuse
+the prior manifest or treat the original post-fill ValueError as fixed.
+[Detailed report and exact files](PRACTICE-SHORT-TARGET-FIX.md).
+
+
 ## Practice short entry rejected; runner halted - October 5, 2026, 20:59 HST
 
 The restarted team run completed warm-start and 745 account readbacks before a

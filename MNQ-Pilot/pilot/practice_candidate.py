@@ -560,6 +560,10 @@ class CandidateRun:
             self.uncertain = True
             self.capture_feed_fault()
             self.phase, self.reason = 'reconciliation_required', str(error) if isinstance(error, (PracticeFault, CheckpointError)) else type(error).__name__
+            if type(getattr(error, 'diagnostic', None)) is dict:
+                rejection = error.diagnostic
+                if rejection.get('reason') in ('SHORT_TARGET_OFFSET_MUST_BE_NEGATIVE', 'LONG_STOP_OFFSET_MUST_BE_NEGATIVE', 'UNCLASSIFIED_PROVIDER_REJECTION'):
+                    self.reason = rejection['reason']
             self.event('halt', reason=self.reason, native_protection_retained=True,
                        market_reason=market_reason(self.feed, self.clock()),
                        diagnostic=error_diagnostic(error))

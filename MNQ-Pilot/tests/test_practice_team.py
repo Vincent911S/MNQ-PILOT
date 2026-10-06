@@ -124,7 +124,7 @@ class TeamTests(unittest.TestCase):
             plan=entry_plan(POLICY_TEAM,s,prices(),path(),NOW)
             payload=POLICY_TEAM.payload(23000.,plan['stop_ticks'],plan['target_ticks'],
                                        'pilot-candidate-test',10)
-            self.assertEqual(payload['takeProfitBracket']['ticks'],target_ticks)
+            self.assertEqual(payload['takeProfitBracket']['ticks'],-target_ticks)
             with self.assertRaises(ValueError):
                 POLICY_TEAM.payload(23000.,stop_ticks,target_ticks+1,'pilot-candidate-test',10)
 

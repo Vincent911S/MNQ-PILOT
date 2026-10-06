@@ -52,6 +52,9 @@ def recorded_history(root, records, account_id, *, selected=None, current=None):
         if manual:
             events.append({'at': resolution['created_at'], 'event': 'manual_trade_reconciled',
                            'run_id': run_id, 'reason': 'Broker fills and balance verified; manual intervention recorded.'})
+        elif resolution is not None and resolution.get('status') == 'rejected_entry_reconciled':
+            events.append({'at': resolution['created_at'], 'event': 'rejected_entry_reconciled',
+                           'run_id': run_id, 'reason': 'Rejected with no fills; balance unchanged; attempt counted.'})
     trades.sort(key=lambda trade: (stamp(trade['closed']), trade['ledger_id']))
     events.sort(key=lambda event: stamp(event['at']))
     net = 0.; equity = []

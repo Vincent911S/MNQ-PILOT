@@ -1,4 +1,4 @@
-"""Offline, append-only resolution of one manually intervened Practice trade.
+"""Offline, append-only resolution of a manual trade or rejected Practice entry.
 
 No broker I/O, automatic trade adoption, order permission or strategy acceptance.
 """
@@ -19,25 +19,18 @@ ROUTES = (('Order/search', 'orders'), ('Trade/search', 'trades'),
           ('Position/searchOpen', 'positions'), ('Order/searchOpen', 'orders'))
 
 
-def reconcile_evidence(run_id, plan, final, events, report, created):
-    if (plan['mode'] != 'execute' or not final or final['status'] != 'review_required'
-            or final['entries'] != 1 or final['trades'] != [] or final['losses'] != 0):
-        raise ValueError('Require one interrupted, unsettled entry')
-    policy = PracticePolicy(**plan['policy'])
-    selected = [e for e in events if e['event'] == 'entry_plan']
-    intents = [e for e in events if e['event'] == 'mutation_intent']
-    acks = [e for e in events if e['event'] == 'mutation_ack']
-    if (len(selected) != 1 or len(intents) != 1 or len(acks) != 1 or
-            any(e['event'] in ('trade_closed', 'entry_unfilled') for e in events)):
-        raise ValueError('Ambiguous order ownership; separate reconciliation required')
-    chosen = selected[0]['data']; entry = chosen['plan']; tag = chosen['tag']
-    intent, ack = intents[0]['data'], acks[0]['data']
+def recorded_entry_payload(policy, entry, tag, version):
     expected = policy.payload(entry['entry'], entry['stop_ticks'], entry['target_ticks'], tag,
                               entry['quantity'], candidate_id=entry['candidate_id'], side=entry['side'])
-    if (intent['endpoint'] != 'Order/place' or intent['payload'] != expected or
-            intent['key'] != 'entry-'+tag or ack['key'] != intent['key'] or
-            not selected[0]['sequence'] < intents[0]['sequence'] < acks[0]['sequence']):
-        raise ValueError('Entry intent and acknowledgement mismatch')
+    # Historical v10 journals must be verified under their original wire format,
+    # including its now-confirmed short-target sign defect. Never rewrite history.
+    if version == 'practice-candidate-v10':
+        expected['takeProfitBracket']['ticks'] = entry['target_ticks']
+    return expected
+
+
+def recovery_snapshot(run_id, plan, final, report, created):
+    policy = PracticePolicy(**plan['policy'])
     if (report.get('schema_version') != 1 or report.get('mode') != 'READ_ONLY_RECOVERY' or
             report.get('orders_enabled') is not False or report.get('automatic_resume') is not False or
             report.get('run_id') != run_id or report.get('account_id') != policy.account_id or
@@ -83,6 +76,28 @@ def reconcile_evidence(run_id, plan, final, events, report, created):
     snapshot = rounds[0]
     if snapshot['Position/searchOpen'] or snapshot['Order/searchOpen']:
         raise ValueError('Position or working orders remain; no automatic adoption')
+    return snapshot, accounts[0]['balance']
+
+
+def reconcile_evidence(run_id, plan, final, events, report, created):
+    if (plan['mode'] != 'execute' or not final or final['status'] != 'review_required'
+            or final['entries'] != 1 or final['trades'] != [] or final['losses'] != 0):
+        raise ValueError('Require one interrupted, unsettled entry')
+    policy = PracticePolicy(**plan['policy'])
+    selected = [e for e in events if e['event'] == 'entry_plan']
+    intents = [e for e in events if e['event'] == 'mutation_intent']
+    acks = [e for e in events if e['event'] == 'mutation_ack']
+    if (len(selected) != 1 or len(intents) != 1 or len(acks) != 1 or
+            any(e['event'] in ('trade_closed', 'entry_unfilled') for e in events)):
+        raise ValueError('Ambiguous order ownership; separate reconciliation required')
+    chosen = selected[0]['data']; entry = chosen['plan']; tag = chosen['tag']
+    intent, ack = intents[0]['data'], acks[0]['data']
+    expected = recorded_entry_payload(policy, entry, tag, plan.get('version'))
+    if (intent['endpoint'] != 'Order/place' or intent['payload'] != expected or
+            intent['key'] != 'entry-'+tag or ack['key'] != intent['key'] or
+            not selected[0]['sequence'] < intents[0]['sequence'] < acks[0]['sequence']):
+        raise ValueError('Entry intent and acknowledgement mismatch')
+    snapshot, end_balance = recovery_snapshot(run_id, plan, final, report, created)
     orders, trades = snapshot['Order/search'], snapshot['Trade/search']
     parent = next((o for o in orders if o['id'] == ack['order_id']), None)
     children = [o for o in orders if o['id'] != ack['order_id']]
@@ -94,12 +109,12 @@ def reconcile_evidence(run_id, plan, final, events, report, created):
                 o['creationTimestamp'] != parent['creationTimestamp'] for o in children)):
         raise ValueError('Require uniquely matching parent and native bracket evidence')
     outcome = reconcile_round_trip(orders, trades, parent['id'], entry,
-                                    final['start_balance'], accounts[0]['balance'])
+                                    final['start_balance'], end_balance)
     if trading_day(stamp(outcome['closed'])) != final['trading_day']:
         raise ValueError('Cross-session close requires separate account-path review')
     return {'classification': 'manual_intervention', 'strategy_performance_eligible': False,
             'reconciled_flat': True, 'entries': 1, 'losses': int(outcome['net'] < 0),
-            'start_balance': final['start_balance'], 'end_balance': accounts[0]['balance'],
+            'start_balance': final['start_balance'], 'end_balance': end_balance,
             'trading_day': final['trading_day'], 'trade': outcome}
 
 
@@ -117,8 +132,8 @@ def validate_trade_resolution(run, plan, final, events, resolution):
     return True
 
 
-def resolve_trade(root, run_id, recovery_path, *, manual_intervention_confirmed=False, clock=None):
-    if manual_intervention_confirmed is not True or not RUN.fullmatch(run_id):
+def resolve_trade(root, run_id, recovery_path, *, manual_intervention_confirmed=False, clock=None, rejected_entry=False):
+    if (manual_intervention_confirmed is not True and rejected_entry is not True) or not RUN.fullmatch(run_id):
         raise ValueError('Explicit manual-intervention acknowledgement required')
     root = Path(root).resolve(); run = root/run_id
     if run.resolve().parent != root:
@@ -143,13 +158,18 @@ def resolve_trade(root, run_id, recovery_path, *, manual_intervention_confirmed=
         raise ValueError('Existing resolution must never be overwritten')
     report = json.loads(Path(recovery_path).read_text(encoding='utf-8'))
     created = (clock or (lambda: datetime.now(timezone.utc)))().isoformat()
-    resolution = {'version': 2, 'status': 'manual_trade_reconciled', 'run_id': run_id,
-        'manual_intervention_confirmed': True, 'created_at': created, 'plan_digest': digest(plan),
+    if rejected_entry:
+        from .practice_rejected_resolution import reconcile_rejected_evidence, validate_rejected_resolution
+    calculate = reconcile_rejected_evidence if rejected_entry else reconcile_evidence
+    validate = validate_rejected_resolution if rejected_entry else validate_trade_resolution
+    resolution = {'version': 3 if rejected_entry else 2,
+        'status': 'rejected_entry_reconciled' if rejected_entry else 'manual_trade_reconciled', 'run_id': run_id,
+        'manual_intervention_confirmed': manual_intervention_confirmed is True, 'created_at': created, 'plan_digest': digest(plan),
         'final_digest': digest(final), 'journal_hash': events[-1]['hash'],
         'readback': report, 'readback_digest': digest(report),
         'reservation_sha256': hashlib.sha256(raw).hexdigest(),
-        'outcome': reconcile_evidence(run_id, plan, final, events, report, created)}
-    validate_trade_resolution(run, plan, final, events, resolution)
+        'outcome': calculate(run_id, plan, final, events, report, created)}
+    validate(run, plan, final, events, resolution)
     # Durable proof first. Interrupted release stays blocked; never overwrite/retry.
     write_once(run/'RESOLUTION.json', resolution)
     reservation.rename(archive)
@@ -163,11 +183,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run', required=True)
     parser.add_argument('--recovery', required=True)
-    parser.add_argument('--manual-intervention', action='store_true')
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument('--manual-intervention', action='store_true')
+    mode.add_argument('--rejected-entry', action='store_true')
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]/'reports'/'practice-runs'
-    resolve_trade(root, args.run, args.recovery, manual_intervention_confirmed=args.manual_intervention)
-    print('Manual trade reconciled. Original failure preserved; no orders enabled.')
+    resolve_trade(root, args.run, args.recovery, manual_intervention_confirmed=args.manual_intervention,
+                  rejected_entry=args.rejected_entry)
+    print('Practice outcome reconciled. Original failure preserved; no orders enabled.')
 
 
 if __name__ == '__main__': main()

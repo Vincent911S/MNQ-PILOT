@@ -28,7 +28,7 @@ class CandidateClient(SmokeClient):
                     self.entry_count >= policy.max_entries):
                 raise PracticeFault('Entry outside the deterministic candidate envelope')
             expected = policy.payload(payload['limitPrice'], abs(payload['stopLossBracket']['ticks']),
-                                      payload['takeProfitBracket']['ticks'], payload['customTag'], payload['size'],
+                                      abs(payload['takeProfitBracket']['ticks']), payload['customTag'], payload['size'],
                                       candidate_id=self.entry_candidate_id, side=self.entry_side)
             if payload != expected:
                 raise PracticeFault('Invalid candidate order')
@@ -61,5 +61,9 @@ class CandidateClient(SmokeClient):
                     raise ProjectXError('Order identity missing; reconcile without retry')
                 journal.append('mutation_ack', key=key, order_id=oid if type(oid) is int else None)
                 return result
+            except ProjectXError as error:
+                journal.append('mutation_failed', key=key, endpoint=path,
+                    diagnostic=getattr(error, 'diagnostic', None), exception=type(error).__name__)
+                raise
             finally:
                 self.practice_id = self._ticket = None

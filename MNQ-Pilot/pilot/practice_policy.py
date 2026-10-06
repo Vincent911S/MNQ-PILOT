@@ -12,7 +12,7 @@ from .practice_preflight import practice_account
 from .practice_smoke_feed import price
 from .practice_team import TEAM
 
-VERSION = 'practice-candidate-v10'
+VERSION = 'practice-candidate-v11'
 CANDIDATE = 'cb7c153a766c62a6e1f9'
 COMPARATOR = 'd88b167f7c26dd6791e6'
 FEE_VERSION = 'topstep-mnq-2026-07-28-api-fees-plus-commission'
@@ -97,12 +97,12 @@ class PracticePolicy:
             raise PracticeFault('Bracket exceeds the frozen geometry or risk limit')
         if not isinstance(tag, str) or not tag.startswith('pilot-candidate-') or len(tag) > 100:
             raise PracticeFault('Invalid bounded entry identity')
-        # ProjectX stop offset is signed; target distance is unsigned.
+        # ProjectX offsets are signed: stop opposes direction, target follows it.
         # Same long sign as the separately certified one-contract smoke test.
         return {'accountId': self.account_id, 'contractId': self.contract_id,
                 'type': 1, 'side': 0 if side == 1 else 1, 'size': quantity, 'limitPrice': entry, 'customTag': tag,
                 'stopLossBracket': {'ticks': -side * stop_ticks, 'type': 4},
-                'takeProfitBracket': {'ticks': target_ticks, 'type': 1}}
+                'takeProfitBracket': {'ticks': side * target_ticks, 'type': 1}}
 
 
 def account_path(records, balance, at):
@@ -125,13 +125,13 @@ def account_path(records, balance, at):
                          record.get('resolution', {}).get('status') == 'zero_order_reconciled' and
                          record.get('entries') == 0 and record.get('losses') == 0 and
                          record.get('start_balance') == record.get('end_balance'))
-        resolved_manual = (record.get('resolution_verified') is True and
-                           record.get('resolution', {}).get('status') == 'manual_trade_reconciled')
-        if resolved_manual:
-            # Financial carry only. Preserve the original failed run and exclude
-            # its manually intervened outcome from strategy performance.
+        resolved_account = (record.get('resolution_verified') is True and
+                           record.get('resolution', {}).get('status') in ('manual_trade_reconciled', 'rejected_entry_reconciled'))
+        if resolved_account:
+            # Verified financial/attempt carry only; preserve original failed evidence.
+            # A rejected dispatch still consumes its already-attempted entry slot.
             record = {**record, **record['resolution']['outcome']}
-        if not (resolved_zero or resolved_manual) and (record.get('status') != 'stopped' or not record.get('reconciled_flat')):
+        if not (resolved_zero or resolved_account) and (record.get('status') != 'stopped' or not record.get('reconciled_flat')):
             raise PracticeFault('Prior execution requires reconciliation; no reset or resume')
         start, end = record['start_balance'], record['end_balance']
         if any(type(v) not in (int, float) or not math.isfinite(v) for v in (start, end)):

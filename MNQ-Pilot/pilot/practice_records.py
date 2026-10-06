@@ -252,9 +252,12 @@ def review_runs(records):
                     f'{len(trades)} reconciled trades across {len(days)} trading sessions.']
     if resolved:
         zero = sum(r['resolution']['status'] == 'zero_order_reconciled' for r in resolved)
-        manual = len(resolved) - zero
+        manual = sum(r['resolution']['status'] == 'manual_trade_reconciled' for r in resolved)
+        rejected = sum(r['resolution']['status'] == 'rejected_entry_reconciled' for r in resolved)
         if zero:
             observations.append(f'{zero} failed zero-order runs reconciled; original outcomes retained.')
+        if rejected:
+            observations.append(f'{rejected} rejected entries reconciled with no fills; attempts retained in account limits.')
         if manual:
             observations.append(f'{manual} manually intervened trades financially reconciled; excluded from strategy performance.')
     proposals = []

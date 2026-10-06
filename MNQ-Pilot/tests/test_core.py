@@ -151,7 +151,7 @@ class AdapterTests(unittest.TestCase):
         a=ProjectX('x','y');calls=[];a.call=lambda path,body:calls.append(body) or {'orderId':5,'success':True}
         a.bracket(1,'MNQ',{'entry':23000,'stop':23010,'target':22975,'quantity':1,'side':-1},'unique')
         self.assertEqual(calls[0]['stopLossBracket'],{'ticks':40,'type':4})
-        self.assertEqual(calls[0]['takeProfitBracket'],{'ticks':100,'type':1})
+        self.assertEqual(calls[0]['takeProfitBracket'],{'ticks':-100,'type':1})
     def test_order_id_does_not_override_rejection(self):
         import io
         class Response(io.BytesIO):

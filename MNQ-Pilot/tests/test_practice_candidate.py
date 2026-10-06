@@ -71,7 +71,7 @@ class PolicyTests(unittest.TestCase):
 
     def test_payload_uses_short_signed_stop_and_native_target(self):
         p = POLICY.payload(23000., 16, 40, 'pilot-candidate-test',10)
-        self.assertEqual((p['side'], p['size'], p['stopLossBracket']['ticks'], p['takeProfitBracket']['ticks']), (1, 10, 16, 40))
+        self.assertEqual((p['side'], p['size'], p['stopLossBracket']['ticks'], p['takeProfitBracket']['ticks']), (1, 10, 16, -40))
 
     def test_plan_retains_signal_geometry_and_risk(self):
         p = entry_plan(POLICY, signal(), prices(), path(), NOW)

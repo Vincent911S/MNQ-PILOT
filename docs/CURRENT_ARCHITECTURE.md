@@ -1,5 +1,15 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Practice v11 signed targets and rejected-entry proofs - October 5, 2026 HST
+
+Short target offsets now carry a negative sign at the broker boundary; long
+signs and internal strategy geometry remain unchanged. Typed sanitized rejection
+metadata is retained without retry. Version-3 offline proofs can reconcile one
+strictly matched rejected/unfilled dispatch and preserve its account attempt
+count, while existing historical proofs remain valid. No new execution path is
+activated. [Report](PRACTICE-SHORT-TARGET-FIX.md).
+
+
 ## Account-level Practice display - October 5, 2026 HST
 
 The read-only desk projects cumulative recorded account history across execution

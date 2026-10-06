@@ -1,5 +1,15 @@
 # MNQ PILOT migration roadmap
 
+## Practice short-entry correction - October 5, 2026 HST
+
+Provider rejection identified incorrect positive short target ticks. V11 fixes
+the wire sign, retains rejection diagnostics and reconciles the rejected attempt
+without fills or balance changes. 913 Python / 45 JS pass. Next is a fresh preview
+and bounded locally confirmed execution with the remaining daily attempt; short
+acceptance/fill remains a provider gate. No new architecture phase begins.
+[Report](PRACTICE-SHORT-TARGET-FIX.md).
+
+
 ## Practice account dashboard continuity - October 5, 2026 HST
 
 User-requested cumulative account dashboard is implemented and verified (905

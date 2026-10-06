@@ -9,8 +9,12 @@ from urllib.error import HTTPError,URLError
 from datetime import datetime,timezone
 from .domain import Print,TICK
 from .credentials import validate_credentials,CredentialInputError
+from .projectx_rejection import rejection_diagnostic
 
-class ProjectXError(RuntimeError): pass
+class ProjectXError(RuntimeError):
+    def __init__(self, message="", *, diagnostic=None):
+        super().__init__(message)
+        self.diagnostic = diagnostic
 class UncertainOrder(ProjectXError): pass
 
 class ProjectX:
@@ -43,7 +47,9 @@ class ProjectX:
                     10:'ApiKeyAuthenticationDisabled: contact Topstep/ProjectX support about API-key access.'}
                 code=result.get('errorCode','unknown')
                 raise ProjectXError(f'Login error {code}. '+descriptions.get(code,'Authentication was rejected; verify API access with Topstep/ProjectX support.'))
-            raise ProjectXError(f"ProjectX rejected {path} (code {result.get('errorCode','unknown')})")
+            diagnostic = rejection_diagnostic(path, result)
+            raise ProjectXError(f"ProjectX rejected {path} (code {diagnostic.get('errorCode','unknown')})",
+                                diagnostic=diagnostic)
         return result
     def login(self):
         if not self.username or not self.api_key:raise ProjectXError('Set TOPSTEPX_USERNAME and TOPSTEPX_API_KEY locally')
@@ -97,7 +103,7 @@ class ProjectX:
             # Provider requires the stop offset below entry for a long; the
             # absolute distance still drives geometry validation above.
             'customTag':tag,'stopLossBracket':{'ticks':-plan['side']*stop_ticks,'type':4},
-            'takeProfitBracket':{'ticks':target_ticks,'type':1}})
+            'takeProfitBracket':{'ticks':plan['side']*target_ticks,'type':1}})
     def tighten_stop(self,account_id,order,new_price):
         if order.get('type')!=4 or order.get('stopPrice') is None:raise ProjectXError('Only a known stop may be tightened')
         old=order['stopPrice'];is_sell=order['side']==1
