@@ -133,7 +133,8 @@ class CandidateRun:
 
     def state(self, status=None):
         actual = self.account['balance'] - self.start_balance
-        unrealized = self.position.get('unrealized') if self.position else 0.
+        unrealized = (None if self.phase == 'entry_reconciling' else
+                      self.position.get('unrealized') if self.position else 0.)
         net = self.start_net + actual
         day_net = self.start_day_net + actual
         totals = {**self.path['daily_totals'], self.path['trading_day']: day_net}
@@ -142,7 +143,7 @@ class CandidateRun:
                 'status': status or ('running' if self.execute else 'preview'),
                 'snapshot_at': self.clock().isoformat(), 'run_id': self.journal.path.name,
                 'orders_enabled': self.execute and not self.stop_requested and not self.uncertain
-                                  and self.phase != 'historical_warmup',
+                                  and self.phase not in ('historical_warmup', 'entry_reconciling'),
                 'phase': self.phase, 'reason': self.reason,
                 'feed_fault': self.feed_fault, 'warmup': self.feature_progress(),
                 'account_read_at': self.last_read.isoformat() if self.last_read else None,
@@ -342,7 +343,18 @@ class CandidateRun:
             a['flat_reads'] = 0
         p = next((o for o in current_orders if o['id'] == a['id']), None)
         if not p:
+            from .practice_visibility import initial_history_pending
+            if initial_history_pending(a, s, current_orders, current_trades, self.monotonic()-a['sent']):
+                if self.phase != 'entry_reconciling':
+                    self.event('entry_history_pending', reason='INITIAL_POST_ACK_HISTORY_NOT_VISIBLE')
+                if s['positions']:
+                    a.setdefault('first_position_observed', self.monotonic())
+                self.phase = 'entry_reconciling'
+                return  # Keep ownership and protection; next normal read only.
             raise PracticeFault('Parent absent; reconcile without resending')
+        a['parent_seen'] = True
+        if self.phase == 'entry_reconciling':
+            self.phase = 'entry_pending'
         # Sequential REST collections are not an atomic broker snapshot. Never
         # authorize cancel/close from older history when later evidence differs.
         history = {o['id']: o for o in current_orders}
@@ -391,7 +403,7 @@ class CandidateRun:
             if abs(position['averagePrice'] - p['filledPrice']) > .000001:
                 raise PracticeFault('Position average and parent fill disagree')
             if a['fill_at'] is None:
-                a['fill_at'] = self.monotonic()
+                a['fill_at'] = a.get('first_position_observed', self.monotonic())
             # Multi-price fills can have fractional-tick averages. Require
             # outward tick rounding; any other provider geometry stops this
             # experiment rather than silently accepting different protection.
@@ -519,6 +531,9 @@ class CandidateRun:
                     session_check(t)
                 except ValueError:
                     self.request_stop('SESSION_CLOSED_OR_UNVERIFIED')
+                if (self.phase == 'entry_reconciling' and self.active and
+                        mono - self.active['sent'] >= 8):
+                    raise PracticeFault('Parent absent; reconcile without resending')
                 result = self.readbacks.take()
                 if result is not None:
                     if result.error:

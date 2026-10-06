@@ -29,6 +29,7 @@
     return {title:`${kind} · ${status}`,meta:`${side} ${integer(value.size)}${prices.length?` · ${prices.join(' · ')}`:''}`,detail:`Order ${text(value.id)}`,rejected:value.status===5};
   }
   function positionPresentation(position,status,account,stale,evidence={}) {
+    if(evidence.phase==='entry_reconciling')return {state:'RECONCILING',summary:'Entry acknowledged; verifying broker history'};
     if(evidence.is_final&&evidence.reconciled_flat&&status==='stopped')return {state:'FLAT AT END',summary:'Flat at final readback; monitoring stopped'};
     if(position){const historical=stale||evidence.is_final||evidence.account_snapshot_fresh===false;return {state:(historical?'LAST ':'')+(position.side===1?'LONG':position.side===-1?'SHORT':'UNKNOWN'),summary:(historical?'Last recorded: ':'')+(position.side===1?`Long ${integer(position.quantity)} MNQ`:position.side===-1?`Short ${integer(position.quantity)} MNQ`:'Position side unknown')};}
     const confirmedFlat=!stale&&Boolean(account)&&evidence.account_snapshot_fresh!==false&&['running','preview'].includes(status);
@@ -135,7 +136,8 @@
       const net = node('td', money(trade.net));
       if (!stale && finite(trade.net)) net.className = trade.net > 0 ? 'positive' : trade.net < 0 ? 'negative' : '';
       else if (stale) net.className = 'stale-value';
-      const tr=node('tr'),candidate=node('td');candidate.append(node('span',text(trade.candidate_id)),node('small',trade.classification==='manual_intervention'?'Reconciled · Manual intervention':'Automated', 'candidate-id'));tr.append(node('td',dateTime(trade.closed)),candidate,node('td',trade.side===1?'LONG':trade.side===-1?'SHORT':'—'),node('td',integer(trade.quantity)),node('td',number(trade.entry)),node('td',number(trade.exit)),net,node('td',money(trade.fees)));host.append(tr);
+      const attribution=trade.classification==='interrupted_management'?'Reconciled · Management interrupted':trade.classification==='manual_intervention'?'Reconciled · Manual intervention':'Automated';
+      const tr=node('tr'),candidate=node('td');candidate.append(node('span',text(trade.candidate_id)),node('small',attribution, 'candidate-id'));tr.append(node('td',dateTime(trade.closed)),candidate,node('td',trade.side===1?'LONG':trade.side===-1?'SHORT':'—'),node('td',integer(trade.quantity)),node('td',number(trade.entry)),node('td',number(trade.exit)),net,node('td',money(trade.fees)));host.append(tr);
     }
   }
 

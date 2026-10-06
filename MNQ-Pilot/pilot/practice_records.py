@@ -253,6 +253,9 @@ def review_runs(records):
     if resolved:
         zero = sum(r['resolution']['status'] == 'zero_order_reconciled' for r in resolved)
         manual = sum(r['resolution']['status'] == 'manual_trade_reconciled' for r in resolved)
+        interrupted = sum(r['resolution']['status'] == 'interrupted_trade_reconciled' for r in resolved)
+        if interrupted:
+            observations.append(f'{interrupted} trades with interrupted management financially reconciled; excluded from strategy performance.')
         rejected = sum(r['resolution']['status'] == 'rejected_entry_reconciled' for r in resolved)
         setup = sum(r['resolution']['status'] == 'expired_setup_reconciled' for r in resolved)
         if setup:

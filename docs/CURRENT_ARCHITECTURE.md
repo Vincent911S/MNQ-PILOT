@@ -1,5 +1,14 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Practice v12 initial visibility grace - October 6, 2026 HST
+
+The owner tolerates only a narrowly validated, bounded initial missing-parent
+history read while keeping all mutations disabled and the account owner locked.
+Complete subsequent broker evidence is still required for management. Offline
+version-5 resolution identifies interrupted management without claiming manual
+intervention or automated-strategy acceptance. UI/ledger preserve that distinction.
+[Report](PRACTICE-ENTRY-VISIBILITY.md).
+
 ## Expired Practice startup proof - October 6, 2026 HST
 
 Version-4 offline resolution covers only approval-expired setup before preflight,

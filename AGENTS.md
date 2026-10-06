@@ -1,5 +1,13 @@
 # MNQ PILOT engineering instructions
 
+## Practice reliability gate - October 6, 2026
+
+The user explicitly retains current limits until a full trade is managed
+successfully. Fix unintended post-entry stops and return to scanning after normal
+verified exits, but preserve all genuine uncertainty/account/session stops. This
+does not approve six attempts, a six-hour run or unattended activation. Do not
+reset used attempts to obtain more trades. See docs/PRACTICE-ENTRY-VISIBILITY.md.
+
 ## Approved three-candidate Practice experiment — October 5, 2026
 
 - The user authorizes the frozen Band 2.5R short, EMA30 both-directions and

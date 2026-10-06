@@ -1,5 +1,31 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Post-entry visibility fix; short loss reconciled - October 6, 2026 HST
+
+The corrected short payload was accepted and filled. The first sequential read
+had empty historical orders/trades but later endpoints showed a full position
+and two matching native exits. The strict parent lookup halted. V12 adds a narrow
+8-second initial read-only visibility grace anchored to dispatch; ownership stays
+locked, no order is resent and no cancel/close is authorized during ambiguity.
+Unknown P&L/exposure is labeled accordingly. Conflicting or persistent evidence
+still halts. Regression tests verify normal completed trades return to scanning.
+
+Fresh recovery proved the native stop filled, target cancelled and account flat.
+Version-5 interrupted-management reconciliation retained original evidence and
+archived reservation bytes. The actual net loss is -117.20; cumulative net +455.60,
+three attempts and one loss used this trading day. Approval is disarmed and
+its previous manifest archived. Ledger includes the loss but
+excludes interrupted management from automated strategy rankings. No reset/restart.
+
+User chose KEEP CURRENT LIMITS until a full trade is managed successfully. No
+attempt/duration/risk expansion or overnight activation. Next: supervised provider
+validation in a session with remaining capacity, with fresh normal preflights,
+source hashes and local confirmation. Do not bypass the exhausted current-day cap.
+The earlier separate post-fill ValueError remains unconfirmed. Corrected short
+broker acceptance and native stop fill are evidenced; post-fix management is not.
+927 Python / 47 JS passed, no failures/errors/skips; Practice subset 246. macOS
+untested. [Details and files](PRACTICE-ENTRY-VISIBILITY.md).
+
 ## Expired preflight-free startup reconciled - October 6, 2026 HST
 
 The launcher waited past its approval expiry, then correctly blocked before

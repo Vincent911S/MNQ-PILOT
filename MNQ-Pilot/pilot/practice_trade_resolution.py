@@ -119,22 +119,29 @@ def reconcile_evidence(run_id, plan, final, events, report, created):
 
 
 def validate_trade_resolution(run, plan, final, events, resolution):
-    if (resolution.get('version') != 2 or resolution.get('status') != 'manual_trade_reconciled' or
-            resolution.get('manual_intervention_confirmed') is not True or
+    interrupted = resolution.get('version') == 5
+    if (resolution.get('version') not in (2, 5) or
+            resolution.get('status') != ('interrupted_trade_reconciled' if interrupted else 'manual_trade_reconciled') or
+            (resolution.get('management_interrupted_confirmed') is not True if interrupted else
+             resolution.get('manual_intervention_confirmed') is not True) or
             resolution.get('run_id') != run.name or resolution.get('plan_digest') != digest(plan) or
             resolution.get('final_digest') != digest(final) or
             resolution.get('journal_hash') != events[-1]['hash'] or
             resolution.get('readback_digest') != digest(resolution['readback'])):
         raise ValueError('Trade resolution does not match immutable evidence')
     expected = reconcile_evidence(run.name, plan, final, events, resolution['readback'], resolution['created_at'])
+    if interrupted:
+        expected['classification'] = 'interrupted_management'
     if resolution.get('outcome') != expected:
         raise ValueError('Trade resolution outcome mismatch')
     return True
 
 
-def resolve_trade(root, run_id, recovery_path, *, manual_intervention_confirmed=False, clock=None, rejected_entry=False):
-    if (manual_intervention_confirmed is not True and rejected_entry is not True) or not RUN.fullmatch(run_id):
-        raise ValueError('Explicit manual-intervention acknowledgement required')
+def resolve_trade(root, run_id, recovery_path, *, manual_intervention_confirmed=False, clock=None,
+                  rejected_entry=False, management_interrupted_confirmed=False):
+    if (sum(v is True for v in (manual_intervention_confirmed, rejected_entry, management_interrupted_confirmed)) != 1
+            or not RUN.fullmatch(run_id)):
+        raise ValueError('Exactly one explicit reconciliation classification required')
     root = Path(root).resolve(); run = root/run_id
     if run.resolve().parent != root:
         raise ValueError('Run outside evidence root')
@@ -162,13 +169,17 @@ def resolve_trade(root, run_id, recovery_path, *, manual_intervention_confirmed=
         from .practice_rejected_resolution import reconcile_rejected_evidence, validate_rejected_resolution
     calculate = reconcile_rejected_evidence if rejected_entry else reconcile_evidence
     validate = validate_rejected_resolution if rejected_entry else validate_trade_resolution
-    resolution = {'version': 3 if rejected_entry else 2,
-        'status': 'rejected_entry_reconciled' if rejected_entry else 'manual_trade_reconciled', 'run_id': run_id,
+    resolution = {'version': 3 if rejected_entry else 5 if management_interrupted_confirmed else 2,
+        'status': ('rejected_entry_reconciled' if rejected_entry else
+                   'interrupted_trade_reconciled' if management_interrupted_confirmed else 'manual_trade_reconciled'), 'run_id': run_id,
         'manual_intervention_confirmed': manual_intervention_confirmed is True, 'created_at': created, 'plan_digest': digest(plan),
         'final_digest': digest(final), 'journal_hash': events[-1]['hash'],
         'readback': report, 'readback_digest': digest(report),
         'reservation_sha256': hashlib.sha256(raw).hexdigest(),
         'outcome': calculate(run_id, plan, final, events, report, created)}
+    if management_interrupted_confirmed:
+        resolution['management_interrupted_confirmed'] = True
+        resolution['outcome']['classification'] = 'interrupted_management'
     validate(run, plan, final, events, resolution)
     # Durable proof first. Interrupted release stays blocked; never overwrite/retry.
     write_once(run/'RESOLUTION.json', resolution)
@@ -186,10 +197,11 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--manual-intervention', action='store_true')
     mode.add_argument('--rejected-entry', action='store_true')
+    mode.add_argument('--interrupted-management', action='store_true')
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]/'reports'/'practice-runs'
     resolve_trade(root, args.run, args.recovery, manual_intervention_confirmed=args.manual_intervention,
-                  rejected_entry=args.rejected_entry)
+                  rejected_entry=args.rejected_entry, management_interrupted_confirmed=args.interrupted_management)
     print('Practice outcome reconciled. Original failure preserved; no orders enabled.')
 
 

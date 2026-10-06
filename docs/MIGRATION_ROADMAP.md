@@ -1,5 +1,14 @@
 # MNQ PILOT migration roadmap
 
+## Practice post-entry stability - October 6, 2026 HST
+
+V12 handles the evidenced initial parent-history visibility race with bounded
+read-only observation; 927 Python / 47 JS pass. The short was accepted and closed
+by its native stop, then financially reconciled as interrupted management. User
+retains existing limits; current-day attempts are exhausted. Next is supervised
+full-trade management validation before unattended operation, not new architecture
+or strategy tuning. [Report](PRACTICE-ENTRY-VISIBILITY.md).
+
 ## Practice restart recovery - October 6, 2026 HST
 
 Expired preflight-free startup now has a narrow verified offline reconciliation

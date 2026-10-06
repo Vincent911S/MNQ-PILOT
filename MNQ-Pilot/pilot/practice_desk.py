@@ -29,7 +29,7 @@ def recorded_history(root, records, account_id, *, selected=None, current=None):
         elif not (root/run_id/'FINAL.json').exists() and (root/run_id/'status.json').exists():
             value = artifact(root/run_id, 'status.json')
         resolution = record.get('resolution') if record.get('resolution_verified') else None
-        manual = resolution is not None and resolution.get('status') == 'manual_trade_reconciled'
+        manual = resolution is not None and resolution.get('status') in ('manual_trade_reconciled', 'interrupted_trade_reconciled')
         if record['status'] == 'review_required' and resolution is None:
             unresolved.append(run_id)
         source_trades = [resolution['outcome']['trade']] if manual else value.get('trades', [])
@@ -46,12 +46,13 @@ def recorded_history(root, records, account_id, *, selected=None, current=None):
                    for k in ('net', 'fees')):
                 raise ValueError('Invalid retained trade totals')
             trades.append({**trade, 'run_id': run_id, 'ledger_id': f'{run_id}:{index}',
-                           'classification': 'manual_intervention' if manual else 'automated',
+                           'classification': ('interrupted_management' if manual and resolution['status'] == 'interrupted_trade_reconciled'
+                                              else 'manual_intervention' if manual else 'automated'),
                            'strategy_performance_eligible': not manual})
         events.extend({**event, 'run_id': run_id} for event in value.get('events', []))
         if manual:
-            events.append({'at': resolution['created_at'], 'event': 'manual_trade_reconciled',
-                           'run_id': run_id, 'reason': 'Broker fills and balance verified; manual intervention recorded.'})
+            events.append({'at': resolution['created_at'], 'event': resolution['status'],
+                           'run_id': run_id, 'reason': 'Broker fills and balance verified; interrupted/manual management excluded from strategy performance.'})
         elif resolution is not None and resolution.get('status') == 'rejected_entry_reconciled':
             events.append({'at': resolution['created_at'], 'event': 'rejected_entry_reconciled',
                            'run_id': run_id, 'reason': 'Rejected with no fills; balance unchanged; attempt counted.'})

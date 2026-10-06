@@ -12,7 +12,7 @@ from .practice_preflight import practice_account
 from .practice_smoke_feed import price
 from .practice_team import TEAM
 
-VERSION = 'practice-candidate-v11'
+VERSION = 'practice-candidate-v12'
 CANDIDATE = 'cb7c153a766c62a6e1f9'
 COMPARATOR = 'd88b167f7c26dd6791e6'
 FEE_VERSION = 'topstep-mnq-2026-07-28-api-fees-plus-commission'
@@ -126,7 +126,7 @@ def account_path(records, balance, at):
                          record.get('entries') == 0 and record.get('losses') == 0 and
                          record.get('start_balance') == record.get('end_balance'))
         resolved_account = (record.get('resolution_verified') is True and
-                           record.get('resolution', {}).get('status') in ('manual_trade_reconciled', 'rejected_entry_reconciled', 'expired_setup_reconciled'))
+                           record.get('resolution', {}).get('status') in ('manual_trade_reconciled', 'interrupted_trade_reconciled', 'rejected_entry_reconciled', 'expired_setup_reconciled'))
         if resolved_account:
             # Verified financial/attempt carry only; preserve original failed evidence.
             # A rejected dispatch still consumes its already-attempted entry slot.

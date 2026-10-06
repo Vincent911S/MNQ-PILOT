@@ -19,7 +19,7 @@ def validate_resolution(run, plan, final, events, resolution):
     if resolution.get('version') == 3:
         from .practice_rejected_resolution import validate_rejected_resolution
         return validate_rejected_resolution(run, plan, final, events, resolution)
-    if resolution.get('version') == 2:
+    if resolution.get('version') in (2, 5):
         from .practice_trade_resolution import validate_trade_resolution
         return validate_trade_resolution(run, plan, final, events, resolution)
     if (plan['mode'] != 'execute' or not final or final.get('status') != 'review_required' or

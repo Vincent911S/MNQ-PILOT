@@ -200,6 +200,20 @@ test('manual reconciliations stay out of automated candidate rankings',()=>{
   assert.deepEqual(plain(api.candidateRanking(trades,[])).map(row=>row.candidate_id),['auto']);
 });
 
+test('initial history wait never presents unknown exposure as flat',()=>{
+  assert.deepEqual(plain(api.positionPresentation(null,'running',{id:1},false,{phase:'entry_reconciling'})),
+    {state:'RECONCILING',summary:'Entry acknowledged; verifying broker history'});
+});
+
+test('interrupted management is labeled in ledger and excluded from rankings',()=>{
+  const host=element('TBODY'),{api:ledger,document}=boot();document.getElementById=()=>host;
+  const trade={candidate_id:'band',source:'broker',classification:'interrupted_management',strategy_performance_eligible:false,closed:'2026-10-06T11:17:22Z',side:-1,quantity:10,net:-117.2,fees:12.2};
+  ledger.renderTrades([trade],false);
+  const flatten=root=>[root,...root.children.flatMap(child=>typeof child==='object'?flatten(child):[])];
+  assert.ok(flatten(host).some(cell=>cell.textContent==='Reconciled · Management interrupted'));
+  assert.deepEqual(plain(ledger.candidateRanking([trade],[])),[]);
+});
+
 test('account ledger renders manual trade label, close time and actual net',()=>{
   const host=element('TBODY'),{api:ledger,document}=boot();document.getElementById=()=>host;
   ledger.renderTrades([{candidate_id:'ema',classification:'manual_intervention',closed:'2026-10-05T02:00:00Z',side:1,quantity:10,entry:31364.25,exit:31393.5,net:572.8,fees:12.2}],false);
