@@ -1,5 +1,38 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Practice execution halted after acknowledged entry - October 5, 2026 HST
+
+At 14:28 HST an EMA long observation was rejected because an account readback
+was pending. This was a discarded signal, not a permanent candidate disable.
+At 14:29 a new EMA long passed, submitted 10 MNQ with native brackets, and was
+acknowledged. The next account readback raised ValueError; the runner halted
+REVIEW_REQUIRED and retained its account reservation. No automatic management,
+retry, timed exit or restart is running. Current broker exposure requires fresh
+read-only evidence; the last dashboard position cannot establish flatness.
+
+The user supplied a TopstepX screenshot showing the parent filled and sell stop
+and target working. They confirmed manually moving the stop below VWAP. The
+manual stop differs from the frozen entry plan and must not be overwritten or
+silently treated as strategy performance. Neither acknowledgement nor that
+screenshot completes broker fill/fee/account reconciliation.
+
+The user requested reconnect. Added Check-Practice-Recovery.cmd/.command with a
+strict read-only transport: two sequential rounds of bounded, sanitized order,
+trade and position fields, plus account balance observations. Normalization
+failures retain their exact fixed-field validator message and relevant values;
+unknown strings/fields and transport exception prose are withheld. No mutation,
+reservation release, automatic trade adoption or strategy/risk change occurs.
+Reports go to the ignored reports/practice-recovery directory. Original run
+artifacts remain intact. The user has been asked to enter credentials locally
+in this checker; inspect its report before diagnosing or changing parsers.
+
+Verification: 211 Practice-focused Python tests passed, 0 failed/errored/skipped,
+including four new recovery-check tests. macOS and provider recovery results are
+pending. Prior full suite was 888 Python / 43 JS. Do not use the zero-order
+resolver for this run: it has an actual order attempt and screenshot-confirmed
+fill. Further execution remains blocked pending nonzero-trade reconciliation.
+
+
 ## Team execution authorized for local launch - October 5, 2026 HST
 
 The user explicitly requested the Practice execution step after the successful
