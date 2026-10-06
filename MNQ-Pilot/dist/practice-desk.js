@@ -71,7 +71,7 @@
   function candidateRanking(trades, paperCandidates, practiceConfirmed = false) {
     const rows = new Map();
     for (const trade of Array.isArray(trades) ? trades : []) {
-      if (!trade || trade.source !== 'broker' || !trade.closed || !trade.candidate_id) continue;
+      if (!trade || trade.source !== 'broker' || !trade.closed || !trade.candidate_id || trade.strategy_performance_eligible === false || trade.classification === 'manual_intervention') continue;
       const key = String(trade.candidate_id);
       const row = rows.get(key) || {candidate_id:key, variant:null, practice_closed_net:null, practice_samples:practiceConfirmed?0:null, paper_closed_net:null, paper_samples:null, paper_censored:false};
       row.practice_samples = (finite(row.practice_samples)?row.practice_samples:0) + 1;
@@ -130,12 +130,12 @@
   function renderTrades(trades, stale) {
     const host = byId('trade-rows'); host.replaceChildren();
     const values = (Array.isArray(trades) ? trades : []).slice().reverse();
-    if (!values.length) { const tr=node('tr'),td=node('td','No broker trades','empty-cell');td.colSpan=7;tr.append(td);host.append(tr);return; }
+    if (!values.length) { const tr=node('tr'),td=node('td','No recorded closed broker trades','empty-cell');td.colSpan=8;tr.append(td);host.append(tr);return; }
     for (const trade of values) {
       const net = node('td', money(trade.net));
       if (!stale && finite(trade.net)) net.className = trade.net > 0 ? 'positive' : trade.net < 0 ? 'negative' : '';
       else if (stale) net.className = 'stale-value';
-      const tr=node('tr');tr.append(node('td',text(trade.candidate_id)),node('td',trade.side===1?'LONG':trade.side===-1?'SHORT':'—'),node('td',integer(trade.quantity)),node('td',number(trade.entry)),node('td',number(trade.exit)),net,node('td',money(trade.fees)));host.append(tr);
+      const tr=node('tr'),candidate=node('td');candidate.append(node('span',text(trade.candidate_id)),node('small',trade.classification==='manual_intervention'?'Reconciled · Manual intervention':'Automated', 'candidate-id'));tr.append(node('td',dateTime(trade.closed)),candidate,node('td',trade.side===1?'LONG':trade.side===-1?'SHORT':'—'),node('td',integer(trade.quantity)),node('td',number(trade.entry)),node('td',number(trade.exit)),net,node('td',money(trade.fees)));host.append(tr);
     }
   }
 
@@ -169,7 +169,7 @@
   }
 
   function updateRuns(runs) {
-    const picker=byId('run-picker'), previous=picker.value;picker.replaceChildren();const current=node('option','Current run');current.value='';picker.append(current);
+    const picker=byId('run-picker'), previous=picker.value;picker.replaceChildren();const current=node('option','Account overview');current.value='';picker.append(current);
     for(const run of Array.isArray(runs)?runs:[]){if(!run||!run.run_id)continue;const option=node('option',`${run.run_id} · ${statusLabel(run.status)} · ${dateTime(run.at)}`);option.value=String(run.run_id);picker.append(option);}
     if([...picker.children].some(option=>option.value===previous))picker.value=previous;
   }
@@ -235,6 +235,13 @@
   }
 
   function render(data, paper) {
+    const scope=data?.history?.scope==='run'?'Selected run':'Account history';
+    const unresolved=data?.history?.unresolved_runs?.length||0;
+    setText('history-scope',`${scope} · ${integer(data?.history?.run_count)} execution runs${unresolved?` · ${unresolved} unresolved`:''}`);
+    setText('ledger-copy',`${scope} · recorded closes, including reconciled manual trades`);
+    const realized=data?.equity_basis==='closed_trade_net';
+    setText('equity-basis',realized?`${scope} · cumulative closed-trade net; open P&L shown separately`:'Selected run · marked-equity estimate including open P&L');
+    setText('equity-empty',realized?'No recorded closed trades':'No marked-equity observations');
     const stale=isStale(data),status=data?.status||'not_started',metrics=data?.metrics||{},account=data?.account||null,prices=data?.prices||null,position=data?.position||null;
     const {completed,interrupted,title}=completionPresentation(data);
     document.body.classList.toggle('stale',stale);setText('snapshot-status',statusLabel(status));setText('mode-chip',statusLabel(data?.mode||'PRACTICE'));
@@ -270,6 +277,6 @@
     finally{busy=false;}
   }
   function boot(){byId('run-picker').addEventListener('change',()=>{version++;busy=false;refresh(true)});window.addEventListener('resize',()=>{if(currentData)renderChart(currentData.equity,isStale(currentData))});refresh(true);window.setInterval(refresh,5000);}
-  window.PracticeDesk={finite,money,number,isStale,orderPresentation,positionPresentation,completionPresentation,candidateTeamPresentation,candidateDescription,learningPresentation,paperPresentation,candidateRanking,renderCandidateRows,renderChart};
+  window.PracticeDesk={finite,money,number,isStale,orderPresentation,positionPresentation,completionPresentation,candidateTeamPresentation,candidateDescription,learningPresentation,paperPresentation,candidateRanking,renderCandidateRows,renderTrades,renderChart};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();

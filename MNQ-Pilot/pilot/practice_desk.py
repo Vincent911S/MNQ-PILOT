@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import argparse
 import json
+import math
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 
@@ -11,6 +12,61 @@ from .forward_view import forward_document
 from .practice_records import RUN, artifact, run_paths, retained_runs, review_runs
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def recorded_history(root, records, account_id, *, selected=None, current=None):
+    """Read-only account projection; never alters run evidence or risk state."""
+    trades, events, included, unresolved = [], [], [], []
+    identities = set()
+    for record in records:
+        if (record['plan']['policy']['account_id'] != account_id or record['mode'] != 'execute'
+                or (selected is not None and record['run_id'] != selected)):
+            continue
+        run_id = record['run_id']; included.append(run_id)
+        value = record
+        if current is not None and current[0] == run_id:
+            value = current[1]
+        elif not (root/run_id/'FINAL.json').exists() and (root/run_id/'status.json').exists():
+            value = artifact(root/run_id, 'status.json')
+        resolution = record.get('resolution') if record.get('resolution_verified') else None
+        manual = resolution is not None and resolution.get('status') == 'manual_trade_reconciled'
+        if record['status'] == 'review_required' and resolution is None:
+            unresolved.append(run_id)
+        source_trades = [resolution['outcome']['trade']] if manual else value.get('trades', [])
+        for index, trade in enumerate(source_trades):
+            if trade.get('source') != 'broker' or not trade.get('closed'):
+                continue
+            # One projection of each run; a resolved trade replaces its stale
+            # original outcome rather than appending a duplicate.
+            identity = (run_id, trade.get('candidate_id'), trade.get('opened'), trade['closed'])
+            if identity in identities:
+                raise ValueError('Duplicate retained trade identity')
+            identities.add(identity)
+            if any(type(trade.get(k)) not in (int, float) or not math.isfinite(trade[k])
+                   for k in ('net', 'fees')):
+                raise ValueError('Invalid retained trade totals')
+            trades.append({**trade, 'run_id': run_id, 'ledger_id': f'{run_id}:{index}',
+                           'classification': 'manual_intervention' if manual else 'automated',
+                           'strategy_performance_eligible': not manual})
+        events.extend({**event, 'run_id': run_id} for event in value.get('events', []))
+        if manual:
+            events.append({'at': resolution['created_at'], 'event': 'manual_trade_reconciled',
+                           'run_id': run_id, 'reason': 'Broker fills and balance verified; manual intervention recorded.'})
+    trades.sort(key=lambda trade: (stamp(trade['closed']), trade['ledger_id']))
+    events.sort(key=lambda event: stamp(event['at']))
+    net = 0.; equity = []
+    if trades:
+        equity.append({'at': min(trade['opened'] for trade in trades), 'net': 0.})
+    for trade in trades:
+        net = round(net+trade['net'], 2)
+        equity.append({'at': trade['closed'], 'net': net})
+    return {'trades': trades, 'equity': equity, 'events': events[-100:],
+            'totals': {'closed_net': net, 'fees': round(sum(t['fees'] for t in trades), 2),
+                       'trades': len(trades), 'wins': sum(t['net'] > 0 for t in trades),
+                       'losses': sum(t['net'] < 0 for t in trades)},
+            'scope': 'run' if selected else 'account', 'run_count': len(included),
+            'unresolved_runs': unresolved, 'account_id': account_id,
+            'basis': 'Recorded Practice execution history; previews and paper excluded'}
 
 
 def practice_document(root, selected=None, now=None):
@@ -22,8 +78,14 @@ def practice_document(root, selected=None, now=None):
     # Risk/restart performs the full raw-receipt audit; the UI verifies the
     # small journal/final envelope without rereading every tick on each poll.
     records = retained_runs(root, verify_receipts=False)
+    def summary_outcome(record):
+        resolution = record.get('resolution') if record.get('resolution_verified') else None
+        if resolution and resolution.get('status') == 'manual_trade_reconciled':
+            return [resolution['outcome']['trade']], resolution['outcome']['trade']['net']
+        return record.get('trades', []), record.get('metrics', {}).get('closed_net')
+
     summaries = [{'run_id': r['run_id'], 'status': r['status'], 'at': r['at'],
-                  'trades': len(r.get('trades', [])), 'net': r.get('metrics', {}).get('closed_net'),
+                  'trades': len(summary_outcome(r)[0]), 'net': summary_outcome(r)[1],
                   'candidate_id': r['plan']['policy']['candidate_id'], 'mode': r['mode']} for r in records]
     doc = {'schema_version': 1, 'mode': 'PRACTICE', 'status': 'not_started',
            'snapshot_at': None, 'age_seconds': None, 'run_id': None, 'orders_enabled': False,
@@ -66,6 +128,17 @@ def practice_document(root, selected=None, now=None):
     doc['account_snapshot_fresh'] = (not doc['is_final'] and account_age is not None and
                                      0 <= account_age <= 2 and doc['status'] in ('preview', 'running'))
     doc['mode'] = 'PRACTICE PREVIEW' if records[paths.index(path)]['mode'] == 'preview' else 'PRACTICE'
+    account_id = records[paths.index(path)]['plan']['policy']['account_id']
+    history = recorded_history(root, records, account_id, selected=selected, current=(path.name, value))
+    doc['history'] = {k: v for k, v in history.items() if k not in ('trades', 'equity', 'events', 'totals')}
+    if not selected or history['trades']:
+        doc['trades'] = history['trades']
+        doc['metrics'] = {**doc['metrics'], **history['totals']}
+        doc['equity'] = history['equity']
+        doc['equity_basis'] = 'closed_trade_net'
+        doc['events'] = history['events']
+    doc['learning'] = review_runs([r for r in records if r['plan']['policy']['account_id'] == account_id
+                                      and (not selected or r['run_id'] == selected)])
     return doc
 
 

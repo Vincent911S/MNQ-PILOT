@@ -1,5 +1,14 @@
 # MNQ PILOT migration roadmap
 
+## Practice account dashboard continuity - October 5, 2026 HST
+
+User-requested cumulative account dashboard is implemented and verified (905
+Python / 45 JS). Execution continues separately on its existing approved scope.
+This is a read-only UI correction, not a new migration phase or proof that the
+intermittent broker readback trigger is resolved.
+[Report](PRACTICE-CUMULATIVE-DASHBOARD.md).
+
+
 ## Practice recovery gate - October 5, 2026 HST
 
 The current work remains Practice certification. Readback diagnostics and strict

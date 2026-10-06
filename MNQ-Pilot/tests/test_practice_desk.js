@@ -186,9 +186,27 @@ test('dashboard assets expose read-only Practice and forward GET endpoints only'
   assert.doesNotMatch(html,/<button\b|<form\b/i);
   assert.match(html,/NATIVE STOP/);
   assert.match(html,/NO AUTO-PROMOTION/);
-  assert.match(html,/marked-equity estimate including open P&amp;L and estimated exit fee/);
+  assert.match(html,/Cumulative closed-trade net; open P&amp;L shown separately/);
   assert.match(html,/Marked estimate · quote less estimated exit fee/);
   assert.match(html,/VIRTUAL \$50K/);
   assert.match(html,/Three frozen candidates scan together · one account entry lock/);
   assert.doesNotMatch(html,/NO PORTFOLIO SUM|GET ONLY/);
+});
+
+
+test('manual reconciliations stay out of automated candidate rankings',()=>{
+  const trades=[{candidate_id:'manual',source:'broker',closed:'2026-10-05T02:00:00Z',net:572.8,classification:'manual_intervention',strategy_performance_eligible:false},
+    {candidate_id:'auto',source:'broker',closed:'2026-10-05T02:01:00Z',net:50,strategy_performance_eligible:true}];
+  assert.deepEqual(plain(api.candidateRanking(trades,[])).map(row=>row.candidate_id),['auto']);
+});
+
+test('account ledger renders manual trade label, close time and actual net',()=>{
+  const host=element('TBODY'),{api:ledger,document}=boot();document.getElementById=()=>host;
+  ledger.renderTrades([{candidate_id:'ema',classification:'manual_intervention',closed:'2026-10-05T02:00:00Z',side:1,quantity:10,entry:31364.25,exit:31393.5,net:572.8,fees:12.2}],false);
+  const flatten=root=>[root,...root.children.flatMap(child=>typeof child==='object'?flatten(child):[])];
+  const cells=flatten(host);
+  assert.equal(host.children[0].children.length,8);
+  assert.ok(cells.some(cell=>cell.textContent==='Reconciled · Manual intervention'));
+  assert.ok(cells.some(cell=>cell.textContent==='+$572.80'));
+  ledger.renderTrades([],false);assert.equal(host.children[0].children[0].colSpan,8);
 });

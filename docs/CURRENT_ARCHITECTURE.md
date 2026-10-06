@@ -1,5 +1,14 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Account-level Practice display - October 5, 2026 HST
+
+The read-only desk projects cumulative recorded account history across execution
+runs, with explicit manual-resolution attribution and separate automatic-strategy
+rankings. Live state remains the latest runner snapshot; archived run views are
+optional. No changes to execution or risk calculations.
+[Details](PRACTICE-CUMULATIVE-DASHBOARD.md).
+
+
 ## Practice readback recovery - October 5, 2026 HST
 
 Readback validation now carries sanitized stage/field diagnostics to the owner

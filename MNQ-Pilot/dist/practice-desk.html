@@ -13,7 +13,7 @@
     <header class="topbar">
       <div class="brand"><span class="brand-mark">M</span><div><p>MNQ PILOT</p><h1>Practice strategy desk</h1></div></div>
       <div class="top-actions">
-        <label class="archive-control" for="run-picker"><span>Observation</span><select id="run-picker"><option value="">Current run</option></select></label>
+        <label class="archive-control" for="run-picker"><span>View</span><select id="run-picker"><option value="">Account overview</option></select></label>
         <div class="snapshot"><span id="freshness-dot" class="status-dot idle"></span><div><strong id="snapshot-status">NOT STARTED</strong><small id="snapshot-time">No Practice snapshot</small></div></div>
       </div>
     </header>
@@ -59,10 +59,10 @@
     </section>
 
     <section class="metric-grid" aria-label="Practice performance and risk">
-      <article class="metric"><span>Closed net</span><strong id="closed-net">—</strong><small>BROKER · realized</small></article>
+      <article class="metric"><span>Closed net</span><strong id="closed-net">—</strong><small id="history-scope">Recorded account history</small></article>
       <article class="metric"><span>Day net</span><strong id="day-net">—</strong><small>BROKER · session</small></article>
       <article class="metric"><span>Open P&amp;L</span><strong id="open-net">—</strong><small>Marked estimate · quote less estimated exit fee</small></article>
-      <article class="metric"><span>Fees</span><strong id="fees">—</strong><small>BROKER · recorded</small></article>
+      <article class="metric"><span>Fees</span><strong id="fees">—</strong><small>Closed trades · fees + commissions</small></article>
       <article class="metric"><span>Trades</span><strong id="trade-count">—</strong><small id="record-copy">W — · L —</small></article>
       <article class="metric"><span>Drawdown room</span><strong id="drawdown-headroom">—</strong><small id="loss-floor">Virtual floor —</small></article>
       <article class="metric"><span>Combine progress</span><strong id="combine-net">—</strong><small id="profit-target">Target —</small></article>
@@ -71,8 +71,8 @@
 
     <section class="workspace-grid">
       <article class="card equity-card">
-        <div class="card-heading"><div><span>Practice equity path</span><small>BROKER · marked-equity estimate including open P&amp;L and estimated exit fee</small></div><span id="equity-count" class="chip broker">0 SAMPLES</span></div>
-        <div class="chart-wrap"><canvas id="equity-chart" aria-label="Practice marked-equity estimate"></canvas><p id="equity-empty">No marked-equity observations</p></div>
+        <div class="card-heading"><div><span>Account P&amp;L history</span><small id="equity-basis">Cumulative closed-trade net; open P&amp;L shown separately</small></div><span id="equity-count" class="chip broker">0 SAMPLES</span></div>
+        <div class="chart-wrap"><canvas id="equity-chart" aria-label="Practice P&L history"></canvas><p id="equity-empty">No marked-equity observations</p></div>
       </article>
       <article class="card risk-card">
         <div class="card-heading"><div><span>Account objectives</span><small>VIRTUAL $50K · strategy desk objectives</small></div></div>
@@ -83,21 +83,21 @@
     </section>
 
     <section class="card ranking-card">
-      <div class="card-heading"><div><span>Candidate scoreboard</span><small>Actual Practice closes first; forward paper remains separate evidence</small></div><small id="paper-status" class="paper-status">Paper evidence unavailable</small></div>
+      <div class="card-heading"><div><span>Candidate scoreboard</span><small>Automated Practice closes across runs; manual interventions excluded; forward paper separate</small></div><small id="paper-status" class="paper-status">Paper evidence unavailable</small></div>
       <div class="table-wrap"><table><thead><tr><th>Rank</th><th>Candidate</th><th>Practice closed net</th><th>Practice samples</th><th>Forward closed net</th><th>Forward samples</th></tr></thead><tbody id="candidate-rows"><tr><td colspan="6" class="empty-cell">No candidate evidence</td></tr></tbody></table></div>
     </section>
 
     <section class="lower-grid">
       <article class="card">
-        <div class="card-heading"><div><span>Broker trade ledger</span><small>Closed and open trade observations</small></div><span class="chip broker">ACTUAL</span></div>
-        <div class="table-wrap"><table><thead><tr><th>Candidate</th><th>Side</th><th>Qty</th><th>Entry</th><th>Exit</th><th>Net</th><th>Fees</th></tr></thead><tbody id="trade-rows"><tr><td colspan="7" class="empty-cell">No broker trades</td></tr></tbody></table></div>
+        <div class="card-heading"><div><span>Broker trade ledger</span><small id="ledger-copy">Recorded account closes across runs</small></div><span class="chip broker">ACTUAL</span></div>
+        <div class="table-wrap"><table><thead><tr><th>Closed</th><th>Candidate</th><th>Side</th><th>Qty</th><th>Entry</th><th>Exit</th><th>Net</th><th>Fees</th></tr></thead><tbody id="trade-rows"><tr><td colspan="8" class="empty-cell">No recorded closed broker trades</td></tr></tbody></table></div>
       </article>
       <article class="card">
-        <div class="card-heading"><div><span>Order &amp; protection record</span><small>Read-only broker receipts</small></div></div>
+        <div class="card-heading"><div><span>Order &amp; protection record</span><small>Current observation · read-only broker receipts</small></div></div>
         <div id="order-list" class="stack-list"><p class="empty-copy">No orders reported</p></div>
       </article>
       <article class="card">
-        <div class="card-heading"><div><span>Run activity</span><small>Stops, faults, and transitions</small></div></div>
+        <div class="card-heading"><div><span>Account activity</span><small>Recorded stops, faults, and transitions across runs</small></div></div>
         <div id="event-list" class="stack-list"><p class="empty-copy">No events reported</p></div>
       </article>
       <article class="card">

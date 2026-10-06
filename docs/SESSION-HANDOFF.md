@@ -1,5 +1,25 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Cumulative Practice dashboard - October 5, 2026 HST
+
+Default view is now Account overview: recorded execution trades, closed net,
+fees, counts, P&L history, activity and candidate scoreboard persist across runs
+for the same account. The previously reconciled manual trade appears exactly
+once in the ledger/account totals and stays out of automated-strategy ranking.
+Current position, market, order permissions and risk metrics retain runner
+freshness. Archives remain optional explicit run views. The chart is labeled
+cumulative closed-trade net; open P&L remains separate, with no invented price
+path for the manually managed period.
+
+905 Python / 45 JS passed, no failures/errors/skips; final focused dashboard
+rerun 9 passed. Browser display verified. Refreshed only the read-only dashboard
+server; active Practice execution continued, observing at verification. No
+trading behavior, broker orders or preserved runtime evidence was changed.
+macOS untested. Future launches require normal fresh source-hash approval.
+See [implementation report](PRACTICE-CUMULATIVE-DASHBOARD.md) for exact files,
+scope and limitations. Original provider readback trigger remains unconfirmed.
+
+
 ## Interrupted Practice trade reconciled - October 05, 2026, 20:07 HST
 
 Fresh read-only recovery completed two matching rounds: parent entry and native
