@@ -1,10 +1,8 @@
 name: Offline acceptance
 
 on:
-  push:
-    paths: ['MNQ-Pilot/**', '.github/workflows/**', '.gitattributes']
-  pull_request:
-    paths: ['MNQ-Pilot/**', '.github/workflows/**', '.gitattributes']
+  # User-requested pause of automatic runs while included Actions minutes are exhausted.
+  # Local acceptance tests and private Git checkpoints continue independently.
   workflow_dispatch:
 
 permissions:
