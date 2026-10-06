@@ -1,5 +1,25 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Expired preflight-free startup reconciled - October 6, 2026 HST
+
+The launcher waited past its approval expiry, then correctly blocked before
+preflight or any order attempt. It retained a reservation without FINAL. A narrow
+version-4 offline proof now covers exactly this expiry case, requiring empty
+receipts, plan/blocked-only journal, no preflight/FINAL, fresh two-round empty
+broker evidence and prior account continuity. The actual recovery passed all
+eight validations and four unchanged balance observations. Proof was written,
+reservation bytes archived and original run files verified unchanged. Account
+profit and two daily attempts remain intact; one attempt remains. No order sent.
+
+919 Windows Python tests passed; 0 failed, errored or skipped (238 Practice).
+Frontend unchanged; last JavaScript suite remains 45 passed. macOS untested.
+Next: renew reviewed local source/baseline approval and open the user-confirmed
+team execution launcher. The runner must still obtain fresh matching broker
+preflights and market warm-start; expiry and all trading safeguards remain.
+Corrected short-target acceptance/fill and earlier post-fill ValueError remain
+unverified. This recovery does not certify either or authorize a new phase.
+[Report and files](PRACTICE-EXPIRED-SETUP-RECOVERY.md).
+
 ## Short target offset fixed; rejected attempt resolved - October 5, 2026 HST
 
 The user supplied the exact provider rejection: short take-profit ticks must be

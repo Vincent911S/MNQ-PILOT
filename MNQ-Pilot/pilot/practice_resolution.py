@@ -13,6 +13,9 @@ from .practice_records import RUN, artifact, digest, retained_runs, verified_eve
 
 def validate_resolution(run, plan, final, events, resolution):
     """Validate historical proof, not a reusable permission to send orders."""
+    if resolution.get('version') == 4:
+        from .practice_setup_resolution import validate_setup_resolution
+        return validate_setup_resolution(run, plan, final, events, resolution)
     if resolution.get('version') == 3:
         from .practice_rejected_resolution import validate_rejected_resolution
         return validate_rejected_resolution(run, plan, final, events, resolution)

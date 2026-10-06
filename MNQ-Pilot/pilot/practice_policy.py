@@ -126,7 +126,7 @@ def account_path(records, balance, at):
                          record.get('entries') == 0 and record.get('losses') == 0 and
                          record.get('start_balance') == record.get('end_balance'))
         resolved_account = (record.get('resolution_verified') is True and
-                           record.get('resolution', {}).get('status') in ('manual_trade_reconciled', 'rejected_entry_reconciled'))
+                           record.get('resolution', {}).get('status') in ('manual_trade_reconciled', 'rejected_entry_reconciled', 'expired_setup_reconciled'))
         if resolved_account:
             # Verified financial/attempt carry only; preserve original failed evidence.
             # A rejected dispatch still consumes its already-attempted entry slot.

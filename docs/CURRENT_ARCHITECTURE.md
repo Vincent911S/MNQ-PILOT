@@ -1,5 +1,14 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Expired Practice startup proof - October 6, 2026 HST
+
+Version-4 offline resolution covers only approval-expired setup before preflight,
+with a plan/blocked journal and no order/receipt activity. Fresh empty broker
+recovery and prior balance continuity are required before durable proof and
+reservation archival. No fabricated FINAL or automatic resume is introduced;
+existing authorization, execution and account limits remain intact.
+[Report](PRACTICE-EXPIRED-SETUP-RECOVERY.md).
+
 ## Practice v11 signed targets and rejected-entry proofs - October 5, 2026 HST
 
 Short target offsets now carry a negative sign at the broker boundary; long

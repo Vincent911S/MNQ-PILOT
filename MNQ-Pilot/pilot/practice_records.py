@@ -254,6 +254,9 @@ def review_runs(records):
         zero = sum(r['resolution']['status'] == 'zero_order_reconciled' for r in resolved)
         manual = sum(r['resolution']['status'] == 'manual_trade_reconciled' for r in resolved)
         rejected = sum(r['resolution']['status'] == 'rejected_entry_reconciled' for r in resolved)
+        setup = sum(r['resolution']['status'] == 'expired_setup_reconciled' for r in resolved)
+        if setup:
+            observations.append(f'{setup} expired startups reconciled before preflight; no orders attempted.')
         if zero:
             observations.append(f'{zero} failed zero-order runs reconciled; original outcomes retained.')
         if rejected:

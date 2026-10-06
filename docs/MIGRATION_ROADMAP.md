@@ -1,5 +1,13 @@
 # MNQ PILOT migration roadmap
 
+## Practice restart recovery - October 6, 2026 HST
+
+Expired preflight-free startup now has a narrow verified offline reconciliation
+path. Actual empty broker recovery preserved the account path and remaining daily
+attempt. 919 Windows Python tests pass. Next remains user-confirmed bounded
+Practice execution and observation of corrected short broker acceptance, not a
+new architectural phase. [Report](PRACTICE-EXPIRED-SETUP-RECOVERY.md).
+
 ## Practice short-entry correction - October 5, 2026 HST
 
 Provider rejection identified incorrect positive short target ticks. V11 fixes
