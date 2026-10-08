@@ -16,9 +16,18 @@ receipts pass targeted scheduling replay with identities intact/no early
 processing. Original data preserved. No claim of counterfactual profitable trades.
 
 No executor/reservation was active before edits. Prior approval archived and
-v14 manifest disarmed. Ten-minute read-only preview opened for local credentials;
-inspect saved result directly. After success, review current account/session
-carry and pin fresh source/baseline approval before local execution confirmation.
+v14 manifest initially disarmed. Ten-minute provider preview completed at 23:20
+HST October 7: 90 minutes seeded, 196 account readbacks, no feed fault/reset,
+unchanged balance and flat final exposure. All 6,376 post-bootstrap receipts
+processed without future-time use; max local age 106 ms; 771 clock waits.
+One Channel10 candidate passed plan selection. Preview did not exercise the
+dispatch gate (last completed read at selection was 2.86 seconds old); do not
+claim that an order would have been sent or filled.
+
+Reviewed startup approval expires 00:06:07 HST October 8. Execution launcher is
+open for local credentials/confirmation plus fresh matching preflights. Current
+session counts are zero attempts/losses, cumulative historical net +455.60.
+Execution start is not yet established; inspect run files directly.
 No automatic restart or new architecture phase. Full provider trade management
 remains unverified. [Repair details/files](PRACTICE-TIMING-REPAIR.md).
 

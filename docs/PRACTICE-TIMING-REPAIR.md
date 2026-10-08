@@ -69,9 +69,27 @@ fill/P&L test or new independent strategy evidence.
 No active executor or retained account reservation was found before editing.
 All 19 retained runs verify. Original approval was archived and a new v14
 manifest disarmed. The configured calendar accepts the current session.
-A ten-minute read-only overnight preview was opened for local credentials;
-its completion/result is pending. Inspect saved results directly, without
-asking the user to relay routine status.
+The ten-minute read-only overnight preview completed at 23:20 HST on October 7
+with expected DURATION_LIMIT, no feed fault/coverage reset, flat final exposure
+and unchanged balance. It seeded 90 minutes, recorded 7,002 receipts including
+626 bootstrap receipts, and completed 196 account readbacks. All 6,376 live-phase
+receipts were processed no earlier than their event/receipt times; maximum local
+age was 0.105672 seconds. The owner performed 771 bounded clock waits.
+
+One Channel10 short passed selection/plan validation: 10 MNQ, 8.5-point stop,
+17-point target, planned cost-inclusive risk 207.20 and planned net target 327.80.
+No orders were sent. Preview skips execution dispatch: the latest completed
+account read was 2.86 seconds old at selection, so this does not establish that
+the same setup would pass the separate fresh-account/no-readback-pending gate.
+No signal is queued to wait for that gate. No actual fill or sustained broker
+management claim is made.
+
+Source hashes and baseline were verified against the preview. Prior manifest
+was archived; reviewed startup approval expires October 8 at 00:06:07 HST.
+The execution launcher is open for local credentials/confirmation and mandatory
+fresh matching preflights. Current-session attempts/losses are zero by preserved
+trading-day history, cumulative net +455.60. Execution start is not yet established.
+Inspect saved results directly, without asking the user to relay routine status.
 
 Before actual execution, require successful current account reconciliation,
 market/warm-start/freshness evidence, exact source/baseline approval and existing
