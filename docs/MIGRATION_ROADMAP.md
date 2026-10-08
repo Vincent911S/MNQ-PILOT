@@ -4,9 +4,10 @@
 
 The user-approved four-phase buildout supersedes older stop-before-new-architecture
 notes below within its bounded research/charting scope. Chart tools and the
-observational research/shadow pipeline are implemented; 996 Windows Python and
-66 JavaScript tests pass. Full four-phase acceptance remains open. First live
-synchronized capture, independent multi-session research, actual external VWAP /
+observational research/shadow pipeline, immutable capture campaigns and dashboard
+status are implemented; 1,017 Windows Python and 69 JavaScript tests pass. Full four-phase acceptance remains open. First live
+synchronized capture, independent multi-session research, shared versioned research/
+shadow sampling and gap readiness, actual external VWAP /
 options references, reviewed model promotion and complete provider Practice
 management are distinct gates. No new order behavior is enabled.
 See [phase status and exact next checks](ORDERFLOW-NEURAL-WORKSPACE.md) and

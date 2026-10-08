@@ -1,5 +1,17 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Capture-to-research integration - October 8, 2026 HST
+
+`confluence_pipeline` audits finalized captures, preserves immutable campaign
+plans/results and invokes the shared dataset/research implementations. The desk
+projects verified campaign progress and frozen-shadow evidence through the
+existing read-only workspace endpoint, including when market evidence is absent.
+`confluence_status` verifies saved model/observation bindings; completed shadow
+runs remain historical. Frozen shadow inference requires matching feature version,
+contract and a session later than evaluation. There is no execution connection.
+See [pipeline contract](CONFLUENCE-PIPELINE.md). The current training/observer
+sampling and post-gap availability differ and remain an explicit promotion gate.
+
 ## Observational flow workspace - October 8, 2026 HST
 
 The approved branch adds one read-only market projection shared by archived

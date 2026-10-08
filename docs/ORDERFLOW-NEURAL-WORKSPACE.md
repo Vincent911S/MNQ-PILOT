@@ -1,5 +1,45 @@
 # Order-flow and neural workspace
 
+## Integrated continuation verification - October 08, 2026, 02:19 HST
+
+This checkpoint adds immutable capture audit/campaign orchestration, Windows/macOS
+offline analyzer launchers, read-only campaign/shadow dashboard status, frozen
+model source/evaluation binding and expanded drawing tools. It extends the
+software implementation; it does **not** close the external acceptance gates below.
+
+Windows: **1,017 Python passed / 0 failed / 0 errored / 0 skipped**.
+Frontend: **69 passed / 0 failed / 0 skipped / 0 cancelled**. macOS untested.
+Controller browser review verified new arrows, ellipses, multi-point paths,
+freehand strokes, actual research status and 390px layout without overflow or
+console warnings/errors. QA screenshots remain ignored in `reports/orderflow-build/`.
+
+Campaign `campaign-20261008T121012Z-66e4ba33` audited 35,662 preserved receipts and
+conserved 42,973 trade volume, then returned 54 observations / one research session /
+insufficient data. Source bytes are unchanged. No fit, selected model or consumed
+holdout. No new market-only collector output was present at checkpoint time.
+The campaign panel reports this actual progress instead of inferred success.
+
+The next external step is the user's market-data-only collector, followed by
+`Analyze-Orderflow-Research.cmd`. Research needs at least 15 distinct labeled
+sessions; this is a support guard, not an edge claim. Versioned research/shadow
+sampling and post-gap readiness parity must be resolved before activation.
+There were no authenticated broker actions or trading/risk/order changes.
+
+### Exact files in this continuation
+
+- `MNQ-Pilot/Analyze-Orderflow-Research.cmd`, `Analyze-Orderflow-Research-macOS.command`.
+- `MNQ-Pilot/pilot/confluence_pipeline.py`, `confluence_status.py`,
+  `confluence_model.py`, `confluence_research.py`, `confluence_shadow.py`,
+  `orderflow_service.py`.
+- `MNQ-Pilot/dist/chart-tools.js`, `orderflow-workspace.html`,
+  `orderflow-workspace.css`, `orderflow-workspace.js`.
+- `MNQ-Pilot/tests/test_confluence_pipeline.py`, `test_confluence_status.py`,
+  `test_confluence_shadow.py`, `test_chart_tools.js`, `test_chart_runtime.js`,
+  `test_orderflow_workspace.js`.
+- `docs/CONFLUENCE-PIPELINE.md`, `CONFLUENCE-RESEARCH.md`, `CHART-TOOL-PARITY.md`,
+  `ORDERFLOW-NEURAL-WORKSPACE.md`, `SESSION-HANDOFF.md`, `CURRENT_ARCHITECTURE.md`,
+  `MIGRATION_ROADMAP.md`.
+
 Approved October 8, 2026, Pacific/Honolulu. Starting checkpoint `fd703bb`;
 branch `codex/orderflow-neural-workspace`. The user approves the complete four-phase
 buildout, including a cohesive local chart workspace, footprint, volume profile,

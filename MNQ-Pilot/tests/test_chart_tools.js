@@ -39,3 +39,29 @@ test('anchor and body edits preserve valid shape geometry within observed time b
   assert.deepEqual(T.moveDrawing(item,'b',{time:250,price:88},null,bounds).b,{time:250,price:88});
   assert.equal(T.moveDrawing(T.sanitizeDrawing(drawing('long')),'b',{time:150,price:105},null,bounds),null);
 });
+
+test('arrow and ellipse have selectable local geometry',()=>{
+  const wings=T.arrowHead({x:0,y:0},{x:20,y:0});assert.equal(wings.length,2);assert.ok(wings.every(p=>p.x<20));
+  assert.equal(T.arrowHead({x:2,y:2},{x:2,y:2}),null);
+  const oval=T.sanitizeDrawing(drawing('ellipse',{a:{time:100,price:100},b:{time:200,price:200}}));
+  const project=p=>({x:p.time/10,y:p.price/10});
+  assert.equal(T.drawingDistance(oval,15,15,project,100,100),0);
+  assert.ok(T.drawingDistance(oval,10,20,project,100,100)>0);
+});
+
+test('brush and path points are bounded, persistent, and move together',()=>{
+  let points=[];for(let i=0;i<T.MAX_POINTS+10;i++)points=T.appendPoint(points,{time:100+i,price:100+i});
+  assert.equal(points.length,T.MAX_POINTS);
+  assert.equal(T.appendPoint(points,{time:999,price:999}).length,T.MAX_POINTS);
+  assert.equal(T.sanitizeDrawing(drawing('path',{points:[]})),null);
+  assert.equal(T.sanitizeDrawing(drawing('brush',{points:[a]})),null);
+  assert.equal(T.sanitizeDrawing(drawing('path',{points:[...points,b]})),null);
+  const path=T.sanitizeDrawing(drawing('path',{points:[a,c,b]})),bounds={first:50,last:300};
+  assert.deepEqual(path.points,[a,c,b]);
+  const moved=T.moveDrawing(path,'body',{time:110,price:103},{time:100,price:100},bounds);
+  assert.deepEqual(moved.points,[{time:110,price:103},{time:160,price:113},{time:210,price:93}]);
+  assert.deepEqual(T.moveDrawing(path,'a',{time:120,price:104},null,bounds).points[0],{time:120,price:104});
+  assert.equal(T.moveDrawing(path,'body',{time:300,price:100},{time:100,price:100},bounds),null);
+  const values=new Map(),storage={getItem:key=>values.get(key)||null,setItem:(key,value)=>values.set(key,value)};
+  assert.equal(T.save(storage,'MNQZ6:run-a',[path]),true);assert.equal(T.load(storage,'MNQZ6:run-a')[0].points.length,3);assert.deepEqual(T.load(storage,'MNQZ6:run-b'),[]);
+});

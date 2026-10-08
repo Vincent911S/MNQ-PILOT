@@ -1,5 +1,49 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Integrated research workflow checkpoint - October 08, 2026, 02:19 HST
+
+Branch `codex/orderflow-neural-workspace`, parent `816ed43`; the commit containing
+this section is the new implementation checkpoint. Source publication only,
+without a merge. The earlier checkpoints below are historical.
+
+Implemented an immutable capture audit/campaign pipeline, offline analyzer
+launchers, read-only campaign and shadow status on the Flow workspace, stricter
+frozen-model contract/version/evaluation-session binding, and arrow/ellipse/path/
+brush chart tools. See [workflow and acceptance report](ORDERFLOW-NEURAL-WORKSPACE.md),
+[pipeline](CONFLUENCE-PIPELINE.md), and [chart matrix](CHART-TOOL-PARITY.md).
+
+Final Windows suite: **1,017 passed / 0 failed / 0 errored / 0 skipped**.
+JavaScript: **69 passed / 0 failed / 0 skipped / 0 cancelled**. Desktop drawing
+checks and 390px mobile layout passed, with no console warnings/errors. macOS
+remains untested; cloud Actions remain manual-only. Read-only preview:
+`http://127.0.0.1:18770/orderflow-workspace.html`.
+
+Real campaign `campaign-20261008T121012Z-66e4ba33` audited the preserved Practice
+market archive: 35,662 receipts, 42,973 trade volume, unchanged source bytes.
+It returned 54 labeled observations / one research session / insufficient data.
+No model fitted or selected; no holdout consumed. Campaign/report hash bindings
+pass. These archived observations are exploratory and do not certify live depth.
+
+No new `reports/orderflow/` capture has appeared at this checkpoint. The user
+previously offered to start `Collect-Orderflow-Research.cmd`; credentials remain
+local. Inspect resulting files directly. After a finalized capture, the new
+`Analyze-Orderflow-Research.cmd` audits the newest capture only; it does not
+silently fall back past incomplete evidence. Multiple finalized captures can be
+combined with explicit `--input` arguments. Costs and the 15-session minimum stay
+explicit; adding repeated copies cannot create independent evidence.
+
+The entire four-phase project is **not yet accepted**. Remaining: real synchronized
+capture validation, at least 15 distinct labeled sessions, versioned research/
+shadow sampling and gap-readiness parity, fresh shadow evaluation, actual external
+TradingView study/options sources, remaining advanced chart parity, explicit model
+and strategy-geometry promotion, and complete provider-managed Practice certification.
+The current minute-poll shadow observer does not claim first-receipt training
+sample parity. Do not wire its scores into execution under this checkpoint.
+
+Trading, risk and order logic unchanged. No authenticated provider action,
+account arming, runtime database modification, or alteration of prior evidence.
+New campaign outputs and visual proofs stay ignored; no runtime data is published.
+
 ## Flow workspace offline verification - October 8, 2026, 01:53 HST
 
 Branch `codex/orderflow-neural-workspace`, based on `fd703bb`; implementation

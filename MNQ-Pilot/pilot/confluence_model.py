@@ -311,23 +311,31 @@ def predict(model: Mapping[str, object], features: Mapping[str, object]) -> dict
             "directional_score": 2.0 * probability - 1.0}
 
 
+def validate_shadow_artifact(value: Mapping[str, object]) -> dict:
+    """Validate the frozen wrapper independently of data readiness or inference."""
+    if not isinstance(value, Mapping) or value.get('artifact_kind') != 'confluence_shadow_model':
+        raise ModelError('frozen shadow artifact required')
+    artifact = dict(value)
+    claimed = artifact.pop("artifact_sha256", None)
+    actual = hashlib.sha256(json.dumps(artifact, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+    if (claimed != actual or artifact.get("status") != "research_shadow_only"
+            or artifact.get("promotion_eligible") is not False
+            or type(artifact.get("schema_version")) is not int or artifact["schema_version"] != 1
+            or type(artifact.get("threshold")) not in (int, float)
+            or not 0.5 <= artifact["threshold"] < 1
+            or not isinstance(artifact.get("model"), dict)):
+        raise ModelError("invalid shadow artifact")
+    model = validate_model(artifact["model"])
+    if artifact.get("feature_names") != model["feature_names"]:
+        raise ModelError("shadow artifact feature identity does not match model")
+    return {**artifact, 'artifact_sha256': claimed}
+
+
 def shadow_score(model: Mapping[str, object], features: Mapping[str, object], *, threshold: float | None = None) -> dict:
     """Return a typed research observation; it contains no executable order fields."""
     if model.get("artifact_kind") == "confluence_shadow_model":
-        artifact = dict(model)
-        claimed = artifact.pop("artifact_sha256", None)
-        # Research artifacts use the shared ASCII canonical JSON contract.
-        actual = hashlib.sha256(json.dumps(artifact, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
-        if (claimed != actual or artifact.get("status") != "research_shadow_only"
-                or artifact.get("promotion_eligible") is not False
-                or type(artifact.get("schema_version")) is not int or artifact["schema_version"] != 1
-                or type(artifact.get("threshold")) not in (int, float)
-                or not 0.5 <= artifact["threshold"] < 1
-                or not isinstance(artifact.get("model"), dict)):
-            raise ModelError("invalid shadow artifact")
+        artifact = validate_shadow_artifact(model)
         model = validate_model(artifact["model"])
-        if artifact.get("feature_names") != model["feature_names"]:
-            raise ModelError("shadow artifact feature identity does not match model")
         threshold = artifact["threshold"] if threshold is None else threshold
     threshold = _number(0.55 if threshold is None else threshold, "threshold")
     if not 0.5 <= threshold < 1:

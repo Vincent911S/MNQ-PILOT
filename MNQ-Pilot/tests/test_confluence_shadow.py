@@ -18,6 +18,7 @@ class ShadowGateTests(unittest.TestCase):
         self.artifact = {'schema_version': 1, 'artifact_kind': 'confluence_shadow_model',
                          'status': 'research_shadow_only', 'promotion_eligible': False,
                          'feature_names': ['x'], 'threshold': .6, 'model': model}
+        self.artifact.update(feature_version=VERSION, contract_ids=['MNQ-test'], evaluation_sessions=['2026-10-07'])
         self.artifact['artifact_sha256'] = hashlib.sha256(json.dumps(self.artifact, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
         self.document = {'version': VERSION, 'status': 'live', 'as_of': NOW.isoformat(),
                          'source': {'contract_id': 'MNQ-test', 'connection_id': 'test',
@@ -46,6 +47,20 @@ class ShadowGateTests(unittest.TestCase):
     def test_model_or_artifact_tampering_rejected(self):
         broken = deepcopy(self.artifact); broken['threshold'] = .9
         with self.assertRaises(ValueError): observe(broken, self.document, NOW)
+
+    def test_invalid_wrapper_is_rejected_even_when_market_is_unavailable(self):
+        broken = deepcopy(self.artifact); broken['threshold'] = .9
+        with self.assertRaises(ValueError): observe(broken, {'status': 'unavailable'}, NOW)
+
+    def test_model_bindings_and_prior_evaluation_session_block_forward_claim(self):
+        for changes, reason in (({'feature_version': None}, 'MODEL_SOURCE_BINDING_REQUIRED'),
+                                ({'contract_ids': ['other']}, 'MODEL_CONTRACT_MISMATCH'),
+                                ({'evaluation_sessions': ['2026-10-08']}, 'FRESH_POST_EVALUATION_SESSION_REQUIRED'),
+                                ({'evaluation_sessions': []}, 'MODEL_EVALUATION_BOUNDARY_REQUIRED')):
+            artifact = deepcopy(self.artifact); artifact.update(changes)
+            artifact.pop('artifact_sha256')
+            artifact['artifact_sha256'] = hashlib.sha256(json.dumps(artifact, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+            self.assertEqual(observe(artifact, self.document, NOW)['reason'], reason)
         broken = deepcopy(self.artifact); broken['model']['feature_names'] = ['other']
         with self.assertRaises(ValueError): observe(broken, self.document, NOW)
 

@@ -1,5 +1,24 @@
 # Offline confluence and neural research
 
+## Frozen shadow integrity and workflow integration - October 8, 2026
+
+The campaign workflow is documented in [CONFLUENCE-PIPELINE.md](CONFLUENCE-PIPELINE.md).
+Selected artifacts now retain feature version, input contract identities and
+evaluation sessions. Frozen-shadow observation validates the entire wrapper even
+when the market frame is unavailable, requires matching feature/contract identity
+and rejects sessions not later than evaluation. Generic research datasets without
+this binding remain research-only. The runner reads bounded model bytes once,
+copies those exact bytes, and seals observations with a final hash/count. The desk
+can distinguish current, stale, invalid and archived shadow evidence.
+
+The dataset's first receipt per minute differs from shadow's first available
+poll per minute. Dataset labels crossing more than ten seconds of observed
+silence are censored, while later observed-prefix rows may remain exploratory;
+shadow blocks noncontiguous coverage. Silence does not prove exchange data loss.
+This checkpoint does not change that research method or claim sampling/readiness
+parity. A shared versioned policy and fresh forward evaluation remain prerequisites
+for any activation. No selected model exists for the current one-session archive.
+
 This is an isolated research challenger, not a new trading strategy. It neither
 imports broker transport nor changes existing strategies, account limits, Practice
 arming or execution. A scored direction is an observation, never an order.

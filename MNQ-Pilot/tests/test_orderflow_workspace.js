@@ -87,6 +87,16 @@ test('TradingView reference overlay requires supplied source, identity and avail
   assert.deepEqual(plain(api.tradingViewReference({...reference,source:'Local'},'MNQZ6','2026-10-08T18:02:00Z',first,last)),[]);
 });
 
+test('pipeline progress keeps absent evidence unavailable and supplied zero distinct',()=>{
+  const missing=plain(api.pipelinePresentation(null,null));
+  assert.equal(missing.status,'unavailable');assert.equal(missing.sessions,null);assert.equal(missing.observations,null);
+  const supplied=plain(api.pipelinePresentation({schema_version:1,status:'collecting',campaign_id:'campaign-1',source_counts:{recorded:4,unknown:null},eligible_sessions:0,required_sessions:15,observations:0,blockers:['Need more independent sessions'],research_report:null},{status:'waiting',observations:0}));
+  assert.equal(supplied.sessions,0);assert.equal(supplied.required,15);assert.equal(supplied.observations,0);
+  assert.deepEqual(supplied.sources,[['recorded',4]]);assert.equal(supplied.blockers[0],'Need more independent sessions');assert.equal(supplied.shadow.status,'waiting');
+  const recorded=plain(api.pipelinePresentation({schema_version:1,status:'evaluated',research_report:'confluence/campaign-1/report.json'},null));
+  assert.equal(recorded.report,'confluence/campaign-1/report.json');
+});
+
 test('workspace assets expose evidence and local chart controls without broker controls',()=>{
   const script=fs.readFileSync(path.join(__dirname,'..','dist','orderflow-workspace.js'),'utf8');
   const html=fs.readFileSync(path.join(__dirname,'..','dist','orderflow-workspace.html'),'utf8');

@@ -151,7 +151,7 @@ class WorkspaceRepository:
             chosen = next((pair for pair in runs if pair[0].name == selected), None) if selected else next(iter(runs), None)
             if chosen is None:
                 result = empty_document('No recorded market receipts' if selected is None else 'Run not found')
-                return {**result, 'runs': summaries}
+                return self._workflow({**result, 'runs': summaries}, now)
             path, receipt = chosen
             info = receipt.stat()
             if self.key != str(receipt):
@@ -239,7 +239,16 @@ class WorkspaceRepository:
             result['research'] = research_document(self.reports/'confluence')
             result['references'] = context_document(self.reports/'chart-context',
                                                      result['source'].get('contract_id'), at)
-            return result
+            return self._workflow(result, now)
+
+    def _workflow(self, result, now):
+        # Delayed import avoids the pipeline's shared receipt-reader dependency
+        # forming a module initialization cycle. These projections never write.
+        from .confluence_pipeline import pipeline_status
+        from .confluence_status import shadow_status
+        result['pipeline'] = pipeline_status(self.reports)
+        result['shadow'] = shadow_status(self.reports, now)
+        return result
 
 
 def research_document(folder):

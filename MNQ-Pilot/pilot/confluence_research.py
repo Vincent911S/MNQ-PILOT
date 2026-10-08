@@ -463,6 +463,9 @@ def run_research(input_path: str | Path, output_dir: str | Path, *, max_trials: 
         baseline_model = validate_model(trained[baseline["fit_key"]])
         frozen_model = {"schema_version": 1, "artifact_kind": "confluence_shadow_model",
                         "status": "research_shadow_only", "dataset_sha256": metadata["dataset_sha256"],
+                        "feature_version": metadata["source"].get("feature_version"),
+                        "contract_ids": sorted({record.contract_id for record in records}),
+                        "evaluation_sessions": list(split["sessions"]),
                         "training_sessions": split["session_dates"]["train"],
                         "validation_sessions": split["session_dates"]["validation"],
                         "feature_names": selected["features"], "threshold": selected["threshold"],
