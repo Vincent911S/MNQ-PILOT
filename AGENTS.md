@@ -1,5 +1,26 @@
 # MNQ PILOT engineering instructions
 
+## Updated model routing - October 8, 2026
+
+Use GPT-6 Sol as the default for normal implementation, UI, tests, documentation
+and Git, superseding older GPT-5.6 Sol defaults. Use GPT-6 Astra Low or higher
+for architecture/acceptance responsibilities; Astra Medium or higher for research
+methodology, data integrity, concurrency and execution/risk boundaries. Sol High
+is not a substitute for an Astra-required task. The lead controller chooses the
+lowest-cost capable model per task; this is not a blanket Astra minimum for all
+subagents. Use Astra Low when its judgment is needed, Sol when sufficient, and
+specialization only where it adds value; no routine multi-agent overhead.
+
+## Approved order-flow/neural workspace - October 8, 2026
+
+The user approves the four phases in docs/ORDERFLOW-NEURAL-WORKSPACE.md through
+implementation, verification and feature publication, without per-increment stops.
+Include a cohesive local chart workspace, traded-volume footprints/profiles and
+evidence-based liquidity levels. Never identify institutions from anonymous depth.
+Neural challengers may train/evaluate in research; live promotion, paid data/service
+activation and exact local Practice arming remain explicit gates. Preserve existing
+account limits, strategy behavior, runtime evidence and fail-closed execution.
+
 ## Approved bounded overnight Practice profile - October 6, 2026
 
 The user approves six total attempts per trading day and a maximum six-hour run

@@ -1,5 +1,62 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Flow workspace offline verification - October 8, 2026, 01:53 HST
+
+Branch `codex/orderflow-neural-workspace`, based on `fd703bb`; implementation
+checkpoint is the commit containing this section. The common chart toolkit,
+receipt-based market workspace, synchronized market-only collector, bounded
+confluence/neural research and frozen-model shadow observer are implemented.
+See [full build report and file ownership](ORDERFLOW-NEURAL-WORKSPACE.md),
+[tool parity](CHART-TOOL-PARITY.md), and [methodology](CONFLUENCE-RESEARCH.md).
+
+Final local checks: 996 Python passed / 0 failed / 0 errored / 0 skipped;
+66 JavaScript passed / 0 failed / 0 skipped / 0 cancelled. macOS untested.
+Browser desktop/mobile checks passed; cloud Actions remain manual-only.
+Preview is the read-only server on port 18770 at `/orderflow-workspace.html`.
+
+The last Practice archive replays 35,662 receipts into 55 candles with verified
+final bytes; original evidence unchanged. Research has 54 labeled observations,
+one censored ending and only one session, so evaluation returns insufficient data
+without selecting a model. New live/provider or profitability claims are unwarranted.
+
+User said they will start `Collect-Orderflow-Research.cmd`; at this checkpoint no
+new capture directory had appeared. Inspect `reports/orderflow/` for its result
+without asking for credentials or repeatedly asking the user to report completion.
+Do not treat the archived preview as a live capture. The collector has no account
+endpoints or order permission. Keep the original Practice executor disarmed.
+
+Outstanding: live capture verification, 15+ independent-session research,
+fresh frozen-model shadow evidence, actual TradingView study source, options
+context source, full advanced drawing parity, model/geometry promotion review,
+and full provider-managed Practice certification. Phase 4 is not complete and
+the four-phase buildout is not fully accepted. Continue these gates without
+resetting prior attempts/losses or bypassing execution protections.
+
+No trading/risk/order rules, runtime databases or prior run files changed.
+Feature publication only; no merge. Runtime evidence and screenshots stay ignored.
+
+## Order-flow/neural workspace authorized; prior trade reconciled - October 8 HST
+
+User approves the full four-phase buildout in ORDERFLOW-NEURAL-WORKSPACE.md,
+including custom local charting tools, real trade footprints/profiles, multi-factor
+research and neural shadow candidates. Implementation is on
+`codex/orderflow-neural-workspace` from `fd703bb`. The controller selects GPT-6 Sol
+for scoped implementation and Astra for methodology/integrity/execution review.
+Full TradingView-equivalent charting is an acceptance target, not a current claim.
+Actual TradingView VWAP values require a verified source; locally computed values
+must not be relabeled. No new model or broker execution is activated by this work.
+
+The prior Channel10 trade is now financially reconciled using two fresh read-only
+broker rounds: 10 MNQ short 31,151.25, native stop fill 31,160.75, gross -190.00,
+costs 12.20, net -202.20. The target was cancelled and both rounds confirmed empty
+positions/open orders. The preserved resolution identifies interrupted management,
+excluded from automated-strategy rankings but included in actual cumulative P&L.
+Original run artifacts are unchanged and reservation bytes are archived. One
+attempt/one loss count for the session; cumulative recorded net is +253.40.
+Approval remains disarmed. This is not proof of complete automated management.
+
+Sections below are historical checkpoints and are superseded by this state.
+
 ## Channel10 acknowledged parent requires recovery - October 8, 2026 HST
 
 The overnight run halted at 00:30:02 HST after one acknowledged 10-MNQ Channel10

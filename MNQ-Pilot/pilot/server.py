@@ -578,6 +578,8 @@ class App:
             self.engine.save();return {'ok':True}
 
 def handler(app):
+    from .orderflow_service import WorkspaceRepository
+    orderflow_workspace = WorkspaceRepository(app.root/'reports')
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*args):pass
         def valid_host(self):return self.headers.get('Host') in [f'127.0.0.1:{self.server.server_port}',f'localhost:{self.server.server_port}']
@@ -590,6 +592,21 @@ def handler(app):
         def do_GET(self):
             if not self.valid_host():self.respond(403,{'error':'Local access only'});return
             parsed=urlparse(self.path)
+            if parsed.path in ('/api/orderflow-workspace', '/api/practice-desk'):
+                values = parse_qs(parsed.query, keep_blank_values=True)
+                try:
+                    if set(values)-{'run'} or len(values.get('run', [])) > 1:
+                        raise ValueError('Invalid query')
+                    selected = values.get('run', [None])[0]
+                    if parsed.path == '/api/orderflow-workspace':
+                        result = orderflow_workspace.document(selected)
+                    else:
+                        from .practice_desk import practice_document
+                        result = practice_document(app.root/'reports'/'practice-runs', selected)
+                    self.respond(200, result)
+                except (OSError, ValueError, KeyError, TypeError):
+                    self.respond(503, {'error': 'Evidence unavailable or invalid'})
+                return
             if parsed.path=='/api/forward-paper':
                 values=parse_qs(parsed.query,keep_blank_values=True)
                 try:
@@ -645,6 +662,9 @@ def handler(app):
                                  'version':'0.7.0','settings':asdict(app.engine.cfg),'recent_events':app.journal.recent()});return
             if self.path=='/api/session':self.respond(200,{'token':app.token});return
             files={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','application/javascript'),'/backtest.js':('backtest.js','application/javascript'),'/desk.js':('desk.js','application/javascript'),'/forward-panel.js':('forward-panel.js','application/javascript'),'/neuron-field.js':('neuron-field.js','application/javascript'),'/interactive-chart.js':('interactive-chart.js','application/javascript'),'/vendor/lightweight-charts.js':('vendor/lightweight-charts.js','application/javascript'),'/style.css':('style.css','text/css')}
+            files.update({('/'+name): (name, 'text/html; charset=utf-8' if name.endswith('.html') else 'text/css' if name.endswith('.css') else 'application/javascript')
+                          for name in ('orderflow-workspace.html', 'orderflow-workspace.css', 'orderflow-workspace.js',
+                                       'chart-tools.js', 'chart-indicators.js', 'practice-desk.html', 'practice-desk.css', 'practice-desk.js')})
             if self.path not in files:self.respond(404,{'error':'Not found'});return
             name,ctype=files[self.path];self.respond(200,(app.root/'dist'/name).read_bytes(),ctype)
         def do_POST(self):

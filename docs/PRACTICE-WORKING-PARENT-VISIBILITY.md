@@ -34,6 +34,15 @@ and restoration of normal cancellation at the original 15-second deadline.
 
 ## Live recovery status
 
+Update at 00:47 HST October 8: the user completed fresh read-only recovery. Two
+consistent rounds verify the 10-MNQ short filled at 31,151.25 and its native stop
+closed at 31,160.75. Gross -190.00, total costs 12.20, net -202.20; target cancelled,
+no remaining positions/orders. Version-5 interrupted-management resolution was
+appended and verified; original files remain byte-identical, reservation archived.
+The loss counts in the cumulative account ledger and daily limits, but not in
+automated-strategy performance. Execution remains disarmed. This supersedes the
+pending-recovery description below; it does not prove v15 full-trade management.
+
 The saved FINAL is review_required, not reconciled flat: one attempt, no recorded
 fill/closed trade. At that last read, the parent was working and no position was
 visible. It may have filled or changed after shutdown. Automatic entry-expiry

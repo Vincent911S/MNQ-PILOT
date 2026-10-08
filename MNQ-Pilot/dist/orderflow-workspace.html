@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Read-only MNQ traded-volume, liquidity, agent, and research evidence workspace.">
+  <title>MNQ PILOT · Order-flow workspace</title>
+  <link rel="stylesheet" href="orderflow-workspace.css">
+  <script src="vendor/lightweight-charts.js" defer></script>
+  <script src="chart-indicators.js" defer></script>
+  <script src="chart-tools.js" defer></script>
+  <script src="orderflow-workspace.js" defer></script>
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="MNQ Pilot home"><span class="brand-mark">M</span><span><small>MNQ PILOT</small><strong>Flow workspace</strong></span></a>
+      <div class="top-actions">
+        <label class="run-control" for="run-picker"><span>Evidence run</span><select id="run-picker"><option value="">Latest available</option></select></label>
+        <a class="desk-link" href="practice-desk.html">Practice desk <span aria-hidden="true">↗</span></a>
+      </div>
+    </header>
+
+    <section id="state-banner" class="state-banner unavailable" aria-live="polite">
+      <div><span id="state-dot" class="state-dot"></span><strong id="state-title">WAITING FOR EVIDENCE</strong><span id="state-scope" class="chip">READ ONLY</span></div>
+      <p id="state-reason">No order-flow workspace snapshot has been received. Values are not inferred.</p>
+      <dl class="source-strip">
+        <div><dt>Contract</dt><dd id="source-contract">—</dd></div><div><dt>Provider</dt><dd id="source-provider">—</dd></div>
+        <div><dt>Run</dt><dd id="source-run">—</dd></div><div><dt>Observed</dt><dd id="source-window">—</dd></div>
+        <div><dt>Snapshot</dt><dd id="snapshot-time">—</dd></div>
+      </dl>
+    </section>
+
+    <section class="workspace-grid">
+      <article class="card chart-card">
+        <div class="card-heading chart-heading">
+          <div><span class="eyebrow">RECORDED MARKET EVIDENCE</span><h1 id="chart-title">MNQ · candles and traded volume</h1></div>
+          <div class="chart-actions"><label>Interval<select id="chart-frame"><option value="1">1m</option><option value="3">3m</option><option value="5">5m</option><option value="15">15m</option><option value="30">30m</option><option value="60">1h</option></select></label><label>Chart<select id="chart-type"><option value="candle">Candles</option><option value="line">Line</option></select></label><button id="zoom-in" class="tool" type="button" aria-label="Zoom in">＋</button><button id="zoom-out" class="tool" type="button" aria-label="Zoom out">−</button><button id="chart-fit" class="tool" type="button">Fit</button></div>
+        </div>
+        <div class="tool-shelf"><div class="tool-set"><label for="drawing-tool">Draw</label><select id="drawing-tool" aria-label="Drawing tool"><optgroup label="Inspect"><option value="pan">Explore / select</option></optgroup><optgroup label="Lines"><option value="level">Horizontal line</option><option value="vertical">Vertical line</option><option value="trend">Trend line</option><option value="ray">Ray</option><option value="extended">Extended line</option><option value="channel">Parallel channel</option></optgroup><optgroup label="Shapes and analysis"><option value="rectangle">Rectangle zone</option><option value="note">Text note</option><option value="fib">Fibonacci retracement</option><option value="fibext">Fibonacci extension</option><option value="measure">Price / time measure</option><option value="long">Long risk / reward</option><option value="short">Short risk / reward</option></optgroup></select><button id="drawing-undo" class="tool" type="button" title="Undo drawing change" aria-label="Undo drawing change">↶</button><button id="drawing-redo" class="tool" type="button" title="Redo drawing change" aria-label="Redo drawing change">↷</button><button id="drawing-delete" class="tool" type="button" title="Delete selected drawing" aria-label="Delete selected drawing">Delete</button><button id="drawing-edit-a" class="tool" type="button">Move A</button><button id="drawing-edit-b" class="tool" type="button">Move B</button><button id="drawing-edit-c" class="tool" type="button">Move C</button></div><div class="tool-set"><label title="Drawing color">Color <input id="drawing-color" type="color" value="#c084fc"></label><label>Width <select id="drawing-width"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label><label>Line <select id="drawing-style"><option value="solid">Solid</option><option value="dash">Dash</option><option value="dot">Dot</option></select></label><label class="check"><input id="drawing-magnet" type="checkbox"> Magnet OHLC</label><button id="drawing-lock" class="tool" type="button">Lock</button><button id="drawing-hide" class="tool" type="button">Hide</button><label>R:R <input id="drawing-rr" type="number" min="0.25" max="10" step="0.25" value="2" aria-label="Risk reward ratio"></label><label>Note <input id="drawing-note" type="text" maxlength="180" placeholder="Annotation text"></label></div></div>
+        <details class="study-controls"><summary>Display indicators · SMA / EMA / Bollinger / RSI / ATR / VWAP</summary><div class="study-options"><label><input id="study-sma" type="checkbox"> SMA <input id="period-sma" type="number" value="20" min="2" max="200" aria-label="SMA period"></label><label><input id="study-ema" type="checkbox"> EMA <input id="period-ema" type="number" value="20" min="2" max="200" aria-label="EMA period"></label><label><input id="study-bb" type="checkbox"> Bollinger <input id="period-bb" type="number" value="20" min="2" max="200" aria-label="Bollinger period"></label><label><input id="study-rsi" type="checkbox"> RSI <input id="period-rsi" type="number" value="14" min="2" max="200" aria-label="RSI period"></label><label><input id="study-atr" type="checkbox"> ATR <input id="period-atr" type="number" value="14" min="2" max="200" aria-label="ATR period"></label><label><input id="study-vwap" type="checkbox"> Observed VWAP + bands <input id="vwap-band" type="number" value="1" min="0" max="4" step="0.25" aria-label="VWAP standard deviation multiplier"></label><label><input id="study-tv-vwap" type="checkbox"> TradingView VWAP reference</label></div><p id="study-status">Studies use only received bars and exact trade VWAP fields when available. Warmup and gaps remain unfilled.</p><p id="tv-vwap-status">TradingView VWAP values not connected.</p></details>
+        <div class="level-legend" aria-label="Automatic chart levels"><span class="poc">POC <b id="legend-poc">—</b></span><span class="vah">VAH <b id="legend-vah">—</b></span><span class="val">VAL <b id="legend-val">—</b></span><span class="vwap">Observed VWAP <b id="legend-vwap">—</b></span></div>
+        <div id="chart-shell" class="chart-shell"><div id="price-chart" role="img" aria-label="Recorded MNQ candlestick and traded-volume chart. Select a candle to inspect its recorded footprint minute."></div><canvas id="drawing-layer" aria-hidden="true"></canvas><div id="chart-empty" class="empty-state"><strong>No candle evidence</strong><span>The selected run has no valid recorded candles.</span></div></div>
+        <div id="study-panels" class="study-panels" hidden><div id="rsi-panel" class="study-panel" hidden><strong id="rsi-label">RSI —</strong><canvas id="rsi-canvas" aria-label="RSI study"></canvas></div><div id="atr-panel" class="study-panel" hidden><strong id="atr-label">ATR —</strong><canvas id="atr-canvas" aria-label="ATR study"></canvas></div></div>
+        <div class="chart-footer"><span id="chart-readout" aria-live="polite">Drag to pan · scroll or pinch to zoom · select a candle for its footprint</span><span id="drawing-hint">Select a drawing tool to annotate this contract locally.</span></div>
+        <div class="drawing-drawer"><div><strong>Local drawings</strong><small id="drawing-scope">Saved on this device by contract and run</small></div><div id="drawing-list" class="drawing-list"><span class="muted">No saved drawings</span></div><button id="clear-drawings" class="clear-button" type="button">Clear all</button></div>
+      </article>
+
+      <aside class="right-rail">
+        <article class="card profile-card">
+          <div class="card-heading"><div><span class="eyebrow">TRADED VOLUME PROFILE</span><h2>Observed price distribution</h2></div><span class="chip observed">OBSERVED TRADES ONLY</span></div>
+          <p id="profile-summary" class="subcopy">No profile evidence.</p>
+          <div id="profile-chart" class="profile-chart" aria-label="Horizontal traded-volume profile"><p class="empty-copy">No profile levels</p></div>
+        </article>
+        <article class="card liquidity-card">
+          <div class="card-heading"><div><span class="eyebrow">VISIBLE LIQUIDITY</span><h2>Anonymous depth</h2></div><span id="liquidity-status" class="chip">UNAVAILABLE</span></div>
+          <p id="liquidity-basis" class="subcopy">No measured depth evidence. Visible orders are never attributed to institutions.</p>
+          <div id="liquidity-list" class="liquidity-list"><p class="empty-copy">No observed levels</p></div>
+        </article>
+      </aside>
+    </section>
+
+    <section class="analysis-grid">
+      <article id="footprint-panel" class="card footprint-card">
+        <div class="card-heading footprint-heading"><div><span class="eyebrow">TRADED-VOLUME FOOTPRINT</span><h2>Price × minute</h2></div><label for="footprint-picker">Minute<select id="footprint-picker"><option value="">No minutes</option></select></label></div>
+        <div id="footprint-meta" class="footprint-meta"><span>Total —</span><span>Buy —</span><span>Sell —</span><span>Unknown —</span><span>Delta —</span></div>
+        <div class="table-wrap"><table><caption class="sr-only">Recorded traded volume by price for the selected minute</caption><thead><tr><th scope="col">Price</th><th scope="col">Buy</th><th scope="col">Sell</th><th scope="col">Unknown</th><th scope="col">Total</th><th scope="col">Delta</th></tr></thead><tbody id="footprint-rows"><tr><td colspan="6" class="empty-cell">No footprint evidence</td></tr></tbody></table></div>
+        <p class="boundary-note">Side classification follows recorded trade evidence. Unknown-side volume is retained and is never reassigned.</p>
+      </article>
+      <article class="card feature-card">
+        <div class="card-heading"><div><span class="eyebrow">FEATURE READINESS</span><h2>Evidence-backed factors</h2></div></div>
+        <div id="feature-grid" class="feature-grid"><p class="empty-copy">No feature evidence</p></div>
+      </article>
+    </section>
+
+    <section class="lower-grid">
+      <article class="card">
+        <div class="card-heading"><div><span class="eyebrow">OBSERVATIONAL RUNTIME</span><h2>Agent work inspectors</h2></div><span class="chip">RECORDED WORK</span></div>
+        <div id="agent-grid" class="agent-grid"><p class="empty-copy">No agent observations</p></div>
+      </article>
+      <article class="card research-card">
+        <div class="card-heading"><div><span class="eyebrow">RESEARCH BOUNDARY</span><h2>Model and trial evidence</h2></div><span id="research-status" class="chip">UNAVAILABLE</span></div>
+        <p id="research-reason" class="subcopy">No research report is attached to this snapshot.</p>
+        <div id="research-report" class="research-report"><p class="empty-copy">No trained or evaluated model is claimed.</p></div>
+        <div class="guardrail">Research results cannot arm an account, route an order, replace a strategy, or promote themselves.</div>
+      </article>
+      <article class="card practice-card">
+        <div class="card-heading"><div><span class="eyebrow">SEPARATE BROKER EVIDENCE</span><h2>Cumulative Practice</h2></div><span id="practice-status" class="chip">LOADING</span></div>
+        <div class="practice-metrics"><div><span>Closed net</span><strong id="practice-net">—</strong></div><div><span>Trades</span><strong id="practice-trades">—</strong></div><div><span>Day net</span><strong id="practice-day">—</strong></div><div><span>Drawdown room</span><strong id="practice-room">—</strong></div></div>
+        <p id="practice-note" class="subcopy">Waiting for the read-only Practice summary.</p>
+        <a class="practice-link" href="practice-desk.html">Open full Practice evidence <span aria-hidden="true">→</span></a>
+      </article>
+    </section>
+
+    <footer><span>Local read-only evidence workspace</span><span id="execution-boundary">Execution · DISARMED</span><span>Market observations do not identify institutions</span></footer>
+  </main>
+</body>
+</html>

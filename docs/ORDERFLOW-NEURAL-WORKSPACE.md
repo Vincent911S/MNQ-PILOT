@@ -1,0 +1,127 @@
+# Order-flow and neural workspace
+
+Approved October 8, 2026, Pacific/Honolulu. Starting checkpoint `fd703bb`;
+branch `codex/orderflow-neural-workspace`. The user approves the complete four-phase
+buildout, including a cohesive local chart workspace, footprint, volume profile,
+multi-factor research, neural challengers and integrated Practice certification.
+This supersedes stopping after each increment within this scope. It does not
+waive actual provider evidence, local account arming or existing risk limits.
+
+## Architecture contract
+
+Reuse M2 empirical depth, typed trade provenance, M6 research artifacts and the
+existing deterministic Practice execution boundary. No LLM broker access. New
+models remain research/shadow candidates until independently evaluated and
+explicitly promoted. Current strategies and account limits remain unchanged.
+The user has authorized research methodology design within this scope.
+
+1. Evidence and charting: receipt-aware candles, traded-volume footprint/profile,
+   measured visible liquidity, typed feature availability and chart annotations.
+   Do not reconstruct footprints from OHLCV or label visible orders institutional.
+   Provider-side trade classification and estimates remain distinguishable.
+2. Multi-factor research: bounded, reproducible trials; chronological development,
+   validation and held-out evaluation; costs, failed trials and provenance retained.
+   Options gamma requires supplied point-in-time options data. Missing gamma or
+   independent depth evidence stays unavailable, never zero or backfilled.
+3. Neural challengers: deterministic seeded training, train-only scaling, baseline
+   comparison, immutable model artifacts and explicit shadow status. Continuous
+   collection does not mean automatic live weight updates or model promotion.
+4. Practice integration: structured model proposals with evidence identity and
+   readiness, deterministic promotion/authorization gate and broker reconciliation.
+   Actual certification requires controlled provider fills/protection/recovery;
+   offline tests or a profitable backtest cannot certify this.
+
+## Acceptance
+
+- Same input prefix produces identical live/replay chart/features; no future data.
+- Unknown side, gaps, reconnect, stale depth and mixed identities stay explicit.
+- Profile volume equals included trade volume; footprint rows retain unknown volume.
+- UI is local/read-only, usable on phone/desktop, and shows actual agent work.
+- Research models cannot import broker transport, arm accounts or replace strategies.
+- Full local tests, relevant frontend tests, artifact replay and visual checks pass.
+- Commit/push reviewed source and documentation only; manual-only Actions unchanged.
+
+## Status
+
+October 8, 2026: chart/research software implemented and offline verified; the
+four-phase program is **not fully accepted**. Phase 1 has a working archived-data
+workspace and a market-only collector pending its first authenticated live check.
+Phases 2-3 provide a bounded exploratory search, seeded neural/linear models and
+a frozen-artifact shadow observer; independent multi-session data is still needed.
+Phase 4 remains gated: no model is promoted, no new strategy geometry is approved,
+and complete provider trade management is not certified. The existing Practice
+runner is not wired to neural outputs. These are outstanding acceptance tasks,
+not completed or bypassed gates.
+
+## Delivered components
+
+- `pilot/orderflow_workspace.py` projects same-identity trade receipts with the
+  existing Market candle/profile arithmetic. Buy/sell/unknown footprint volume,
+  partial-session profile, exact cumulative received-trade VWAP and dispersion,
+  typed factor readiness and anonymous empirical depth remain explicit.
+- `pilot/orderflow_service.py` is a bounded read-only archive/live-prefix reader.
+  It verifies final bytes and hashes, preserves malformed evidence and cannot
+  recover an invalid epoch silently. Snapshot polling does not mutate depth state.
+- `pilot/orderflow_collect.py` records trades, quotes and depth on one market-only
+  connection. Default 30 minutes/one million events; bounded future-clock wait,
+  subscription and heartbeat checks; no account endpoints, orders or reconnect.
+- `pilot/confluence_dataset.py` creates causal one-minute observations and future
+  trade markouts with explicit censoring. Markouts are not fills or account P&L.
+- `pilot/confluence_model.py` / `confluence_research.py` implement the methodology
+  in [Confluence research](CONFLUENCE-RESEARCH.md). `confluence_shadow.py` consumes
+  frozen models only on fresh, complete, versioned observations; no order interface.
+- `pilot/chart_context.py` validates supplied point-in-time TradingView VWAP and
+  options-context references. This is an interchange boundary, not a working
+  TradingView study API connection. No callable TradingView tools were available
+  in this session. Gamma is unavailable without an actual options dataset.
+- `/orderflow-workspace.html` and `/api/orderflow-workspace` are available in both
+  the application and the separate read-only desk. Cumulative Practice totals are
+  visible alongside market/research evidence. Historical account snapshots are
+  labeled stopped and are not presented as current exposure verification.
+- The [chart tool matrix](CHART-TOOL-PARITY.md) records delivered common tools and
+  remaining advanced tools. Full TradingView feature parity is not claimed.
+
+## Verification evidence
+
+Windows: **996 Python passed, 0 failed/errored/skipped**; **66 JavaScript passed,
+0 failed/skipped/cancelled**. macOS was not run; cloud Actions remain manual-only.
+The first sandboxed suite encountered temporary-directory permission failures;
+the complete suite passed with normal Windows temporary-file access.
+
+Read-only replay of preserved `practice-run-20261008T093612Z-58dc3aa0` verified
+35,662 receipts / 14,818,947 bytes, 55 candles, 42,973 included trade volume,
+515 profile levels and final observed-segment VWAP 31,207.69706559933. Twenty-seven
+legacy receipts required conservative availability derived from the maximum of
+their original processing/event/receipt timestamps. Their original bytes were
+not changed; this is explicitly not proof of the old runtime's timing parity.
+The final raw hash was verified by the archive reader.
+
+Dataset construction produced 54 future-markout observations and one censored
+ending. The real-data research check returned `insufficient_data`: one futures
+session versus the required 15. No model was selected or holdout consumed.
+The actual dataset/report remain ignored local evidence in `reports/orderflow-build`
+and `reports/confluence/acceptance-20261008`.
+
+Browser checks verified real archived candles/profile, rectangle placement and
+anchor dragging, undo, text persistence across reload, zoom/fit, interval changes,
+EMA/RSI/VWAP controls and the 390px mobile layout without document overflow.
+No console warnings/errors were observed. All QA annotations are local browser
+objects with no research or broker authority. See the saved desktop screenshot
+in `MNQ-Pilot/reports/orderflow-build/chart-desktop.jpg`.
+
+## Resume and acceptance gates
+
+1. Inspect the user's first `Collect-Orderflow-Research.cmd` result directly in
+   `reports/orderflow/`; verify acknowledgements, feed ages, quantities, depth
+   quality, candle updates and final hash. Preserve incomplete captures too.
+2. Collect sufficient independent sessions, evaluate chronological challengers
+   and realistic account behavior, then gather fresh frozen-model forward shadow
+   evidence. Single-split exploratory markouts do not replace M6 walk-forward or
+   prop-account simulation and do not establish alpha.
+3. Connect actual TradingView study/export values with contract, anchor/settings
+   and point-in-time availability. Keep partial locally calculated VWAP separate.
+   Supply a licensed point-in-time options source before gamma confluence work.
+4. Review selected-model strategy geometry and promotion, complete deterministic
+   Practice integration tests and obtain exact local account arming. Then verify
+   a complete provider-managed trade, protection, exit and recovery. No automatic
+   model activation, blind order retry or unattended-certification claim.

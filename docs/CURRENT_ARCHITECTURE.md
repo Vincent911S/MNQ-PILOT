@@ -1,5 +1,22 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Observational flow workspace - October 8, 2026 HST
+
+The approved branch adds one read-only market projection shared by archived
+receipt replay, chart APIs and research observation construction. Original trade
+provenance and bounded availability checks feed existing Market arithmetic;
+empirical depth remains provider-unverified. The chart includes local drawings,
+display-only indicators, footprint/profile and cumulative Practice evidence.
+Neural challengers are offline research artifacts and gated shadow observations,
+with no execution adapter or production strategy replacement. The first real
+dataset has insufficient sessions; no model is promoted. External TradingView
+VWAP/options references are separate from calculated features and not yet connected.
+[Components, verification and outstanding gates](ORDERFLOW-NEURAL-WORKSPACE.md).
+
+Existing strategy/risk/order behavior is unchanged by this addition. Full
+automated Practice trade management remains unverified; the previous interrupted
+Channel10 trade has been financially reconciled and preserved.
+
 ## Practice v14 event availability - October 7, 2026 HST
 
 The Practice owner now waits at most one second for a future-dated market event

@@ -148,10 +148,18 @@ def practice_document(root, selected=None, now=None):
 
 def make_handler(root=ROOT):
     root = Path(root)
+    from .orderflow_service import WorkspaceRepository
+    workspace = WorkspaceRepository(root/'reports')
     assets = {'/': ('practice-desk.html', 'text/html'),
               '/practice-desk.html': ('practice-desk.html', 'text/html'),
               '/practice-desk.js': ('practice-desk.js', 'text/javascript'),
-              '/practice-desk.css': ('practice-desk.css', 'text/css')}
+              '/practice-desk.css': ('practice-desk.css', 'text/css'),
+              '/orderflow-workspace.html': ('orderflow-workspace.html', 'text/html'),
+              '/orderflow-workspace.js': ('orderflow-workspace.js', 'text/javascript'),
+              '/orderflow-workspace.css': ('orderflow-workspace.css', 'text/css'),
+              '/chart-tools.js': ('chart-tools.js', 'text/javascript'),
+              '/chart-indicators.js': ('chart-indicators.js', 'text/javascript'),
+              '/vendor/lightweight-charts.js': ('vendor/lightweight-charts.js', 'text/javascript')}
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -186,6 +194,8 @@ def make_handler(root=ROOT):
                     self.send(200, practice_document(root/'reports'/'practice-runs', parse_qs(parsed.query).get('run', [None])[0]))
                 elif parsed.path == '/api/forward-paper':
                     self.send(200, forward_document(root/'reports'))
+                elif parsed.path == '/api/orderflow-workspace':
+                    self.send(200, workspace.document(parse_qs(parsed.query).get('run', [None])[0]))
                 else:
                     self.send(404, {'error': 'Not found'})
             except (OSError, ValueError, KeyError, TypeError):

@@ -1,5 +1,17 @@
 # MNQ PILOT migration roadmap
 
+## Order-flow/neural workspace - October 8, 2026 HST
+
+The user-approved four-phase buildout supersedes older stop-before-new-architecture
+notes below within its bounded research/charting scope. Chart tools and the
+observational research/shadow pipeline are implemented; 996 Windows Python and
+66 JavaScript tests pass. Full four-phase acceptance remains open. First live
+synchronized capture, independent multi-session research, actual external VWAP /
+options references, reviewed model promotion and complete provider Practice
+management are distinct gates. No new order behavior is enabled.
+See [phase status and exact next checks](ORDERFLOW-NEURAL-WORKSPACE.md) and
+[chart parity](CHART-TOOL-PARITY.md). Existing M1-M7 history remains preserved.
+
 ## Practice timing reliability - October 7, 2026 HST
 
 V14 repairs the overnight unchanged-quote fault and future-dated signal rejection
