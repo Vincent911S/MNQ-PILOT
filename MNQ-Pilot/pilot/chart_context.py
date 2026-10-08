@@ -77,11 +77,13 @@ def tradingview_vwap(path, contract_id, now):
         if available <= current:
             output.append({k: row[k] for k in ('timestamp', 'available_at', 'value', 'upper', 'lower') if k in row})
     age = (current-stamp(output[-1]['available_at'])).total_seconds() if output else None
+    chart_age = (current-stamp(output[-1]['timestamp'])).total_seconds() if output else None
     return {'status': 'available' if output else 'unavailable', 'source': 'TradingView',
             'capture_method': document['capture_method'], 'source_symbol': document['source_symbol'],
             'contract_id': contract_id, 'settings_id': document['settings_id'], 'anchor': document['anchor'],
             'interval_seconds': document['interval_seconds'], 'age_seconds': age,
-            'recent_reference': age is not None and 0 <= age <= 2,
+            'recent_reference': (age is not None and 0 <= age <= 2 and
+                                 chart_age is not None and 0 <= chart_age <= 2 * document['interval_seconds']),
             'provider_verified': False,
             'values': output[-2000:], 'execution_authorized': False}
 

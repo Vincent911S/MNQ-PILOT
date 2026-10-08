@@ -189,7 +189,7 @@ class ConfluencePipelineTests(unittest.TestCase):
             self.assertIn(result['status'],('research_only','insufficient_data'))
             self.assertFalse(result['promotion_eligible'])
             if result['status']=='research_only':
-                self.assertIn('shared_versioned_gap_and_sampling_parity_required',result['blockers'])
+                self.assertIn('fresh_forward_receipt_policy_evaluation_required',result['blockers'])
             self.assertEqual(pipeline_status(root/'reports')['status'],result['status'])
 
     def test_invalid_costs_do_not_create_campaign(self):

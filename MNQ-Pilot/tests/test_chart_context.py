@@ -39,6 +39,12 @@ class ChartContextTests(unittest.TestCase):
         self.assertFalse(value['provider_verified'])
         self.assertFalse(value['execution_authorized'])
 
+    def test_recent_availability_does_not_make_old_chart_value_fresh(self):
+        old = self.reference()
+        old['values'] = [{'timestamp': (NOW-timedelta(hours=1)).isoformat(),
+                          'available_at': NOW.isoformat(), 'value': 100.}]
+        self.assertFalse(tradingview_vwap(self.write(old), 'MNQ-test', NOW)['recent_reference'])
+
     def test_contract_integrity_anchor_and_band_checks(self):
         path = self.write(self.reference())
         with self.assertRaises(ValueError): tradingview_vwap(path, 'other', NOW)

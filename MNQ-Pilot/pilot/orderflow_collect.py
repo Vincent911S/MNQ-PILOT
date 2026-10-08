@@ -34,6 +34,7 @@ class CaptureProtocol:
         self.feed.connection_id = connection_id
         self.sleep = sleep
         self.depth_sequence = 0
+        self.depth_message_id = 0
         self.depth_ack = False
         self.last_quote = None
         self.pre_ack_depth = 0
@@ -75,8 +76,10 @@ class CaptureProtocol:
             if not 1 <= len(values) <= 10000:
                 raise FeedError('Depth batch limit')
             received = self.clock()
+            self.depth_message_id += 1
+            message_id = self.depth_message_id
             result = []
-            for value in values:
+            for index, value in enumerate(values):
                 payload = _sanitize_depth(value)
                 self.depth_sequence += 1
                 envelope = DepthEnvelope('projectx', self.contract_id, self.connection_id, self.connection_id,
@@ -86,6 +89,9 @@ class CaptureProtocol:
                 phase = 'post_ack' if self.depth_ack else 'pre_ack'
                 self.pre_ack_depth += not self.depth_ack
                 result.append({'kind': 'depth', 'envelope': serialized, 'payload': payload, 'phase': phase,
+                               'transport_batch': {'schema_version': 1, 'local_message_id': message_id,
+                                                   'index': index, 'count': len(values),
+                                                   'basis': 'local_transport_group_not_exchange_atomicity'},
                                'processed_at': self._available(envelope.event_time, received).isoformat()})
             return result
         self.feed.accept(message)

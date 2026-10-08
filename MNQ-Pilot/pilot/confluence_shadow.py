@@ -10,6 +10,7 @@ import time
 import uuid
 
 from .confluence_model import shadow_score, validate_shadow_artifact
+from .confluence_observation import POLICY, ReceiptSampler
 from .domain import stamp, trading_day
 from .orderflow_service import WorkspaceRepository
 from .orderflow_workspace import VERSION
@@ -23,13 +24,21 @@ def observe(artifact, document, now):
     result = {'schema_version': 1, 'status': 'blocked', 'at': now.isoformat(),
               'contract_id': source.get('contract_id'), 'connection_id': source.get('connection_id'),
               'run_id': source.get('run_id'), 'receipt_sha256': source.get('receipt_sha256'),
-              'execution_authorized': False, 'promotion_eligible': False}
+              'execution_authorized': False, 'promotion_eligible': False,
+              'observation_policy': POLICY, 'sample_sha256': document.get('sample_sha256'),
+              'sample_available_at': document.get('as_of'),
+              'receipt_id': source.get('receipt_id'),
+              'sampling_basis': POLICY}
     artifact = validate_shadow_artifact(artifact)
     model = artifact['model']
     result['model_sha256'] = model['model_sha256']
     result['artifact_sha256'] = artifact['artifact_sha256']
     if artifact.get('feature_version') != VERSION or not artifact.get('contract_ids'):
         return {**result, 'reason': 'MODEL_SOURCE_BINDING_REQUIRED'}
+    if artifact.get('observation_policy') != POLICY:
+        return {**result, 'reason': 'MODEL_OBSERVATION_POLICY_MISMATCH'}
+    if document.get('observation_policy') != POLICY or not document.get('sample_sha256'):
+        return {**result, 'reason': 'CAUSAL_RECEIPT_SAMPLE_REQUIRED'}
     if document.get('version') != VERSION or document.get('status') != 'live':
         return {**result, 'reason': 'LIVE_VERSIONED_FRAME_REQUIRED'}
     if not source.get('contract_id') or not source.get('connection_id'):
@@ -38,6 +47,8 @@ def observe(artifact, document, now):
         return {**result, 'reason': 'MODEL_CONTRACT_MISMATCH'}
     if source.get('complete_read') is not True or document.get('coverage', {}).get('contiguous') is not True:
         return {**result, 'reason': 'INCOMPLETE_RECEIPT_COVERAGE'}
+    if document.get('sample_reason'):
+        return {**result, 'reason': document['sample_reason']}
     try:
         at = stamp(document['as_of'])
         last = stamp(source['last_at'])
@@ -62,11 +73,42 @@ def observe(artifact, document, now):
     # Practice plan: selected-model promotion and provider certification are open.
     return {**result, **score, 'reason': 'RESEARCH_SHADOW_ONLY',
             'feature_values': values, 'feature_version': VERSION,
-            'sampling_basis': 'latest_available_prefix_at_first_poll_in_minute; not_receipt_sample_parity',
             'probability_interpretation': 'uncalibrated_model_output_not_probability_of_profit',
             'practice_gate': {'status': 'not_authorized', 'required': [
                 'fresh_independent_forward_evaluation', 'reviewed_strategy_geometry_and_model_promotion',
                 'verified_complete_provider_trade_management', 'current_local_account_source_arming']}}
+
+
+class ShadowSamples:
+    """Bounded handoff from the repository's single reader to its polling owner."""
+    MAX_PENDING = 2048
+
+    def __init__(self):
+        self.sampler = ReceiptSampler()
+        self.pending = []
+
+    def reset(self):
+        if self.pending:
+            raise RuntimeError('Unconsumed shadow samples before source switch')
+        self.sampler.reset()
+
+    def capture(self, engine, record, source):
+        sample = self.sampler.capture(engine, record)
+        if sample is not None:
+            if len(self.pending) >= self.MAX_PENDING:
+                raise RuntimeError('Shadow sample handoff bound exceeded')
+            sample['source'].update(source)
+            self.pending.append(sample)
+
+    def drain(self, document):
+        samples, self.pending = self.pending, []
+        for sample in samples:
+            # A prefix is causal, but incomplete/invalid/archive delivery cannot
+            # become a current forward score. Keep every rejected sample.
+            sample['source']['complete_read'] = document.get('source', {}).get('complete_read') is True
+            if document.get('status') in ('archived', 'invalid', 'unavailable'):
+                sample['status'] = document['status']
+        return samples
 
 
 def run_shadow(root, model_path, *, run_id=None, seconds=300):
@@ -85,10 +127,12 @@ def run_shadow(root, model_path, *, run_id=None, seconds=300):
     output = root/'reports'/'confluence-shadow'/('shadow-'+datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')+'-'+uuid.uuid4().hex[:8])
     output.mkdir(parents=True, exist_ok=False)
     write_once(output/'plan.json', {'schema_version': 1, 'model_file_sha256': frozen_hash,
-               'run_id': run_id, 'seconds': seconds, 'execution_authorized': False})
+               'run_id': run_id, 'seconds': seconds, 'execution_authorized': False,
+               'observation_policy': POLICY})
     with (output/'model.json').open('xb') as handle:
         handle.write(raw_model); handle.flush(); os.fsync(handle.fileno())
-    repository = WorkspaceRepository(root/'reports')
+    samples = ShadowSamples()
+    repository = WorkspaceRepository(root/'reports', receipt_observer=samples)
     previous = None
     count = 0
     reason = 'duration_limit'
@@ -97,21 +141,30 @@ def run_shadow(root, model_path, *, run_id=None, seconds=300):
     try:
         with (output/'observations.jsonl').open('x', encoding='utf-8', newline='\n') as stream:
             while time.monotonic()-start < seconds:
+                document = repository.document(run_id)
+                # Replay can be slow: delivery freshness is measured after it,
+                # independently of the causal cutoff used by the reader.
                 now = datetime.now(timezone.utc)
-                document = repository.document(run_id, now)
                 source = document.get('source', {})
-                # Match dataset's minute sampling cadence, with changed status
-                # retained immediately. Never queue or execute suppressed signals.
-                minute = str(source.get('last_at', ''))[:16]
-                row = observe(artifact, document, now)
-                key = (source.get('run_id'), source.get('connection_id'), minute, row['status'],
-                       row['reason'], tuple(row.get('missing', [])))
-                if key != previous:
+                batch = samples.drain(document)
+                if not batch:
+                    # Retain transitions while waiting, without substituting a
+                    # later poll for an already consumed minute receipt.
+                    row = observe(artifact, document, now)
+                    key = (source.get('run_id'), source.get('connection_id'),
+                           row['status'], row['reason'], tuple(row.get('missing', [])))
+                    batch_rows = [] if key == previous else [row]
+                    previous = key
+                else:
+                    batch_rows = (observe(artifact, sample, datetime.now(timezone.utc)) for sample in batch)
+                    previous = None
+                for row in batch_rows:
                     encoded = json.dumps(row, allow_nan=False)+'\n'
+                    if stream.tell()+len(encoded.encode('utf-8')) > 16*1024*1024:
+                        raise RuntimeError('Shadow evidence byte bound exceeded')
                     stream.write(encoded); stream.flush(); os.fsync(stream.fileno())
                     observations_hash.update(encoded.encode('utf-8'))
                     checkpoint(output/'status.json', {**row, 'observations': count+1})
-                    previous = key
                     count += 1
                 time.sleep(.5)
     except KeyboardInterrupt:

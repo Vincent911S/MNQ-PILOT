@@ -121,3 +121,11 @@ test('existing workspaces link to the new read-only surface',()=>{
   assert.match(index,/href="\/orderflow-workspace\.html"[^>]*>[^<]*<span>≋<\/span> Flow workspace/);
   assert.match(practice,/href="orderflow-workspace\.html">Flow workspace/);
 });
+
+test('readiness panel never trusts an execution or promotion claim',()=>{
+  const valid={schema_version:1,status:'not_accepted',execution_authorized:false,promotion_eligible:false,next_action:'Collect evidence',stages:[{title:'Research',state:'pending',evidence:'One session',next_action:'Collect more'}]};
+  assert.equal(api.readinessPresentation(valid).stages.length,1);
+  assert.equal(api.readinessPresentation({...valid,execution_authorized:true}).status,'unavailable');
+  assert.equal(api.readinessPresentation({...valid,promotion_eligible:true}).stages.length,0);
+  assert.equal(api.readinessPresentation({...valid,stages:[{title:'Practice',state:'certified',evidence:'Untrusted',next_action:'Trade'}]}).stages.length,0);
+});

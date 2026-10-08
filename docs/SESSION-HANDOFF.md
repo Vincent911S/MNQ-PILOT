@@ -1,5 +1,47 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Shared receipt parity and first live Flow workspace - October 08, 2026, 09:25 HST
+
+Final Windows verification: **1,042 Python passed / 0 failed / 0 errored / 0 skipped**;
+**70 JavaScript passed / 0 failed / 0 skipped / 0 cancelled**. Desktop and 390px
+mobile visual checks passed. macOS untested; Actions remain manual-only.
+
+Branch `codex/orderflow-neural-workspace`, parent `011ecf6`; the commit containing
+this section is the implementation checkpoint. See
+[full verification and remaining depth issue](ORDERFLOW-PARITY-LIVE-CHECK.md).
+
+Implemented/tested: shared versioned first-receipt sampling for research/shadow,
+per-epoch gap veto with retained rejected evidence, actual delivery freshness,
+live growing-file read boundary/clock ordering fixes, actual TradingView CSV
+reference import, and integrated read-only buildout readiness. Future collector
+launches also retain local transport message/index/count metadata. This is not an
+exchange atomicity guarantee. The active collector was not restarted or modified.
+
+User started market-only capture `orderflow-20261008T191242Z-78a5f395` for MNQZ6.
+Trades, quotes and depth are flowing. Browser/API verification confirms live
+candles/profile and complete fresh prefixes after the reader repairs. The capture
+is still in progress at this checkpoint; final manifest/hash audit is pending.
+Keep credentials local and inspect output directly. No new broker orders enabled.
+
+Depth is explicitly invalid (`LOCKED_OBSERVED_BOOK`): an ask update transiently
+matches best bid, followed by a bid deletion. Direct existing observer replay
+reproduces the latch. No integration mismatch was proven. Keep existing policy;
+next step is offline transport-group analysis under a separately versioned
+hypothesis, not guessed atomicity or silently ignoring the invalid event.
+
+V2 campaign `campaign-20261008T191302Z-17ce8ff9`: 54 labels / one session / zero
+policy rejections / one censored ending from the preserved earlier archive.
+No trained/selected model or consumed holdout. Minimum remains 15 research
+sessions. Previous artifacts, run outcomes and runtime databases are unchanged.
+
+Remaining acceptance: final live-capture audit; depth recovery semantics;
+independent multi-session/forward evaluation; actual VWAP/options values;
+remaining advanced chart parity; model/strategy-geometry promotion approval;
+provider-managed Practice lifecycle and local arming. Software parity is now
+verified, but delivery/required-feature constraints remain stricter in shadow.
+Do not mark the full project accepted or auto-enable models/orders. macOS remains
+untested and cloud Actions manual-only. Feature publication only; no merge.
+
 ## Integrated research workflow checkpoint - October 08, 2026, 02:19 HST
 
 Branch `codex/orderflow-neural-workspace`, parent `816ed43`; the commit containing

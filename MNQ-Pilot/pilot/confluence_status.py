@@ -68,7 +68,8 @@ def shadow_status(reports, now=None):
                 or row.get('promotion_eligible') is not False):
             raise ValueError('Shadow observation identity mismatch')
         public = {k: row[k] for k in ('status', 'reason', 'at', 'contract_id', 'connection_id',
-                  'run_id', 'direction', 'expected_signed_points', 'missing', 'sampling_basis') if k in row} if row else None
+                  'run_id', 'direction', 'expected_signed_points', 'missing', 'sampling_basis',
+                  'observation_policy', 'sample_available_at', 'receipt_id', 'sample_sha256') if k in row} if row else None
         stale = row is not None and not 0 <= (now-stamp(row['at'])).total_seconds() <= 90
         return {**empty, 'status': 'archived' if final else 'stale' if stale else 'observing',
                 'reason': final['reason'] if final else 'Shadow observations stopped updating' if stale else 'Last saved observation; not a current broker check',

@@ -1,6 +1,62 @@
 # Offline confluence and neural research
 
-## Frozen shadow integrity and workflow integration - October 8, 2026
+## Shared causal receipt policy v2 - October 8, 2026
+
+New datasets and frozen models bind
+`first-trade-receipt-per-minute-contiguous-epoch-v2`. Dataset construction and
+shadow both call `ReceiptSampler` immediately after each applied receipt. The
+first trade receipt of each event-time minute is selected once; a rejected first
+receipt cannot be replaced by a later trade or poll. A compact sample hash binds
+its exact feature values, availability, identity and observed coverage. Poll
+cadence cannot change that selected prefix. A two-second event-to-availability
+bound and same-session availability apply to both producers.
+
+Observed trade silence over ten seconds vetoes subsequent samples for the
+entire epoch, even after trading resumes. This matches the conservative shadow
+coverage requirement; it does not prove exchange data loss or full-session
+coverage. New datasets retain rejected receipt IDs, reasons, times and sample
+hashes in source metadata, alongside censoring counts. Original receipts remain
+the source of detailed reconstruction. Accepted plus rejected metadata and
+encoded bytes have explicit bounds. Earlier datasets, reports, holdout records
+and frozen models remain unchanged. Their absent policy binding is legacy /
+unspecified and cannot satisfy v2 shadow inference; they are never silently
+upgraded. The prior method descriptions below record the v1 checkpoint.
+
+The shadow reader captures the samples while incrementally processing receipts,
+then applies delivery gates at the actual clock after replay and before each
+score. Catch-up samples older than two seconds are retained as blocked; they do
+not become fresh by being read now. Invalid, partial, future or archived source
+frames cannot score. Each read freezes its initial byte high-water mark, so
+concurrent appends wait for the next poll and cannot falsely mark an entirely
+read prefix incomplete. Handoff is bounded at 2,048 samples and shadow evidence
+at 16 MiB; overflow fails visibly without evicting prior evidence. Existing
+source integrity and final-hash validation remain in effect.
+
+This closes the software first-receipt/first-poll and observed-gap policy
+mismatch for valid single-epoch prefixes. It does not establish fresh forward
+performance: shadow additionally requires actual delivery freshness, every
+selected model feature ready, matching contract and a session strictly later
+than evaluation. Offline research may train with explicitly missing features;
+shadow retains its stricter required-feature gate. Explicit offline boundary
+recovery remains a dataset behavior; the live reader fails closed on malformed
+or unsupported receipts and does not silently restart an epoch. Active-source
+prefix hashes attest consumed bytes; final manifests establish complete-file
+integrity only after finalization. No order, strategy or risk behavior changed.
+
+Synthetic tests exercise fast versus delayed polling with identical sample
+hashes/features, dataset/shadow hash matching, permanent post-gap rejection,
+late-first-receipt exclusion, stale delivery including slow replay, archive /
+invalid / incomplete vetoes, overflow, legacy policy rejection, metadata-policy
+mismatch, concurrent append and future/partial-prefix handling.
+
+New offline campaign `campaign-20261008T191302Z-17ce8ff9` preserves the earlier
+Practice archive unchanged: 35,662 receipts, 54 labeled observations, zero
+policy rejections and one censored ending from one session. Its v2 dataset hash
+is `dff21ffd199d89f5cf46e4bfd3b406f05c4f7db5bf782fbf88dce8929250cee9`.
+Result remains insufficient data (1/15 sessions); no model or holdout consumed.
+
+
+## Historical v1 checkpoint: frozen shadow integration - October 8, 2026
 
 The campaign workflow is documented in [CONFLUENCE-PIPELINE.md](CONFLUENCE-PIPELINE.md).
 Selected artifacts now retain feature version, input contract identities and

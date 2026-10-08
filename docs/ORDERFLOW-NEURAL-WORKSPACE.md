@@ -1,5 +1,17 @@
 # Order-flow and neural workspace
 
+## Shared sampling and live verification continuation - October 8, 2026
+
+The former first-receipt/first-poll and gap eligibility mismatch is closed in new
+versioned software; old artifacts retain their original semantics. Live MNQZ6
+candles/profile now have actual browser/API evidence, while final capture integrity
+is pending and depth remains invalid under the established locked-book latch.
+No readiness or execution policy was bypassed. Actual TradingView CSV import is
+implemented, but no real reference values have been supplied. The new readiness
+panel distinguishes evidence from approval/certification. See
+[the current report](ORDERFLOW-PARITY-LIVE-CHECK.md); earlier checkpoints below
+remain historical. Full four-phase acceptance remains open.
+
 ## Integrated continuation verification - October 08, 2026, 02:19 HST
 
 This checkpoint adds immutable capture audit/campaign orchestration, Windows/macOS

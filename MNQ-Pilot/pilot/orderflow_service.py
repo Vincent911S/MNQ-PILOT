@@ -117,8 +117,9 @@ def empty_document(reason):
 
 class WorkspaceRepository:
     """One bounded incremental reader per UI selection; serialized HTTP access."""
-    def __init__(self, reports):
+    def __init__(self, reports, *, receipt_observer=None):
         self.reports = Path(reports).resolve()
+        self.receipt_observer = receipt_observer
         self.lock = threading.Lock()
         self.key = None
         self.engine = None
@@ -142,6 +143,7 @@ class WorkspaceRepository:
         return sorted(result, key=lambda pair: pair[0].name.split('-', 2)[-1] if pair[0].name.startswith('practice-run') else pair[0].name.split('-', 1)[-1], reverse=True)[:60]
 
     def document(self, selected=None, now=None):
+        supplied_clock = now is not None
         now = stamp(now or datetime.now(timezone.utc))
         with self.lock:
             if selected is not None and (not isinstance(selected, str) or not RUN.fullmatch(selected)):
@@ -154,34 +156,53 @@ class WorkspaceRepository:
                 return self._workflow({**result, 'runs': summaries}, now)
             path, receipt = chosen
             info = receipt.stat()
+            if not supplied_clock:
+                # Inventory/stat may take time on a growing capture. Freeze the
+                # byte boundary first, then its real causal clock. Explicit
+                # replay clocks remain untouched and deterministic.
+                now = datetime.now(timezone.utc)
             if self.key != str(receipt):
                 self.key, self.engine, self.offset = str(receipt), None, 0
                 self.digest, self.invalid = hashlib.sha256(), False
                 self.file_identity = (info.st_dev, info.st_ino)
                 self.finalized_identity = None
+                if self.receipt_observer is not None:
+                    self.receipt_observer.reset()
             if (info.st_dev, info.st_ino) != self.file_identity or info.st_size < self.offset or info.st_size > MAX_FILE:
                 self.invalid = True
             final = any(safe_file(path/name, path).exists() for name in ('FINAL.json', 'STOPPED.json'))
+            pending_reason = None
             if not self.invalid:
                 read = 0
                 try:
                     with receipt.open('rb') as handle:
                         handle.seek(self.offset)
-                        while read < MAX_READ:
-                            line = handle.readline(MAX_LINE+1)
+                        # Freeze this poll's byte high-water mark. Concurrent
+                        # appends belong to the next poll, not a moving EOF that
+                        # can make a fully consumed prefix look incomplete.
+                        while read < MAX_READ and self.offset < info.st_size:
+                            line = handle.readline(min(MAX_LINE+1, info.st_size-self.offset))
                             if not line:
                                 break
                             if len(line) > MAX_LINE:
                                 raise ValueError('Oversized receipt')
                             if not line.endswith(b'\n'):
+                                pending_reason = 'partial_tail'
                                 break  # Do not consume a concurrent partial append.
                             row = json.loads(line)
                             if not final and record_availability(row) > now:
+                                pending_reason = 'future_receipt'
                                 break  # Preserve future row unread until its causal cutoff.
                             self.engine = apply_record(self.engine, row)
                             self.offset += len(line)
                             read += len(line)
                             self.digest.update(line)
+                            if self.receipt_observer is not None:
+                                self.receipt_observer.capture(self.engine, row, {
+                                    'run_id': path.name, 'receipt_sha256': self.digest.hexdigest(),
+                                    'prefix_bytes': self.offset})
+                        if self.offset < info.st_size and read >= MAX_READ:
+                            pending_reason = 'byte_budget'
                 except (ValueError, KeyError, TypeError, OverflowError):
                     self.invalid = True
             complete = self.offset == info.st_size
@@ -235,7 +256,8 @@ class WorkspaceRepository:
                     agent['status'] = 'unavailable'
             result.update(runs=summaries, as_of=at.isoformat())
             result['source'].update(run_id=path.name, receipt_sha256=self.digest.hexdigest(),
-                                    prefix_bytes=self.offset, file_bytes=info.st_size, complete_read=complete, integrity=integrity)
+                                    prefix_bytes=self.offset, file_bytes=info.st_size, complete_read=complete,
+                                    read_pending_reason=pending_reason, integrity=integrity)
             result['research'] = research_document(self.reports/'confluence')
             result['references'] = context_document(self.reports/'chart-context',
                                                      result['source'].get('contract_id'), at)
@@ -248,6 +270,8 @@ class WorkspaceRepository:
         from .confluence_status import shadow_status
         result['pipeline'] = pipeline_status(self.reports)
         result['shadow'] = shadow_status(self.reports, now)
+        from .buildout_readiness import buildout_readiness
+        result['readiness'] = buildout_readiness(result)
         return result
 
 

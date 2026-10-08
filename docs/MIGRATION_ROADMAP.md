@@ -1,5 +1,17 @@
 # MNQ PILOT migration roadmap
 
+## Current continuation - October 8, 2026 HST
+
+Shared research/shadow receipt sampling and conservative gap policy are implemented
+and regression-tested. Actual CSV reference import and cohesive readiness status
+are implemented. First synchronized live collector is running; live candles/profile
+are visibly verified after two reader race repairs. Depth remains invalid under
+existing empirical locked-book policy, reproduced directly. Next: finalize/audit
+that capture, analyze transport group/recovery semantics without weakening strict
+policy, obtain multi-session and fresh shadow evidence, then review promotion and
+separately certify Practice management. The entire buildout is not accepted.
+[Detailed checkpoint](ORDERFLOW-PARITY-LIVE-CHECK.md).
+
 ## Order-flow/neural workspace - October 8, 2026 HST
 
 The user-approved four-phase buildout supersedes older stop-before-new-architecture

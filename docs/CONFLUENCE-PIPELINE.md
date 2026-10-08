@@ -122,15 +122,21 @@ fallback, and missing-capture rejection before research. Real preserved Practice
 evidence was independently audited at 35,662 receipts / 42,973 contracts with
 matching final hash, one session and 27 conservative timestamp projections.
 
-Gap and sampling parity remain explicit limitations. The shared dataset censors
-labels crossing observed silence longer than ten seconds but can retain later
-observed-prefix features. Silence does not prove lost exchange data; these later
-rows remain exploratory. The stricter shadow observer blocks noncontiguous
-coverage, and its first available poll per minute differs from the dataset's
-first receipt per minute. No live-readiness parity is claimed. Successful research
-campaigns retain `shared_versioned_gap_and_sampling_parity_required` before any
-activation. “Research sessions” means sessions containing completed exploratory
-labels, never live-ready or independent evidence.
+New campaigns use the shared v2 causal receipt policy described in
+[CONFLUENCE-RESEARCH.md](CONFLUENCE-RESEARCH.md). They retain exact rejected sample
+identities/reasons and exclude all post-silence epoch samples. Poll cadence does
+not select a different feature prefix. Successful research campaigns require
+`fresh_forward_receipt_policy_evaluation_required`; implementing the shared
+policy is not fresh forward evidence or model promotion. Historical v1 campaigns
+retain their original policy limitations and bytes. Research sessions still mean
+sessions with completed exploratory labels, not statistical independence.
+
+The additional v2 campaign `campaign-20261008T191302Z-17ce8ff9` reproduces 54
+labeled rows / one session / one censored ending / zero policy rejections from
+the same unchanged archive. No model fitted or holdout consumed. The source hash
+remains `ba86ae99d0f5c5483100fb0dddcac0c4f7e63080f6c43f67ee3a79162b5b0810`.
+Its new policy/provenance produce a distinct dataset digest; that does not add
+independent market evidence or release any previously consumed holdout.
 
 Actual offline campaign `campaign-20261008T121012Z-66e4ba33` preserved the selected
 Practice archive unchanged and returned `insufficient_data`: 54 observations,

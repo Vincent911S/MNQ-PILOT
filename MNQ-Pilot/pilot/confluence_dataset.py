@@ -14,6 +14,7 @@ from pathlib import Path
 from .domain import stamp, trading_day
 from .orderflow_service import apply_record, typed_trade, MAX_LINE, MAX_FILE
 from .orderflow_workspace import VERSION
+from .confluence_observation import POLICY, ReceiptSampler
 
 
 MAX_DATASET_BYTES = 512 * 1024 * 1024
@@ -44,7 +45,8 @@ def examples(path, *, horizon_seconds=60, max_records=MAX_DATASET_RECORDS):
     rows = []
     counts = Counter()
     source_hash = hashlib.sha256()
-    last_sample = None
+    sampler = ReceiptSampler()
+    rejections = []
     with path.open('rb') as handle:
         while True:
             raw = handle.readline(MAX_LINE+1)
@@ -60,7 +62,8 @@ def examples(path, *, horizon_seconds=60, max_records=MAX_DATASET_RECORDS):
             counts['receipts'] += 1
             if isinstance(record, dict) and record.get('kind') == 'boundary':
                 counts['censored_boundary'] += len(pending)
-                pending, engine, last_sample = [], None, None
+                pending, engine = [], None
+                sampler.reset()
                 invalid_epoch = False
                 continue
             if invalid_epoch:
@@ -120,20 +123,25 @@ def examples(path, *, horizon_seconds=60, max_records=MAX_DATASET_RECORDS):
                     raise ValueError('Dataset observation bound exceeded')
                 rows.append(example)
             pending = remaining
-            minute = event.timestamp.replace(second=0, microsecond=0)
-            if minute == last_sample:
+            document = sampler.capture(engine, record)
+            if document is None:
                 continue
-            last_sample = minute
-            document = engine.snapshot(at)
-            if document['status'] != 'live':
-                counts['unavailable_snapshots'] += 1
+            if document['sample_reason']:
+                counts['rejected_'+document['sample_reason']] += 1
+                if len(rejections) >= MAX_DATASET_RECORDS:
+                    raise ValueError('Dataset rejected observation bound exceeded')
+                rejections.append({'receipt_id': document['source']['receipt_id'],
+                                   'available_at': document['as_of'],
+                                   'reason': document['sample_reason'],
+                                   'sample_sha256': document['sample_sha256']})
                 continue
             features = {name: document['features'].get(name, {}).get('value')
                         if document['features'].get(name, {}).get('status') == 'ready' else None for name in FEATURES}
             pending.append({'record_type': 'observation', 'contract_id': event.contract_id,
                 'connection_id': event.connection_id, 'timestamp': event.timestamp.isoformat(),
                 'available_at': at.isoformat(), 'features': features,
-                'provenance': {'feature_version': VERSION, 'receipt_id': event.metadata()['event_id'],
+                'provenance': {'feature_version': VERSION, 'observation_policy': POLICY,
+                               'sample_sha256': document['sample_sha256'], 'receipt_id': event.metadata()['event_id'],
                                'horizon_seconds': horizon_seconds,
                                'availability_basis': document['source']['availability_basis'],
                                'original_processed_at': record.get('processed_at'), 'basis': 'first_subsequent_trade_markout_not_fill',
@@ -141,7 +149,8 @@ def examples(path, *, horizon_seconds=60, max_records=MAX_DATASET_RECORDS):
                                'exchange_continuity_verified': False, 'historically_exposed': True}})
     counts['censored_end'] += len(pending)
     counts['examples'] = len(rows)
-    return rows, {'receipt_sha256': source_hash.hexdigest(), 'bytes': consumed_bytes, 'counts': dict(counts)}
+    return rows, {'receipt_sha256': source_hash.hexdigest(), 'bytes': consumed_bytes, 'counts': dict(counts),
+                  'observation_policy': POLICY, 'rejected_observations': rejections}
 
 
 def build_dataset(paths, output, *, horizon_seconds=60):
@@ -152,10 +161,14 @@ def build_dataset(paths, output, *, horizon_seconds=60):
         raise ValueError('Combined inputs exceed research byte bound')
     all_rows, sources = [], []
     total_bytes = 0
+    rejected_count = 0
     seen_sources, seen_receipts = set(), set()
     for path in paths:
         rows, source = examples(path, horizon_seconds=horizon_seconds,
                                 max_records=MAX_DATASET_RECORDS-len(all_rows))
+        rejected_count += len(source['rejected_observations'])
+        if rejected_count+len(all_rows)+len(rows) > MAX_DATASET_RECORDS:
+            raise ValueError('Dataset accepted/rejected observation bound exceeded')
         total_bytes += source['bytes']
         if total_bytes > MAX_DATASET_BYTES:
             raise ValueError('Combined inputs exceed research byte bound')
@@ -180,13 +193,16 @@ def build_dataset(paths, output, *, horizon_seconds=60):
         checksum.update(raw)
     digest = checksum.hexdigest()
     meta = {'record_type': 'metadata', 'schema_version': 1, 'dataset_sha256': digest,
-            'source_status': 'exploratory', 'source': {'feature_version': VERSION,
+            'source_status': 'exploratory', 'source': {'feature_version': VERSION, 'observation_policy': POLICY,
             'files': sources, 'examples': len(all_rows), 'horizon_seconds': horizon_seconds,
             'label_basis': 'future_trade_markout_not_execution', 'historically_exposed': True}}
     output = Path(output)
+    metadata_line = (canonical(meta)+'\n').encode()
+    if encoded_bytes+len(metadata_line) > MAX_DATASET_BYTES:
+        raise ValueError('Encoded dataset and rejection evidence exceed research byte bound')
     output.parent.mkdir(parents=True, exist_ok=True)
     with output.open('xb') as handle:
-        handle.write((canonical(meta)+'\n').encode())
+        handle.write(metadata_line)
         for row in all_rows:
             handle.write((canonical(row)+'\n').encode())
     return meta

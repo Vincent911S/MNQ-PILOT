@@ -1,5 +1,18 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Shared causal sampler and live reader repairs - October 8, 2026 HST
+
+`confluence_observation.ReceiptSampler` now defines versioned first-trade receipt
+sampling and gap availability for both dataset and shadow. Repository callbacks
+preserve that causal prefix independently of UI polling. Shadow checks actual
+delivery time after replay; legacy artifacts do not silently enter v2 scoring.
+The archive/live reader freezes its byte boundary before its default clock and
+reports incomplete-prefix reasons. `chart_reference_import` provides actual
+user-exported VWAP references with import-time availability and immutable archives.
+`buildout_readiness` is an observational checklist, never an authorization source.
+New collector launches retain local transport grouping without assuming exchange
+atomicity. [Live verification and depth limitation](ORDERFLOW-PARITY-LIVE-CHECK.md).
+
 ## Capture-to-research integration - October 8, 2026 HST
 
 `confluence_pipeline` audits finalized captures, preserves immutable campaign

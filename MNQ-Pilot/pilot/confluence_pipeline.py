@@ -406,7 +406,7 @@ def run_campaign(source_dirs, *, commission_per_side_usd, slippage_per_side_usd,
                 elif report['status'] != 'research_only':
                     result['blockers'] = [report.get('reason','research_incomplete')]
                 else:
-                    result['blockers'] = ['shared_versioned_gap_and_sampling_parity_required',
+                    result['blockers'] = ['fresh_forward_receipt_policy_evaluation_required',
                                           'fresh_frozen_model_shadow_evidence_required', 'explicit_promotion_review_required',
                                           'provider_managed_practice_certification_required']
             result['sessions_remaining'] = max(0, MINIMUM_SESSIONS-result['eligible_sessions'])

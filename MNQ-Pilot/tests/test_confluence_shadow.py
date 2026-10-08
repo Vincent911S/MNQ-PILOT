@@ -6,6 +6,7 @@ import unittest
 
 from pilot.confluence_model import train_mlp
 from pilot.confluence_shadow import observe
+from pilot.confluence_observation import POLICY
 from pilot.orderflow_workspace import VERSION
 
 
@@ -18,9 +19,9 @@ class ShadowGateTests(unittest.TestCase):
         self.artifact = {'schema_version': 1, 'artifact_kind': 'confluence_shadow_model',
                          'status': 'research_shadow_only', 'promotion_eligible': False,
                          'feature_names': ['x'], 'threshold': .6, 'model': model}
-        self.artifact.update(feature_version=VERSION, contract_ids=['MNQ-test'], evaluation_sessions=['2026-10-07'])
+        self.artifact.update(observation_policy=POLICY, feature_version=VERSION, contract_ids=['MNQ-test'], evaluation_sessions=['2026-10-07'])
         self.artifact['artifact_sha256'] = hashlib.sha256(json.dumps(self.artifact, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
-        self.document = {'version': VERSION, 'status': 'live', 'as_of': NOW.isoformat(),
+        self.document = {'observation_policy': POLICY, 'sample_sha256': '1'*64, 'version': VERSION, 'status': 'live', 'as_of': NOW.isoformat(),
                          'source': {'contract_id': 'MNQ-test', 'connection_id': 'test',
                                     'last_at': NOW.isoformat(), 'complete_read': True},
                          'coverage': {'contiguous': True}, 'features': {'x': {'status': 'ready', 'value': 1.}}}
@@ -53,7 +54,8 @@ class ShadowGateTests(unittest.TestCase):
         with self.assertRaises(ValueError): observe(broken, {'status': 'unavailable'}, NOW)
 
     def test_model_bindings_and_prior_evaluation_session_block_forward_claim(self):
-        for changes, reason in (({'feature_version': None}, 'MODEL_SOURCE_BINDING_REQUIRED'),
+        for changes, reason in (({'observation_policy': None}, 'MODEL_OBSERVATION_POLICY_MISMATCH'),
+                                ({'feature_version': None}, 'MODEL_SOURCE_BINDING_REQUIRED'),
                                 ({'contract_ids': ['other']}, 'MODEL_CONTRACT_MISMATCH'),
                                 ({'evaluation_sessions': ['2026-10-08']}, 'FRESH_POST_EVALUATION_SESSION_REQUIRED'),
                                 ({'evaluation_sessions': []}, 'MODEL_EVALUATION_BOUNDARY_REQUIRED')):

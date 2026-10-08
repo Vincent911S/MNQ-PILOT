@@ -188,6 +188,9 @@ def load_dataset(path: str | Path) -> tuple[dict, list[ConfluenceRecord], list[s
         provenance = row.get("provenance")
         if not isinstance(provenance, dict) or not provenance:
             raise ConfluenceResearchError(f"observation {index} needs provenance")
+        policy = metadata['source'].get('observation_policy')
+        if policy is not None and provenance.get('observation_policy') != policy:
+            raise ConfluenceResearchError('observation policy differs from dataset metadata')
         records.append(ConfluenceRecord(contract_id, connection_id, event_time, available,
                                         label_end, parsed_features, _finite(row.get("target"), "target"),
                                         json.loads(canonical(provenance)), session))
@@ -464,6 +467,8 @@ def run_research(input_path: str | Path, output_dir: str | Path, *, max_trials: 
         frozen_model = {"schema_version": 1, "artifact_kind": "confluence_shadow_model",
                         "status": "research_shadow_only", "dataset_sha256": metadata["dataset_sha256"],
                         "feature_version": metadata["source"].get("feature_version"),
+                        "observation_policy": metadata["source"].get("observation_policy",
+                            "unspecified_legacy_research_policy"),
                         "contract_ids": sorted({record.contract_id for record in records}),
                         "evaluation_sessions": list(split["sessions"]),
                         "training_sessions": split["session_dates"]["train"],
