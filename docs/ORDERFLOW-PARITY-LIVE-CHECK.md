@@ -1,5 +1,38 @@
 # Shared sampling and first live workspace check
 
+## Final capture audit - October 08, 2026, 10:09 HST
+
+The earlier running-capture checkpoint below is superseded for finalization only.
+`MNQ-Pilot/reports/orderflow/orderflow-20261008T191242Z-78a5f395/FINAL.json`
+reports archived / duration_limit at 19:42:43.728768 UTC, acknowledged subscriptions
+and broker orders disabled. The original 319,257,002-byte receipt file has SHA-256
+`20b639947ff6fbb23857dfc9c623f937918b4608877fa8bf823f274f1915a173`.
+Independent streaming hash/count verification matches the final manifest:
+
+| Receipt kind | Count |
+| --- | ---: |
+| Trade | 70,240 |
+| Quote | 30,672 |
+| Depth | 502,820 |
+| Total | 603,732 |
+
+Depth phases: 2,893 pre-ack and 499,927 post-ack. The existing pipeline's full
+read-only audit completed successfully: one accepted source, zero excluded or
+invalid, one observed session and no blockers. This verifies source identity,
+local sequence/availability, capture scope, final bytes/count and received trade
+volume conservation. Local audit output is retained at
+`MNQ-Pilot/reports/orderflow-build/final-capture-audit-20261008.json` (ignored).
+
+The dashboard independently reports complete archived bytes and verified final
+integrity, zero conservative timestamp projections, and the same source hash.
+Depth remains `invalid / LOCKED_OBSERVED_BOOK`. No depth policy was weakened.
+The source predates the new transport-group provenance; group atomicity cannot
+be inferred or backfilled. Acceptance here is for preserved exploratory evidence,
+not full-session/exchange continuity, usable depth factors or model promotion.
+No source data was rewritten, no new campaign/model fit was run, and no holdout
+was consumed. This evidence-only checkpoint changes documentation; previous
+test results remain 1,042 Python and 73 JavaScript passing, macOS untested.
+
 Final Windows verification: **1,042 Python passed / 0 failed / 0 errored / 0 skipped**;
 **70 JavaScript passed / 0 failed / 0 skipped / 0 cancelled**. Desktop and 390px
 mobile visual checks passed. macOS untested; Actions remain manual-only.

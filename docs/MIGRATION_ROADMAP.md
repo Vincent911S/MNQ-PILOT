@@ -4,10 +4,12 @@
 
 Shared research/shadow receipt sampling and conservative gap policy are implemented
 and regression-tested. Actual CSV reference import and cohesive readiness status
-are implemented. First synchronized live collector is running; live candles/profile
-are visibly verified after two reader race repairs. Depth remains invalid under
-existing empirical locked-book policy, reproduced directly. Next: finalize/audit
-that capture, analyze transport group/recovery semantics without weakening strict
+are implemented. First trade/quote/depth capture finalized normally; its 603,732
+receipts pass the complete identity/continuity/volume/hash audit. This verifies
+received evidence integrity, not synchronized exchange depth. Live candles/profile
+were visibly verified after two reader race repairs. Depth remains invalid under
+existing empirical locked-book policy, reproduced directly. Next: analyze
+transport group/recovery semantics without weakening strict
 policy, obtain multi-session and fresh shadow evidence, then review promotion and
 separately certify Practice management. The entire buildout is not accepted.
 [Detailed checkpoint](ORDERFLOW-PARITY-LIVE-CHECK.md).

@@ -1,5 +1,31 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Final market-only capture accepted as evidence - October 08, 2026, 10:09 HST
+
+Branch `codex/orderflow-neural-workspace`, parent `ee13672`. Capture
+`orderflow-20261008T191242Z-78a5f395` finalized normally at 19:42:43.728768 UTC
+with `duration_limit`, subscriptions acknowledged and broker orders disabled.
+Full read-only pipeline audit: **1 accepted / 0 excluded / 0 invalid**, one
+observed futures session, no audit blockers. Receipt identity/sequence/clock scope
+and trade/footprint volume conservation passed. Independent raw-byte verification
+matched the final hash and all 603,732 receipts: 70,240 trade, 30,672 quote and
+502,820 depth (2,893 pre-ack / 499,927 post-ack). Original files are unchanged.
+
+The local dashboard reports ARCHIVED, complete read of 319,257,002 bytes and
+`finalized_bytes_verified`, with zero conservative timestamp projections. Depth
+still reports `invalid / LOCKED_OBSERVED_BOOK`; accepted capture integrity is not
+depth-feature acceptance. The known latch and strict recovery policy remain.
+This recording predates transport-group metadata, so do not invent group identity.
+
+See the final audit section in [live-check report](ORDERFLOW-PARITY-LIVE-CHECK.md).
+No new campaign/model fit, holdout consumption, strategy promotion or broker
+activation occurred. Existing research still requires 15 distinct labeled sessions;
+this single observed session has not yet been converted into new campaign labels.
+Next: investigate depth grouping/recovery under Astra Medium or higher before
+changing semantics, then continue independent research collection/evaluation.
+No code changes or test rerun for this evidence-only checkpoint; previous results
+remain 1,042 Python and 73 JavaScript passing. macOS untested; Actions manual-only.
+
 ## Streaming chart viewport fix - October 08, 2026, 09:37 HST
 
 Branch `codex/orderflow-neural-workspace`, parent `0003f37`; this section's commit
