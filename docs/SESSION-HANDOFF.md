@@ -27,7 +27,10 @@ claim that an order would have been sent or filled.
 Reviewed startup approval expires 00:06:07 HST October 8. Execution launcher is
 open for local credentials/confirmation plus fresh matching preflights. Current
 session counts are zero attempts/losses, cumulative historical net +455.60.
-Execution start is not yet established; inspect run files directly.
+After local confirmation, execution was verified running/observing at 23:37 HST
+October 7 with 90 minutes seeded and deterministic entry permission enabled.
+This confirms startup, not a completed managed trade. Inspect run files directly
+before changing code or starting another provider connection.
 No automatic restart or new architecture phase. Full provider trade management
 remains unverified. [Repair details/files](PRACTICE-TIMING-REPAIR.md).
 

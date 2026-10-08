@@ -88,7 +88,9 @@ Source hashes and baseline were verified against the preview. Prior manifest
 was archived; reviewed startup approval expires October 8 at 00:06:07 HST.
 The execution launcher is open for local credentials/confirmation and mandatory
 fresh matching preflights. Current-session attempts/losses are zero by preserved
-trading-day history, cumulative net +455.60. Execution start is not yet established.
+trading-day history, cumulative net +455.60. After local confirmation, execution
+was verified running/observing at 23:37 HST October 7 with 90 minutes seeded and
+entry permission enabled. Full-trade management remains unverified.
 Inspect saved results directly, without asking the user to relay routine status.
 
 Before actual execution, require successful current account reconciliation,
