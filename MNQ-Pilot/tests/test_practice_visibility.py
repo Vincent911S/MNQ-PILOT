@@ -22,6 +22,57 @@ def lagged_snapshot():
 class VisibilityTests(unittest.TestCase):
     def setUp(self): fixtures.RunTests.setUp(self)
 
+    def working_parent_snapshot(self):
+        parent = fixtures.order(1, 1, 1, 1, 0, limit=23000., tag='pilot-candidate-test')
+        return {'orders': [], 'trades': [], 'positions': [], 'open': [parent],
+                'account': {'balance': 150000.}}
+
+    def test_working_parent_only_waits_without_mutation_then_normal_fill_management(self):
+        self.run.execute = True; self.run.monotonic = lambda: 2
+        with patch.object(self.api, 'mutate') as mutation:
+            self.run.observe(self.working_parent_snapshot())
+            self.assertEqual(self.run.phase, 'entry_reconciling')
+            self.assertFalse(self.run.state()['orders_enabled'])
+            self.assertEqual(self.api.allowed_cancel, set()); self.assertFalse(self.api.close_allowed)
+            self.assertFalse(self.run.active.get('parent_seen', False))
+            self.run.monotonic = lambda: 5
+            self.run.observe(fixtures.snapshot())
+            self.assertEqual(self.run.phase, 'position_open')
+            self.run.observe(fixtures.snapshot(True)); self.run.observe(fixtures.snapshot(True))
+            mutation.assert_not_called()
+        self.assertEqual(self.run.phase, 'observing'); self.assertIsNone(self.run.active)
+
+    def test_working_parent_identity_conflicts_never_get_grace(self):
+        for key, value in (('id',99),('customTag','other'),('side',0),('size',5),
+                           ('limitPrice',23000.25),('type',4),('status',2),('fillVolume',1),
+                           ('filledPrice',23000.),('stopPrice',23001.)):
+            s = self.working_parent_snapshot(); s['open'][0][key] = value
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'Parent absent'):
+                self.run.observe(s)
+
+    def test_working_parent_grace_does_not_extend_deadline_or_expiry(self):
+        s = self.working_parent_snapshot()
+        with patch.object(self.api, 'mutate') as mutation:
+            self.run.monotonic = lambda: 7
+            self.run.observe(s)
+            self.run.monotonic = lambda: 8
+            with self.assertRaisesRegex(ValueError, 'Parent absent'): self.run.observe(s)
+            mutation.assert_not_called()
+        self.assertEqual(self.run.active['sent'], 0)
+
+    def test_history_catchup_restores_original_entry_expiry_without_resend(self):
+        s = self.working_parent_snapshot(); self.run.monotonic = lambda: 2
+        self.run.observe(s)
+        s['orders'] = deepcopy(s['open'])
+        with patch.object(self.api, 'mutate') as mutation:
+            self.run.monotonic = lambda: 5; self.run.observe(s)
+            mutation.assert_not_called()
+            self.assertEqual(self.run.phase, 'entry_pending')
+            self.run.monotonic = lambda: 15; self.run.observe(s)
+            mutation.assert_called_once()
+            self.assertEqual(mutation.call_args.args[1:], ('Order/cancel',
+                {'accountId': fixtures.POLICY.account_id, 'orderId': 1}))
+
     def test_recorded_post_ack_shape_waits_read_only_then_manages_and_closes(self):
         self.run.execute = True; self.run.monotonic = lambda: 2
         with patch.object(self.api, 'mutate') as mutation:

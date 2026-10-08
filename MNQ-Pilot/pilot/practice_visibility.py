@@ -11,6 +11,18 @@ def initial_history_pending(active, snapshot, orders, trades, elapsed):
     positions, working = snapshot['positions'], snapshot['open']
     if not positions and not working:
         return True  # Unknown outcome; retain owner, grant no mutation permission.
+    if not positions and len(working) == 1:
+        # The later open-order read can see the acknowledged working parent
+        # before the earlier history query's end time includes its creation.
+        # This is evidence for another bounded read, never a fill or permission
+        # to cancel/resend. Require the exact full, unfilled owned limit order.
+        parent = working[0]
+        expected = {'id': active['id'], 'customTag': active['tag'],
+                    'side': 0 if active['plan']['side'] == 1 else 1,
+                    'size': active['plan']['quantity'], 'type': 1, 'status': 1,
+                    'limitPrice': active['plan']['entry'], 'stopPrice': None,
+                    'fillVolume': 0, 'filledPrice': None}
+        return all(parent.get(key) == value for key, value in expected.items())
     if len(positions) != 1 or len(working) != 2:
         return False
     plan = active['plan']; position = positions[0]; side = plan['side']

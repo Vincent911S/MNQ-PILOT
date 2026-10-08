@@ -1,5 +1,24 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Channel10 acknowledged parent requires recovery - October 8, 2026 HST
+
+The overnight run halted at 00:30:02 HST after one acknowledged 10-MNQ Channel10
+short limit entry. The first post-ack read showed no history/trades/position but
+exactly the matching working parent in open orders. Current exposure is unknown:
+the order may have filled after halt. Automatic expiry/management is stopped.
+No resend, cancellation or restart. Channel10 retains ownership and the account
+reservation. Original evidence remains intact; prior approval archived/disarmed.
+
+V15 repairs the omitted working-parent-only case in the existing bounded initial
+history visibility guard. The exact saved snapshot now waits read-only; all
+identity fields/zero-fill checks, eight-second deadline and normal 15-second
+entry expiry remain. Full provider management is not certified. Read-only recovery
+launcher is open for local credentials; inspect its next saved result directly.
+Do not arm or release reservation before actual order/fill/account reconciliation.
+960 Windows Python tests passed, zero failed/errored/skipped. Frontend unchanged;
+macOS untested. The actual saved failing snapshot reproduces the new bounded wait.
+[Details and changed files](PRACTICE-WORKING-PARENT-VISIBILITY.md).
+
 ## Timing reliability v14 implemented - October 7, 2026 HST
 
 User authorized repairs before tonight's Practice test. Untimed unchanged BBO
