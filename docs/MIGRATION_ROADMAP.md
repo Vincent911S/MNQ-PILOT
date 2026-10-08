@@ -1,5 +1,15 @@
 # MNQ PILOT migration roadmap
 
+## Practice timing reliability - October 7, 2026 HST
+
+V14 repairs the overnight unchanged-quote fault and future-dated signal rejection
+through bounded market-event availability, preserving account/risk boundaries.
+956 Windows tests pass; saved quote/receipt replays pass. Next: inspect the
+extended read-only provider preview, then exact local account/source approval
+and bounded Practice execution. Complete broker trade management remains an
+evidence gate; no new architecture phase starts.
+[Report](PRACTICE-TIMING-REPAIR.md).
+
 ## Authorized bounded overnight experiment - October 6, 2026 HST
 
 The user approves six total daily attempts and a six-hour Practice run; other

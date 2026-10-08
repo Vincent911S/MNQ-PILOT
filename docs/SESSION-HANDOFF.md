@@ -1,5 +1,27 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Timing reliability v14 implemented - October 7, 2026 HST
+
+User authorized repairs before tonight's Practice test. Untimed unchanged BBO
+patches are now diagnostic no-ops without refreshing prices/ages; changed or
+invalid untimed values still fail. A bounded FIFO market-event clock wait delays
+bar/signal processing until original timestamps are locally eligible. It does
+not queue suppressed signals or relax the two-second freshness gate. Specific
+entry gate codes and pre-intent drift rejection prevent an ordinary missed
+setup from unnecessarily stopping the runner. Strategies and risk limits unchanged.
+
+956 Windows Python passed (275 Practice), zero failed/errored/skipped; macOS
+untested; frontend unchanged. Saved failing quote tail and all 9,336 live-phase
+receipts pass targeted scheduling replay with identities intact/no early
+processing. Original data preserved. No claim of counterfactual profitable trades.
+
+No executor/reservation was active before edits. Prior approval archived and
+v14 manifest disarmed. Ten-minute read-only preview opened for local credentials;
+inspect saved result directly. After success, review current account/session
+carry and pin fresh source/baseline approval before local execution confirmation.
+No automatic restart or new architecture phase. Full provider trade management
+remains unverified. [Repair details/files](PRACTICE-TIMING-REPAIR.md).
+
 ## Overnight run stopped; two defects isolated - October 6, 2026 HST
 
 Current actual state supersedes the running observation below: the overnight

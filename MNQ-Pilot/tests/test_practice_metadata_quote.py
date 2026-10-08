@@ -64,8 +64,35 @@ class MetadataQuoteTests(unittest.TestCase):
         before=(self.feed.bid,self.feed.ask)
         for side in ('bestBid','bestAsk'):
             with self.subTest(side=side),self.assertRaisesRegex(FeedError,'Missing event timestamp'):
-                self.feed.accept(self.quote({side:23000.,'lastUpdated':NOW.isoformat()}))
+                self.feed.accept(self.quote({side:23001.,'lastUpdated':NOW.isoformat()}))
             self.assertEqual((self.feed.bid,self.feed.ask),before)
+
+    def test_unchanged_untimed_sides_are_noops_without_refreshing_stale_prices(self):
+        self.seed(); before=(self.feed.bid,self.feed.ask,self.feed.trade)
+        self.at += timedelta(seconds=3)
+        for patch in ({'bestAsk':23000.25}, {'bestBid':23000.}, {'bestBid':23000.,'bestAsk':23000.25}):
+            self.feed.accept(self.quote({**patch,'lastUpdated':self.at.isoformat()}))
+            self.assertEqual((self.feed.bid,self.feed.ask,self.feed.trade),before)
+            self.assertEqual(self.feed.observations[-1]['disposition'],'UNCHANGED_UNTIMED_QUOTE_IGNORED')
+        self.assertEqual(market_reason(self.feed,self.at),'BID_EVENT_STALE_OR_FUTURE')
+        self.assertTrue(self.feed.events.empty())
+        with self.assertRaises(FeedError): self.feed.snapshot()
+
+    def test_untimed_unknown_changed_or_invalid_sides_never_partially_update(self):
+        with self.assertRaises(FeedError): self.feed.accept(self.quote({'bestAsk':23000.25}))
+        self.seed(); before=(self.feed.bid,self.feed.ask)
+        for row in ({'bestBid':23000.,'bestAsk':23001.}, {'bestBid':23001.,'bestAsk':23000.25},
+                    {'bestBid':None}, {'bestAsk':0}, {'bestAsk':float('nan')},
+                    {'bestAsk':23000.25,'timestamp':None}, {'bestAsk':23000.25,'timestamp':'bad'}):
+            with self.subTest(row=row), self.assertRaises(FeedError): self.feed.accept(self.quote(row))
+            self.assertEqual((self.feed.bid,self.feed.ask),before)
+
+    def test_timestamped_prices_continue_after_unchanged_patch(self):
+        self.seed()
+        self.feed.accept(self.quote({'bestAsk':23000.25,'lastUpdated':NOW.isoformat()}))
+        self.at += timedelta(milliseconds=100)
+        self.feed.accept(self.quote({'timestamp':self.at.isoformat(),'bestAsk':23000.5}))
+        self.assertEqual(self.feed.ask,(23000.5,self.at,self.at))
 
     def test_null_price_is_not_absent_and_remains_invalid(self):
         with self.assertRaisesRegex(FeedError,'Invalid MNQ price'):

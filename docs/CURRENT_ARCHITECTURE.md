@@ -1,5 +1,15 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Practice v14 event availability - October 7, 2026 HST
+
+The Practice owner now waits at most one second for a future-dated market event
+before producing bars/signals. The original receipt/event identity and shared
+calculations remain unchanged; suppressed signals are never queued. Readbacks
+and protection management continue during the wait. Untimed unchanged BBO patches
+cannot refresh side ages; unknown/changed values remain invalid. Normal
+pre-intent plan drift skips a setup; uncertain mutations still halt.
+[Verification and provider gate](PRACTICE-TIMING-REPAIR.md).
+
 ## Explicit overnight Practice profile - October 6, 2026 HST
 
 Policy v13 adds named overnight-v1 with exactly six total attempts and 360 minutes,

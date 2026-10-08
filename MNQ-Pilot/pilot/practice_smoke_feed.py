@@ -135,6 +135,19 @@ class SmokeFeed:
                     # cannot update BBO, refresh its age, or become a trade.
                     if 'bestBid' not in row and 'bestAsk' not in row:
                         continue
+                    # Observed provider patches can repeat an unchanged side
+                    # without event time. They convey no new price/freshness.
+                    # Never use lastUpdated as a substitute event timestamp.
+                    if 'timestamp' not in row:
+                        unchanged = True
+                        for field, side in (('bestBid', 'bid'), ('bestAsk', 'ask')):
+                            if field in row:
+                                value = price(row[field])
+                                prior = getattr(self, side)
+                                unchanged = unchanged and prior is not None and value == prior[0]
+                        if unchanged:
+                            sample['disposition'] = 'UNCHANGED_UNTIMED_QUOTE_IGNORED'
+                            continue
                     when = event_time(row.get('timestamp'))
                     # GatewayQuote is a patch: absent sides are unchanged, not
                     # missing prices or proof that a previously seen side is fresh.

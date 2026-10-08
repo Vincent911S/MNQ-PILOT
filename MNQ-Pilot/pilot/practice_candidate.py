@@ -25,6 +25,7 @@ from .practice_candidate_feed import CandidateFeed, market_reason
 from .practice_preflight import collect_preflight
 from .practice_smoke import session_check
 from .practice_readback import ReadbackWorker, read_candidate_snapshot
+from .practice_entry_diagnostics import gate_reason
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT/'reports'/'practice-runs'
@@ -100,6 +101,9 @@ class CandidateRun:
         self.warm_start = {'status': 'not_requested', 'reason': None, 'seeded_minutes': 0}
         self.connection_id = None
         self.validate_approval = None
+        self.clock_pending = None
+        self.clock_wait_started = None
+        self.clock_wait_count = 0
 
     def new_market(self, at):
         return TeamMarket(self.cfg, self.specs, at)
@@ -146,6 +150,8 @@ class CandidateRun:
                                   and self.phase not in ('historical_warmup', 'entry_reconciling'),
                 'phase': self.phase, 'reason': self.reason,
                 'feed_fault': self.feed_fault, 'warmup': self.feature_progress(),
+                'event_clock': {'wait_count': self.clock_wait_count,
+                    'pending_identity': self.clock_pending.metadata() if self.clock_pending else None},
                 'account_read_at': self.last_read.isoformat() if self.last_read else None,
                 'account': self.account, 'contract_id': self.policy.contract_id,
                 'candidate_id': self.policy.candidate_id, 'prices': self.prices,
@@ -209,6 +215,37 @@ class CandidateRun:
             self.phase = 'observing' if self.feature_progress()['history_ready'] else 'warmup'
         self.evaluate_signals(self.market.signals(self.cfg), t)
 
+    def drain_events(self):
+        """FIFO market-event availability; no deferred trade-signal queue.
+
+        Wait at most one monotonic second for the already tolerated provider
+        clock lead. No bar/signal is produced until both timestamps are eligible.
+        Account reads, protection management and stop checks continue meanwhile.
+        """
+        for _ in range(min(self.feed.events.qsize() + int(self.clock_pending is not None), 10000)):
+            if self.clock_pending is None:
+                self.clock_pending = self.feed.events.get_nowait()
+                self.clock_wait_started = None
+            event = self.clock_pending
+            if self.stop_requested or self.uncertain or self.feed.fault:
+                # Retain the not-yet-processed identity in FINAL; never release
+                # its signal after a stop, fault, or later account restart.
+                return
+            now, mono = self.clock(), self.monotonic()
+            due = max(event.timestamp, event.received_at)
+            if self.clock_wait_started is not None and mono - self.clock_wait_started > 1:
+                raise PracticeFault('Market event clock wait exceeded one second')
+            if due > now:
+                if (due - now).total_seconds() > 1:
+                    raise PracticeFault('Market event exceeds provider clock tolerance')
+                if self.clock_wait_started is None:
+                    self.clock_wait_started = mono
+                    self.clock_wait_count += 1
+                return
+            self.clock_pending = None
+            self.clock_wait_started = None
+            self.consume(event)
+
     def blocked(self, candidate_id, reason):
         self.candidate_state[candidate_id] = {'status': 'blocked', 'last_reason': reason}
         self.event('entry_blocked', candidate_id=candidate_id, reason=reason)
@@ -236,8 +273,8 @@ class CandidateRun:
                     raise PracticeFault('Configured entry window or blackout')
                 eligible[cid] = entry_plan(self.policy, signal, self.feed.snapshot(), self.path, t)
                 by_id[cid] = signal
-            except ValueError:
-                self.blocked(cid, 'RISK_SESSION_OR_FRESHNESS_GATE')
+            except ValueError as error:
+                self.blocked(cid, gate_reason(error))
         choice = select_candidate(eligible)
         for cid in eligible:
             if cid != choice.candidate_id:
@@ -268,7 +305,13 @@ class CandidateRun:
             raise PracticeFault('Unexpected account activity before entry')
         if abs(snapshot['account']['balance'] - self.account['balance']) > .01:
             raise PracticeFault('Unexplained balance change before entry')
-        plan = entry_plan(self.policy, signal, self.feed.snapshot(), self.path, self.clock())
+        try:
+            plan = entry_plan(self.policy, signal, self.feed.snapshot(), self.path, self.clock())
+        except ValueError as error:
+            # Normal pre-intent quote/age drift rejects this signal only. After
+            # ownership/intent is set, all uncertainty still halts as before.
+            self.blocked(plan['candidate_id'], gate_reason(error))
+            return
         tag = 'pilot-candidate-' + uuid.uuid4().hex
         payload = self.policy.payload(plan['entry'], plan['stop_ticks'], plan['target_ticks'], tag, plan['quantity'],
                                       candidate_id=plan['candidate_id'], side=plan['side'])
@@ -553,8 +596,7 @@ class CandidateRun:
                     next_read = self.monotonic() + 1.
                 if self.readbacks.pending and self.monotonic() - self.readbacks.requested_at > 10:
                     raise PracticeFault('Account readback deadline exceeded')
-                for _ in range(min(self.feed.events.qsize(), 10000)):
-                    self.consume(self.feed.events.get_nowait())
+                self.drain_events()
                 if self.stop_requested:
                     cleanup_deadline = cleanup_deadline or self.monotonic() + 120
                     if (not self.readbacks.pending and not self.active and not self.orders and
