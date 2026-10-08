@@ -1,5 +1,24 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Streaming chart viewport fix - October 08, 2026, 09:37 HST
+
+Branch `codex/orderflow-neural-workspace`, parent `0003f37`; this section's commit
+is the viewport checkpoint. Incoming candle refreshes previously restored a
+timestamp range, which clamped empty chart space and altered zoom. The workspace
+now preserves logical zoom/pan coordinates, adjusts the anchor when retained
+history rolls, and restores the view after a temporary empty snapshot. First
+load, a different source or interval, and the explicit Fit button still fit.
+Price-axis autoscaling remains unchanged.
+
+Windows frontend verification: **73 passed / 0 failed / 0 skipped / 0 cancelled**,
+including three viewport regression tests. The prior Python result remains
+1,042 passed; it was not rerun for this frontend-only fix. macOS untested.
+Browser verification retained the zoomed time-axis spacing across fresh live
+snapshots (19:37:27 to 19:37:52 UTC), with no console warnings/errors. New-bar
+rollover and empty recovery are additionally covered by deterministic tests.
+Trading behavior, collector state and runtime data are unchanged. The pending
+depth and broader acceptance work in the checkpoint below remains open.
+
 ## Shared receipt parity and first live Flow workspace - October 08, 2026, 09:25 HST
 
 Final Windows verification: **1,042 Python passed / 0 failed / 0 errored / 0 skipped**;

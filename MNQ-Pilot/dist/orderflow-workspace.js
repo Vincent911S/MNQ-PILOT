@@ -91,7 +91,7 @@
   function apiUrl(runId) { return '/api/orderflow-workspace'+(runId?`?run=${encodeURIComponent(runId)}`:''); }
 
   const Indicators=window.ChartIndicators,Tools=window.ChartTools;
-  let chart=null,candleSeries=null,lineSeries=null,volumeSeries=null,priceLines=[],chartSignature=null,chartCandleBounds=null,priceLineSignature=null;
+  let chart=null,candleSeries=null,lineSeries=null,volumeSeries=null,priceLines=[],chartSignature=null,chartCandleBounds=null,priceLineSignature=null,chartViewport=null;
   let lastChartInput=null,lastReferences={},lastAsOf=null,lastContract=null,displayBars=[],studySeries={},drawings=[],drawingContract='unknown',drawingTool='pan',pendingPoints=[],selectedDrawing=null,editAnchor=null,dragState=null,brushState=null,undoStack=[],redoStack=[],currentFootprints=[];
   function initChart() {
     const L=window.LightweightCharts,host=byId('price-chart');
@@ -114,19 +114,32 @@
     lastChartInput={candles,profile,identity};
     const prepared=prepareCandles(candles),empty=byId('chart-empty'),frame=Number(byId('chart-frame').value)||1;
     if(!chart)initChart();
+    // Logical coordinates retain zoom, fractional pan and empty space beyond bars.
+    // Time ranges are clamped to existing candles and shrink on each setData.
+    const visible=chart&&chart.timeScale().getVisibleLogicalRange();
+    if(chartViewport&&visible)chartViewport.range={...visible};
     if(prepared.error||!chart||!Indicators){
       displayBars=[];if(chart&&candleSeries&&volumeSeries){candleSeries.setData([]);lineSeries.setData([]);volumeSeries.setData([]);for(const series of Object.values(studySeries))series.setData([]);priceLines.forEach(line=>{try{candleSeries.removePriceLine(line)}catch(_){}});priceLines=[];chartSignature=null;priceLineSignature=null;chartCandleBounds=null;}
       if(empty)empty.hidden=false;setText('chart-readout',prepared.error||'Interactive chart library unavailable.');return;
     }
     const source=new Map(candles.map(row=>[chartTime(row.timestamp),row]));
     const input=prepared.candles.map(bar=>{const raw=source.get(bar.time)||{};return {...bar,volume:finite(raw.volume)&&raw.volume>=0?raw.volume:null,vwap:finite(raw.vwap)?raw.vwap:null,vwap_stddev:finite(raw.vwap_stddev)?raw.vwap_stddev:null,complete:raw.complete===true};});
-    const bars=Indicators.aggregate(input,frame),signature=JSON.stringify({bars,frame}),changed=chartSignature!==signature,identityChanged=identity!==updateChart.identity;displayBars=bars;
+    const bars=Indicators.aggregate(input,frame),signature=JSON.stringify({bars,frame}),changed=chartSignature!==signature,identityChanged=identity!==updateChart.identity;
+    const prior=chartViewport&&chartViewport.identity===identity&&chartViewport.frame===frame?chartViewport:null;
+    let restore=prior&&prior.range?{...prior.range}:null;
+    if(restore&&bars.length){const previousIndex=prior.times.indexOf(bars[0].time);if(previousIndex>=0){restore.from-=previousIndex;restore.to-=previousIndex;}else{const nextIndex=bars.findIndex(bar=>bar.time===prior.times[0]);if(nextIndex>=0){restore.from+=nextIndex;restore.to+=nextIndex;}}}
+    displayBars=bars;
     const line=bars.map(bar=>({time:bar.time,value:bar.close})),volumes=bars.filter(bar=>finite(bar.volume)).map(bar=>({time:bar.time,value:bar.volume,color:bar.close>=bar.open?'#45d3a066':'#f15d7966'}));
-    if(changed||identityChanged){const range=chartSignature&&chart.timeScale().getVisibleRange?chart.timeScale().getVisibleRange():null;candleSeries.setData(bars.map(({time,open,high,low,close})=>({time,open,high,low,close})));lineSeries.setData(line);volumeSeries.setData(volumes);if(bars.length){if(range&&!identityChanged)chart.timeScale().setVisibleRange(range);else chart.timeScale().fitContent();}chartSignature=signature;updateChart.identity=identity;}
+    if(changed||identityChanged){candleSeries.setData(bars.map(({time,open,high,low,close})=>({time,open,high,low,close})));lineSeries.setData(line);volumeSeries.setData(volumes);chartSignature=signature;updateChart.identity=identity;}
     const lineMode=byId('chart-type').value==='line';candleSeries.applyOptions({visible:!lineMode});lineSeries.applyOptions({visible:lineMode});
     chartCandleBounds=bars.length?{first:bars[0].time,last:bars[bars.length-1].time}:null;
     if(empty){empty.hidden=bars.length>0;empty.querySelector('span').textContent=prepared.candles.length&&!bars.length?'No complete contiguous bars at this interval.':'The selected run has no valid recorded candles.';}
     updateStudies(bars,frame);
+    if(bars.length){
+      if(restore)chart.timeScale().setVisibleLogicalRange(restore);
+      else if(!prior)chart.timeScale().fitContent();
+      chartViewport={identity,frame,times:bars.map(bar=>bar.time),range:chart.timeScale().getVisibleLogicalRange()};
+    }
     const levelsSignature=JSON.stringify([profile.poc,profile.vah,profile.val,profile.vwap]);
     if(levelsSignature===priceLineSignature){renderDrawingLayer();return;}
     priceLines.forEach(line=>{try{candleSeries.removePriceLine(line)}catch(_){}});priceLines=[];priceLineSignature=levelsSignature;

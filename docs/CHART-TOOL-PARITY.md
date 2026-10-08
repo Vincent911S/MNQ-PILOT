@@ -25,3 +25,10 @@ observed. The final frontend suite has 69 passing tests. Test-only drawings were
 removed after verification; existing user annotations were preserved.
 Derived chart labels retain cent precision rather than rounding VWAP to an MNQ
 trade tick. This affects display only; instrument tick size remains unchanged.
+
+October 8 streaming viewport repair: incoming ticks/new candles preserve logical
+zoom, pan and empty space; rolling history preserves the overlapping time anchor.
+An empty refresh does not discard the last same-source view. Fit remains explicit
+after initial load, except that selecting a new source or interval fits its data.
+Price-axis autoscaling is unchanged. Three regression tests cover streaming,
+rolling/empty recovery and source changes; the frontend suite now passes 73 tests.

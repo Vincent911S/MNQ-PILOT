@@ -8,16 +8,16 @@ function element(tag='div'){
     addEventListener(name,callback){handlers[name]=callback},fire(name,event={}){handlers[name]&&handlers[name](event)},append(...items){this.children.push(...items)},replaceChildren(...items){this.children=items},setAttribute(){},getBoundingClientRect(){return {left:0,top:0,width:800,height:400}},querySelector(){return element()},scrollIntoView(){},setPointerCapture(){},releasePointerCapture(){},hasPointerCapture(){return false},getContext(){return {scale(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fill(){},fillRect(){},strokeRect(){},ellipse(){},fillText(){},setLineDash(){},closePath(){}}},set innerHTML(_){throw new Error('Unsafe HTML')},get innerHTML(){return ''}};
 }
 function harness(researchOverride){
-  const els=new Map(),get=id=>{if(!els.has(id))els.set(id,element());return els.get(id)},series=[],storage=new Map(),timeScale={options:()=>({barSpacing:6}),applyOptions(){},fitContent(){},getVisibleRange(){return null},setVisibleRange(){},subscribeVisibleTimeRangeChange(){},timeToCoordinate:()=>100,coordinateToTime:()=>base};
+  const timers=[],els=new Map(),get=id=>{if(!els.has(id))els.set(id,element());return els.get(id)},series=[],storage=new Map(),timeScale={options:()=>({barSpacing:6}),applyOptions(){},fitCalls:0,logicalRange:null,fitContent(){this.fitCalls++;this.logicalRange={from:-2,to:5}},getVisibleLogicalRange(){return this.logicalRange&&{...this.logicalRange}},setVisibleLogicalRange(range){this.logicalRange={...range}},getVisibleRange(){throw new Error('Clamped time range must not drive streaming viewport')},setVisibleRange(){throw new Error('Clamped time range must not reset streaming viewport')},subscribeVisibleTimeRangeChange(){},timeToCoordinate:()=>100,coordinateToTime:()=>base};
   const chart={timeScale:()=>timeScale,addSeries(){const s={data:[],setData(rows){for(let i=1;i<rows.length;i++)assert.ok(rows[i].time>rows[i-1].time);this.data=rows},applyOptions(){},priceScale:()=>({applyOptions(){}}),priceToCoordinate:p=>200-p,coordinateToPrice:y=>200-y,createPriceLine:()=>({}),removePriceLine(){}};series.push(s);return s},subscribeCrosshairMove(){},subscribeClick(callback){this.click=callback}};
   const document={readyState:'complete',hidden:false,body:element('body'),activeElement:element(),createElement:element,getElementById:get,addEventListener(){}};
-  const window={ChartIndicators:Indicators,ChartTools:Tools,LightweightCharts:{CandlestickSeries:1,LineSeries:2,HistogramSeries:3,CrosshairMode:{Normal:0},createChart:()=>chart},devicePixelRatio:1,localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)},setInterval(){},addEventListener(){}};
+  const window={ChartIndicators:Indicators,ChartTools:Tools,LightweightCharts:{CandlestickSeries:1,LineSeries:2,HistogramSeries:3,CrosshairMode:{Normal:0},createChart:()=>chart},devicePixelRatio:1,localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)},setInterval(callback){timers.push(callback)},addEventListener(){}};
   get('chart-frame').value='1';get('chart-type').value='candle';get('drawing-tool').value='pan';get('drawing-color').value='#c084fc';get('drawing-width').value='2';get('drawing-style').value='solid';get('drawing-rr').value='2';get('vwap-band').value='1';for(const name of ['sma','ema','bb','rsi','atr'])get(`period-${name}`).value=name==='sma'?'2':'14';
   const sample={schema_version:1,status:'archived',as_of:'2026-10-08T18:03:00Z',source:{contract_id:'MNQZ6',run_id:'orderflow-20261008T180000Z-abcdef12',provider:'projectx'},runs:[],candles:[{timestamp:'2026-10-08T18:00:00Z',open:100,high:101,low:99,close:100,volume:10,complete:true,vwap:100,vwap_stddev:.5},{timestamp:'2026-10-08T18:01:00Z',open:100,high:102,low:100,close:101,volume:12,complete:true,vwap:100.5,vwap_stddev:.6},{timestamp:'2026-10-08T18:02:00Z',open:101,high:103,low:100,close:102,volume:14,complete:false,vwap:101,vwap_stddev:.7}],profile:{levels:[],poc:100,vwap:101},footprints:[],features:{},agents:[],research:{status:'research_only',latest:{session_count:3,trial_summary:{attempted:7,failed:2},selection:{basis:'validation_only'},holdout_comparison:{consumption_count:1,neural:{records:5,net_directional_markout_usd:12.3456},baseline:{records:5,net_directional_markout_usd:-2.25}},limitations:['No account simulation']}},pipeline:{schema_version:1,status:'collecting',campaign_id:'campaign-1',source_counts:{orderflow:12},eligible_sessions:3,required_sessions:15,observations:58,blockers:['Need 12 more sessions'],research_report:null,execution_authorized:false,promotion_eligible:false},shadow:{status:'waiting',reason:'No frozen model',observations:0},execution:{status:'disarmed'},liquidity:{status:'unavailable',levels:[]}};
   if(researchOverride)sample.research=researchOverride;
   const fetch=async url=>({ok:true,json:async()=>url==='/api/practice-desk'?{schema_version:1,status:'halted',is_final:true,snapshot_at:'2026-10-08T18:03:00Z',metrics:{closed_net:10,trades:1},history:{scope:'account'}}:sample});
   const source=fs.readFileSync(path.join(__dirname,'..','dist','orderflow-workspace.js'),'utf8');vm.runInNewContext(source,{document,window,fetch,Number,Date,Math,JSON,String,Array,Set,Map,Intl,Promise,encodeURIComponent},{filename:'orderflow-workspace.js'});
-  return {get,chart,series,storage};
+  return {get,chart,series,storage,sample,timeScale,refresh:()=>timers[0](true)};
 }
 test('runtime boots, plots completed aggregates and display studies, then saves a local annotation',async()=>{
   const app=harness();await new Promise(resolve=>setImmediate(resolve));
@@ -48,4 +48,39 @@ test('insufficient research data shows its reason without a fabricated holdout p
   assert.equal(app.get('research-status').textContent,'INSUFFICIENT DATA');
   assert.equal(app.get('research-reason').textContent,'Only one observed session');
   assert.ok(!app.get('research-report').children.some(panel=>panel.children[0].textContent.startsWith('Holdout')));
+});
+
+
+test('streaming ticks and new candles preserve fractional zoom/pan and whitespace',async()=>{
+  const app=harness();await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(app.timeScale.fitCalls,1);
+  app.timeScale.logicalRange={from:-12.25,to:18.75};
+  app.sample.candles[2].close=102.25;
+  await app.refresh();
+  assert.deepEqual(app.timeScale.logicalRange,{from:-12.25,to:18.75});
+  app.sample.candles.push({...app.sample.candles[2],timestamp:'2026-10-08T18:03:00Z'});
+  await app.refresh();
+  assert.deepEqual(app.timeScale.logicalRange,{from:-12.25,to:18.75});
+  assert.equal(app.timeScale.fitCalls,1);
+  app.get('chart-fit').fire('click');assert.equal(app.timeScale.fitCalls,2);
+});
+
+test('rolling window preserves anchored bars and empty refresh does not refit recovery',async()=>{
+  const app=harness();await new Promise(resolve=>setImmediate(resolve));
+  app.timeScale.logicalRange={from:.25,to:4.75};
+  app.sample.candles.shift();await app.refresh();
+  assert.deepEqual(app.timeScale.logicalRange,{from:-.75,to:3.75});
+  const saved=app.sample.candles;app.sample.candles=[];await app.refresh();
+  app.timeScale.logicalRange=null;app.sample.candles=saved;await app.refresh();
+  assert.deepEqual(app.timeScale.logicalRange,{from:-.75,to:3.75});
+  assert.equal(app.timeScale.fitCalls,1);
+});
+
+test('a different evidence run intentionally fits once, then retains its own view',async()=>{
+  const app=harness();await new Promise(resolve=>setImmediate(resolve));
+  app.timeScale.logicalRange={from:-15,to:20};
+  app.sample.source.run_id='orderflow-20261008T190000Z-abcdef12';await app.refresh();
+  assert.equal(app.timeScale.fitCalls,2);
+  app.timeScale.logicalRange={from:0,to:8};app.sample.candles[2].close=102.25;await app.refresh();
+  assert.deepEqual(app.timeScale.logicalRange,{from:0,to:8});assert.equal(app.timeScale.fitCalls,2);
 });
