@@ -61,7 +61,30 @@ transport groups. At the live check it reached empirical depth READY with 60
 displayed levels, 4,926 completed groups and no first fault. Browser verification
 also showed READY at 5,116 groups. This verifies fresh-connection empirical
 recovery, not synchronized exchange completeness or guaranteed uninterrupted
-operation. Its final integrity audit remains pending until its bounded stop.
+operation. Its final integrity audit is now complete, as recorded below.
+
+### Final fresh-capture verification - October 8, 17:54 HST
+
+The capture stopped normally at 17:46:48 HST with `duration_limit`. Full audit:
+1 accepted / 0 excluded / 0 invalid; no blockers. All 197,139 receipts comprise
+17,377 trades, 14,998 quotes and 164,764 depth records. The 126,998,583 original
+bytes match FINAL SHA-256
+`3de65ab874856fd20da69b1e45a6bdc562b532289454bc80827983d16ad774f4`.
+Trade volume of 20,377 is conserved across the received-session profile and
+every footprint. Identity/sequence/availability and transport groups pass.
+
+The finalized workspace reports `archived` / `finalized_bytes_verified` and
+empirical depth READY: 18,564 complete groups, zero pending elements, 60 levels,
+no first fault and no recovery required. There are no rejected trade receipts,
+observed trade-silence flags or conservative timestamp projections. No account
+orders were enabled. The original recording and prior faulty capture are intact.
+
+Local evidence (excluded from Git):
+`MNQ-Pilot/reports/orderflow-build/fresh-depth-final-audit.json` and
+`fresh-depth-final-workspace.json`. This closes final archive acceptance for this
+bounded recovery run, not exchange snapshot/atomicity or broker certification.
+The new archive covers futures session 2026-10-09; no new labeled campaign was
+run during final verification. No test rerun for this documentation-only update.
 
 ## Use the integrated app
 
@@ -115,7 +138,7 @@ This validates the new pipeline end to end without fitting or consuming holdout.
 Usable now: local charting/drawings, recorded/live candles, trade footprint/profile,
 guarded empirical depth, archive audits, guided research/imports and a guarded
 shadow workflow. Full autonomous neural Practice trading is **not accepted**.
-Remaining gates: final fresh capture audit; independent multi-session research
+Remaining gates: independent multi-session research
 and forward evaluation; actual external VWAP/options references where required;
 explicit model/entry-exit promotion; provider-managed Practice lifecycle evidence
 and exact local account arming. Full TradingView tool parity and macOS support are

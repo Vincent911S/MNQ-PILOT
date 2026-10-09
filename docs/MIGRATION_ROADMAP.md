@@ -10,8 +10,9 @@ investigation is complete within available evidence: independent transport check
 now close post-fault gaps, incomplete-group and session-rollover bypasses. A fresh
 user-started connection visibly displayed empirical depth after normal warmup.
 Guided chart/research/reference/shadow launchers are integrated. Windows: 1,064
-Python and 74 JavaScript passing; macOS untested. Next: finalized fresh-capture
-audit, independent multi-session research and frozen shadow evidence, explicit
+Python and 74 JavaScript passing; macOS untested. Fresh capture final audit now
+passes: 197,139 receipts, conserved volume, 18,564 complete depth groups and no
+latched fault. Next: independent multi-session research and frozen shadow evidence, explicit
 promotion review and separate Practice certification. The entire autonomous
 buildout is not accepted. [Detailed checkpoint](DEPTH-RECOVERY-WORKBENCH.md).
 

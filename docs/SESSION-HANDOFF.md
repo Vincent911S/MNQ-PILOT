@@ -1,5 +1,29 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Fresh depth capture finalized and verified - October 8, 2026, 17:54 HST
+
+Branch `codex/orderflow-neural-workspace`, parent `4aca0f2`. Capture
+`orderflow-20261009T031646Z-542aca2c` stopped normally at 17:46:48 HST
+(`duration_limit`, market-only, broker orders disabled). Full read-only audit:
+**1 accepted / 0 excluded / 0 invalid**, no blockers. All 197,139 receipts and
+126,998,583 bytes match the final hash: 17,377 trades, 14,998 quotes, 164,764 depth.
+All 20,377 received trade-volume units are conserved across profile/footprints.
+
+Final archived empirical depth is READY: 18,564 complete transport groups,
+zero pending elements, no first fault and no recovery required. Receipt identity,
+continuity and grouping pass; no observed trade silence or rejected trade records.
+This closes the pending final-capture audit and confirms this fresh-connection
+recovery run. It does not prove exchange snapshot completeness, atomicity or
+unattended broker management. The UI correctly labels the stopped run ARCHIVED.
+
+Original files preserved. Detailed hashes/evidence in
+[depth report](DEPTH-RECOVERY-WORKBENCH.md). No code changes or new test run;
+prior 1,064 Python / 74 JavaScript passing remains the software checkpoint.
+No campaign/model fitting or holdout consumption this turn. The new archive is
+futures session 2026-10-09; it has not yet been converted into labeled campaign
+examples. Next: explicit multi-session research campaign/continued independent
+collection, then frozen shadow evaluation and separate promotion/Practice gates.
+
 ## Depth integrity and guided workbench - October 08, 2026, 17:30 HST
 
 Branch `codex/orderflow-neural-workspace`, parent `3712e2a`; the commit containing

@@ -7,7 +7,8 @@ mutation is followed by a repair, but no transport metadata proves atomicity;
 strict invalidation remains. New independent receipt/group validation closes
 post-fault continuity, incomplete-group and session-rollover bypasses. A fresh
 user-started connection visibly recovered empirical depth without policy changes.
-Its final archive audit remains pending. Guided chart/workbench launchers now
+Its final archive audit passes: 197,139 receipts, conserved volume, 18,564 complete
+depth groups and no latched fault (October 8, 17:54 HST). Guided chart/workbench launchers now
 connect archive analysis, real CSV reference import and frozen shadow evaluation.
 Windows verification: 1,064 Python and 74 JavaScript passing; 32 relevant Python
 tests additionally pass after feature-version bump. macOS untested.
