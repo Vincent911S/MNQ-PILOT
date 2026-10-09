@@ -16,9 +16,10 @@ from .market import Market
 from .market_data import TradeEvent
 from .depth_contracts import DepthEnvelope
 from .empirical_depth import EmpiricalDepthObserver
+from .depth_transport import DepthTransport
 
 
-VERSION = 'orderflow-workspace-v1'
+VERSION = 'orderflow-workspace-v2-depth-integrity'
 MAX_LEVELS = 4096
 MAX_WINDOW_TRADES = 50000
 
@@ -59,6 +60,9 @@ class OrderflowWorkspace:
         self.issues = []
         self.invalid = False
         self.depth = None
+        self.depth_transport = DepthTransport()
+        self.depth_fault = None
+        self.depth_transport_fault = None
         self.quote = None
 
     def invalidate(self, reason):
@@ -82,6 +86,7 @@ class OrderflowWorkspace:
         return {'vwap': float(mean), 'vwap_stddev': float(variance.sqrt())}
 
     def apply_trade(self, event, processed_at):
+        self.depth_transport.require_complete()
         if not isinstance(event, TradeEvent):
             raise ValueError('Typed trade required')
         now = stamp(processed_at)
@@ -115,7 +120,8 @@ class OrderflowWorkspace:
             self.trades.clear()
             self.first = None
             self.quote = None
-            self.depth = None
+            # A calendar/session rollover is not a fresh depth connection and
+            # must not clear a latched fault or invent a new book generation.
         if self.last and (event.timestamp-self.last.timestamp).total_seconds() > 10:
             if 'TRADE_SILENCE_OBSERVED' not in self.issues:
                 self.issues.append('TRADE_SILENCE_OBSERVED')
@@ -146,7 +152,7 @@ class OrderflowWorkspace:
         self.accepted += 1
         self.trades.append(event)
 
-    def apply_depth(self, payload, envelope, phase='post_ack', *, processed_at=None):
+    def apply_depth(self, payload, envelope, phase='post_ack', *, processed_at=None, transport_batch=None):
         if (not isinstance(envelope, DepthEnvelope) or envelope.contract_id != self.contract_id or
                 envelope.connection_id != self.connection_id or envelope.epoch_id != self.epoch_id):
             raise ValueError('Depth identity differs from chart stream')
@@ -155,11 +161,28 @@ class OrderflowWorkspace:
             self.invalidate('FUTURE_DEPTH')
             raise ValueError('Depth is not available yet')
         self._advance(now)
+        try:
+            self.depth_transport.accept(envelope, phase, transport_batch)
+        except ValueError as error:
+            self.depth_transport_fault = str(error)
+            if self.depth_fault is None:
+                self.depth_fault = {'reason': self.depth_transport_fault,
+                                    'receipt_sequence': envelope.receipt_sequence,
+                                    'received_at': envelope.received_at.isoformat(),
+                                    'transport_batch': None}
+            self.invalidate('DEPTH_TRANSPORT_INTEGRITY_FAILED')
+            raise
         if self.depth is None:
             self.depth = EmpiricalDepthObserver(self.contract_id, self.connection_id, self.epoch_id)
-        self.depth.apply(payload, envelope, phase)
+        result = self.depth.apply(payload, envelope, phase)
+        if result.evidence.status.value in ('invalid', 'stale') and self.depth_fault is None:
+            self.depth_fault = {'reason': ', '.join(result.evidence.reasons),
+                                'receipt_sequence': envelope.receipt_sequence,
+                                'received_at': envelope.received_at.isoformat(),
+                                'transport_batch': deepcopy(transport_batch)}
 
     def apply_quote(self, bid, ask, at, received_at, *, processed_at=None, side_times=None):
+        self.depth_transport.require_complete()
         if any(type(p) not in (int, float) or not math.isfinite(p) or p <= 0 or
                abs(p*4-round(p*4)) > 1e-6 for p in (bid, ask)) or bid > ask:
             raise ValueError('Invalid quote')
@@ -247,6 +270,21 @@ class OrderflowWorkspace:
                     features[key] = feature(float(value.value) if value.value is not None and eligible else None,
                                             value.units, 'empirical_depth; provider_unverified',
                                             value.status.value if eligible else feature_status)
+            liquidity['transport'] = self.depth_transport.summary()
+            liquidity['first_fault'] = deepcopy(self.depth_fault)
+            liquidity['recovery'] = {
+                'required': bool(self.depth_transport_fault) or evidence.status.value in ('invalid', 'stale'),
+                'automatic_recovery': False,
+                'action': 'Start a fresh market-only capture with a new connection; preserve this archive. '
+                          'Rebuild both sides and pass warmup/freshness checks before using depth.',
+                'launcher': 'Collect-Orderflow-Research.cmd',
+                'scope': 'market_data_only; no_broker_orders'}
+            if self.depth_transport_fault:
+                liquidity.update(status='invalid', reason=self.depth_transport_fault, levels=[])
+            elif self.depth_transport.pending is not None:
+                liquidity.update(status='unavailable', reason='DEPTH_TRANSPORT_GROUP_INCOMPLETE', levels=[])
+                for key in vars(view.book_metrics) if view.book_metrics else ():
+                    features[key].update(value=None, status='unavailable')
         for name in ('l1_volume_imbalance', 'weighted_mid_points', 'observed_n_level_imbalance'):
             features.setdefault(name, feature(None, 'ratio' if 'imbalance' in name else 'points',
                                              'Synchronized eligible depth required', 'unavailable'))

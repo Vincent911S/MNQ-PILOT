@@ -1,5 +1,44 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Depth integrity and guided workbench - October 08, 2026, 17:30 HST
+
+Branch `codex/orderflow-neural-workspace`, parent `3712e2a`; the commit containing
+this section is the new checkpoint. See [investigation and operating guide](DEPTH-RECOVERY-WORKBENCH.md).
+The old capture's sole observed lock clears on the next depth receipt, but its
+missing transport identity cannot establish atomicity. Strict invalidation is
+preserved. Independent transport validation now catches gaps even after a book
+fault, rejects incomplete groups at archive/dataset boundaries and withholds
+partial live groups. Session rollover cannot clear a latched book fault.
+Feature schema is `orderflow-workspace-v2-depth-integrity`; old models cannot
+silently inherit the changed eligibility rules.
+
+A user-started fresh connection, `orderflow-20261009T031646Z-542aca2c`, visibly
+displayed READY empirical depth with 60 levels and thousands of complete local
+transport groups. This is prefix evidence, not final archive acceptance or an
+exchange snapshot guarantee. Preserve the running market-only collector and its
+evidence. No broker launch, account arming or order changes occurred.
+
+Use `MNQ-Pilot/View-Flow-Workspace.cmd` for the read-only chart and
+`MNQ-Pilot/Research-Workbench.cmd` for explicit archive selection/audit/campaign,
+actual TradingView CSV reference import and explicitly selected frozen shadow
+evaluation. Corresponding macOS launchers exist but are untested.
+
+Windows: **1,064 Python passed / 0 failed / 0 errored / 0 skipped**;
+**74 JavaScript passed / 0 failed / 0 skipped / 0 cancelled**. After the feature
+version bump, 32 relevant Python tests passed again. Integrity review passed.
+Actions remain manual-only. Trading signals, risk limits and execution unchanged.
+
+Completed v2 campaign `campaign-20261009T032920Z-b6d494e6`: 1 accepted source,
+0 excluded/invalid, 30 labels, one eligible session, insufficient data (14 more
+required). No fit, selection or holdout consumption. Original bytes unchanged.
+
+The chart/research workflow is usable; full autonomous operation is NOT accepted.
+Next: audit the new capture after finalization, collect independent labeled
+sessions (15-session minimum before training), supply actual external references
+where needed, evaluate frozen shadow evidence, and separately review promotion
+and complete Practice management certification. Do not equate replaying the same
+session with independent evidence or automatically arm the broker.
+
 ## Final market-only capture accepted as evidence - October 08, 2026, 10:09 HST
 
 Branch `codex/orderflow-neural-workspace`, parent `ee13672`. Capture

@@ -84,3 +84,17 @@ test('a different evidence run intentionally fits once, then retains its own vie
   app.timeScale.logicalRange={from:0,to:8};app.sample.candles[2].close=102.25;await app.refresh();
   assert.deepEqual(app.timeScale.logicalRange,{from:0,to:8});assert.equal(app.timeScale.fitCalls,2);
 });
+
+test('depth fault shows actionable recovery and retained receipt identity',async()=>{
+  const app=harness();await new Promise(resolve=>setImmediate(resolve));
+  app.sample.liquidity={status:'invalid',basis:'anonymous',reason:'LOCKED_OBSERVED_BOOK',levels:[],
+    first_fault:{receipt_sequence:58947,received_at:'2026-10-08T19:15:51Z'},
+    transport:{status:'unavailable'},recovery:{required:true,action:'Start a fresh market-only capture.'}};
+  await app.refresh();
+  const lines=app.get('liquidity-list').children.map(child=>child.textContent);
+  assert.ok(lines.some(line=>line.includes('LOCKED OBSERVED BOOK')));
+  assert.ok(lines.some(line=>line.includes('58,947')));
+  assert.ok(lines.includes('Message grouping unavailable in this recording'));
+  assert.ok(lines.includes('Start a fresh market-only capture.'));
+  assert.ok(lines.includes('No eligible depth levels'));
+});

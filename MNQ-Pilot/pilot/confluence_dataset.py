@@ -61,6 +61,8 @@ def examples(path, *, horizon_seconds=60, max_records=MAX_DATASET_RECORDS):
             record = json.loads(raw)
             counts['receipts'] += 1
             if isinstance(record, dict) and record.get('kind') == 'boundary':
+                if engine:
+                    engine.depth_transport.require_complete()
                 counts['censored_boundary'] += len(pending)
                 pending, engine = [], None
                 sampler.reset()
@@ -147,6 +149,8 @@ def examples(path, *, horizon_seconds=60, max_records=MAX_DATASET_RECORDS):
                                'original_processed_at': record.get('processed_at'), 'basis': 'first_subsequent_trade_markout_not_fill',
                                'entry_latency_limit_seconds': 2, 'label_latency_limit_seconds': 2,
                                'exchange_continuity_verified': False, 'historically_exposed': True}})
+    if engine:
+        engine.depth_transport.require_complete()
     counts['censored_end'] += len(pending)
     counts['examples'] = len(rows)
     return rows, {'receipt_sha256': source_hash.hexdigest(), 'bytes': consumed_bytes, 'counts': dict(counts),

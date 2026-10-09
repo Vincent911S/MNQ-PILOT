@@ -2,17 +2,18 @@
 
 ## Current continuation - October 8, 2026 HST
 
-Shared research/shadow receipt sampling and conservative gap policy are implemented
-and regression-tested. Actual CSV reference import and cohesive readiness status
-are implemented. First trade/quote/depth capture finalized normally; its 603,732
-receipts pass the complete identity/continuity/volume/hash audit. This verifies
-received evidence integrity, not synchronized exchange depth. Live candles/profile
-were visibly verified after two reader race repairs. Depth remains invalid under
-existing empirical locked-book policy, reproduced directly. Next: analyze
-transport group/recovery semantics without weakening strict
-policy, obtain multi-session and fresh shadow evidence, then review promotion and
-separately certify Practice management. The entire buildout is not accepted.
-[Detailed checkpoint](ORDERFLOW-PARITY-LIVE-CHECK.md).
+Shared research/shadow sampling, conservative gap policy, actual CSV reference
+import and readiness status are implemented. The first finalized capture's
+603,732 receipts pass integrity/volume/hash audit. Its one locked-book mutation
+cannot be declared atomic; that capture retains its invalid depth label. Depth
+investigation is complete within available evidence: independent transport checks
+now close post-fault gaps, incomplete-group and session-rollover bypasses. A fresh
+user-started connection visibly displayed empirical depth after normal warmup.
+Guided chart/research/reference/shadow launchers are integrated. Windows: 1,064
+Python and 74 JavaScript passing; macOS untested. Next: finalized fresh-capture
+audit, independent multi-session research and frozen shadow evidence, explicit
+promotion review and separate Practice certification. The entire autonomous
+buildout is not accepted. [Detailed checkpoint](DEPTH-RECOVERY-WORKBENCH.md).
 
 ## Order-flow/neural workspace - October 8, 2026 HST
 

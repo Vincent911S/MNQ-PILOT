@@ -250,6 +250,8 @@ def _audit_one(directory, allow_practice):
                     session['volume'] += volume
                     result['trade_count'] += 1
                     result['trade_volume'] += volume
+        if engine:
+            engine.depth_transport.require_complete()
         _conservation(engine, session_volume)
         if _state(receipt) != before:
             raise PipelineError('source_changed_during_audit')
@@ -364,7 +366,8 @@ def run_campaign(source_dirs, *, commission_per_side_usd, slippage_per_side_usd,
                  'max_trials': max_trials, 'seed': seed,
                  'source_sha256': {name: hashlib.sha256((Path(__file__).parent/name).read_bytes()).hexdigest()
                                    for name in ('confluence_pipeline.py','confluence_dataset.py','confluence_research.py',
-                                                'confluence_model.py','orderflow_workspace.py','orderflow_service.py','domain.py')},
+                                                'confluence_model.py','orderflow_workspace.py','orderflow_service.py',
+                                                'depth_transport.py','empirical_depth.py','projectx_depth.py','domain.py')},
                  'execution_authorized': False, 'promotion_eligible': False})
     _write(output/'plan.json', plan)
     result = {'schema_version': 1, 'campaign_id': campaign_id, 'status': 'failed',

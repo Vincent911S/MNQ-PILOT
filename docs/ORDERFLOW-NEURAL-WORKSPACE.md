@@ -1,5 +1,22 @@
 # Order-flow and neural workspace
 
+## Depth investigation and usable research workflow - October 8, 2026 HST
+
+The original capture is finalized and integrity-audited. Its one locked-book
+mutation is followed by a repair, but no transport metadata proves atomicity;
+strict invalidation remains. New independent receipt/group validation closes
+post-fault continuity, incomplete-group and session-rollover bypasses. A fresh
+user-started connection visibly recovered empirical depth without policy changes.
+Its final archive audit remains pending. Guided chart/workbench launchers now
+connect archive analysis, real CSV reference import and frozen shadow evaluation.
+Windows verification: 1,064 Python and 74 JavaScript passing; 32 relevant Python
+tests additionally pass after feature-version bump. macOS untested.
+See [current evidence, usage and acceptance limits](DEPTH-RECOVERY-WORKBENCH.md).
+This supersedes stale pending-capture statements in historical checkpoints below.
+Full four-phase acceptance remains open: independent research sessions, actual
+external references, shadow/model acceptance and separate Practice certification
+cannot be supplied by software-only tests. No promotion or broker activation.
+
 ## Shared sampling and live verification continuation - October 8, 2026
 
 The former first-receipt/first-poll and gap eligibility mismatch is closed in new

@@ -69,6 +69,8 @@ def apply_record(engine, row):
     if not isinstance(row, dict):
         raise ValueError('Malformed receipt')
     kind = row.get('kind', 'trade')
+    if engine is not None and kind != 'depth':
+        engine.depth_transport.require_complete()
     available = record_availability(row)
     if kind == 'trade':
         identity = row.get('identity', row.get('event'))
@@ -84,7 +86,8 @@ def apply_record(engine, row):
         envelope = DepthEnvelope(**env)
         if engine is None:
             engine = OrderflowWorkspace(envelope.contract_id, envelope.connection_id, epoch_id=envelope.epoch_id)
-        engine.apply_depth(row['payload'], envelope, row['phase'], processed_at=available)
+        engine.apply_depth(row['payload'], envelope, row['phase'], processed_at=available,
+                           transport_batch=row.get('transport_batch'))
     elif kind == 'quote':
         if engine is None:
             engine = OrderflowWorkspace(row['contract_id'], row['connection_id'], epoch_id=row.get('epoch_id'))
@@ -208,6 +211,11 @@ class WorkspaceRepository:
             complete = self.offset == info.st_size
             integrity = 'prefix_only'
             if final and complete and not self.invalid:
+                try:
+                    if self.engine:
+                        self.engine.depth_transport.require_complete()
+                except ValueError:
+                    self.invalid = True
                 identity = (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns)
                 if self.finalized_identity is not None and identity != self.finalized_identity:
                     self.invalid = True

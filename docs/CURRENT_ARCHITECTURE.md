@@ -1,5 +1,18 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Independent depth integrity and local workbench - October 8, 2026 HST
+
+`DepthTransport` validates depth receipt continuity and local message groups
+independently of the empirical book observer. Incomplete live groups withhold
+liquidity; incomplete finalized groups invalidate archive/dataset use. Book
+faults survive session rollover; recovery requires a fresh connection and warmup.
+`orderflow-workspace-v2-depth-integrity` binds this eligibility change into research
+and shadow compatibility. Local message grouping does not imply exchange atomicity.
+The workspace displays first-fault evidence and recovery instructions.
+`research_workbench` guides explicit offline archive/campaign selection, actual
+CSV reference import and frozen shadow selection through existing implementations.
+It has no broker authority. [Evidence and operating guide](DEPTH-RECOVERY-WORKBENCH.md).
+
 ## Shared causal sampler and live reader repairs - October 8, 2026 HST
 
 `confluence_observation.ReceiptSampler` now defines versioned first-trade receipt
@@ -22,8 +35,9 @@ existing read-only workspace endpoint, including when market evidence is absent.
 `confluence_status` verifies saved model/observation bindings; completed shadow
 runs remain historical. Frozen shadow inference requires matching feature version,
 contract and a session later than evaluation. There is no execution connection.
-See [pipeline contract](CONFLUENCE-PIPELINE.md). The current training/observer
-sampling and post-gap availability differ and remain an explicit promotion gate.
+See [pipeline contract](CONFLUENCE-PIPELINE.md). The historical training/observer
+sampling mismatch was resolved by the shared versioned sampler described above;
+old artifacts retain their original semantics and require explicit compatibility.
 
 ## Observational flow workspace - October 8, 2026 HST
 
