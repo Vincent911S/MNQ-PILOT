@@ -1,5 +1,11 @@
 # Offline confluence campaign pipeline
 
+Current multi-session collection/evaluation gates and the raw-corpus capacity
+constraint are recorded in [MULTI-SESSION-VALIDATION.md](MULTI-SESSION-VALIDATION.md).
+The two market-only captures cover futures sessions 2026-10-08 and 2026-10-09;
+the historical one-session checkpoints below remain preserved evidence, not the
+current corpus inventory.
+
 For the normal local workflow, run `Collect-Orderflow-Research.cmd`, then
 `Analyze-Orderflow-Research.cmd` after capture finishes. The analyzer audits the
 newest market capture only and never silently falls back past incomplete or failed

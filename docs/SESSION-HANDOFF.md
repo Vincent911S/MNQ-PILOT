@@ -1,5 +1,29 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Multi-session campaign - October 8, 2026 HST
+
+Branch `codex/orderflow-neural-workspace`, parent `15473ad`. User authorizes
+multi-session research and forward validation. Combined market-only campaign
+`campaign-20261009T035503Z-520b3071` completed: **57 labels / 2 eligible sessions /
+13 further sessions required**. Sources are the two finalized orderflow captures
+dated futures sessions 2026-10-08 and 2026-10-09. Full audit: 2 accepted, zero
+excluded/invalid, 800,871 receipts, 111,711 trade-volume units conserved. Original
+bytes unchanged. Old invalid depth stays unavailable; no synthetic substitutes.
+
+The research result is insufficient data; no model fitted/selected, no holdout
+consumed and no shadow launched. Forward validation needs a frozen eligible model
+and later fresh market evidence. All 49 focused research/shadow tests pass, zero
+failures/errors/skips. No application code/trading changes; prior full-suite
+1,064 Python / 74 JavaScript result remains. macOS untested, Actions manual-only.
+
+See [protocol, results and capacity prerequisite](MULTI-SESSION-VALIDATION.md).
+The two captures use 446,255,585 of the 536,870,912 raw-input byte bound; bounded
+audited aggregation must be implemented/tested before a larger corpus exceeds it.
+Do not truncate/delete original depth or loosen guards to pass research. Next:
+additional distinct-session market-only collection and scalable corpus handling,
+then unchanged chronological research and fresh frozen-model shadow validation.
+No new broker session, arming or orders occurred.
+
 ## Fresh depth capture finalized and verified - October 8, 2026, 17:54 HST
 
 Branch `codex/orderflow-neural-workspace`, parent `4aca0f2`. Capture

@@ -2,6 +2,11 @@
 
 ## Current continuation - October 8, 2026 HST
 
+Multi-session campaign completed on both finalized market-only captures: 57 labels,
+2 eligible sessions, insufficient data (13 more required). No model/holdout/shadow
+activation. 49 focused research/shadow tests pass. Next evidence and corpus-size
+prerequisites: [multi-session validation](MULTI-SESSION-VALIDATION.md).
+
 Shared research/shadow sampling, conservative gap policy, actual CSV reference
 import and readiness status are implemented. The first finalized capture's
 603,732 receipts pass integrity/volume/hash audit. Its one locked-book mutation
