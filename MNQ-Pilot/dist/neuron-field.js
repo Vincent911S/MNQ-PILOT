@@ -45,6 +45,18 @@
       gradient.addColorStop(0,'rgba(92,35,180,.19)');gradient.addColorStop(.48,'rgba(0,98,132,.12)');gradient.addColorStop(1,'rgba(3,7,15,0)');context.fillStyle=gradient;context.fillRect(0,0,state.width,state.height);
       state.neurons.forEach(neuron=>{const motion=state.paused?0:1;neuron.x=neuron.baseX+Math.sin(t*.32+neuron.phase)*.0022*motion;neuron.y=neuron.baseY+Math.cos(t*.27+neuron.phase)*.002*motion;});
       state.edges.forEach(edge=>edge[3]?line(centerPoint(edge[0]),centerPoint(edge[1]),COLORS[edge[2]],.2,1.15):line(point(state.neurons[edge[0]]),point(state.neurons[edge[1]]),COLORS[edge[2]],.27,.75));
+      // Continuous decorative circulation is independent of recorded agent work.
+      // Fixed edge selection keeps particle work bounded, even without new data.
+      if(!state.paused) state.edges.forEach((edge,index)=>{
+        if(!edge[3] && index%4!==0)return;
+        const from=edge[3]?centerPoint(edge[0]):point(state.neurons[edge[0]]);
+        const to=edge[3]?centerPoint(edge[1]):point(state.neurons[edge[1]]);
+        const progress=(t*(edge[3]?.22:.38)+seeded(index+701))%1;
+        const tail=Math.max(0,progress-.13),color=COLORS[edge[2]];
+        const head={x:from.x+(to.x-from.x)*progress,y:from.y+(to.y-from.y)*progress};
+        line({x:from.x+(to.x-from.x)*tail,y:from.y+(to.y-from.y)*tail},head,color,.5,edge[3]?1.8:1);
+        circle(head.x,head.y,edge[3]?2.8:1.8,color,.8,edge[3]?12:7);
+      });
       state.neurons.forEach(neuron=>{const p=point(neuron),selected=neuron.name===state.selected,shimmer=state.paused?.78:.68+Math.sin(t*1.4+neuron.phase)*.18;circle(p.x,p.y,neuron.r*(selected?1.3:1.08),COLORS[neuron.name],Math.max(.4,shimmer),selected?11:6);});
       state.signals=state.signals.filter(signal=>{const age=now-signal.started;if(age>signal.duration)return false;const progress=Math.min(1,Math.max(0,age/signal.duration)),from=centerPoint(signal.from),to=centerPoint(signal.to),x=from.x+(to.x-from.x)*progress,y=from.y+(to.y-from.y)*progress;line(from,{x,y},COLORS[signal.node],.62,2.5);circle(x,y,4.5,COLORS[signal.node],1,20);const center=centerPoint(signal.node);circle(center.x,center.y,5+Math.sin(progress*Math.PI)*13,COLORS[signal.node],.65,24);state.neurons.filter(neuron=>neuron.name===signal.node).slice(1,9).forEach((neuron,index)=>{const local=Math.max(0,1-Math.abs(progress-(index+1)/10)*6);if(local>0)circle(neuron.x*state.width,neuron.y*state.height,2.4+local*2,COLORS[signal.node],local,14);});return true;});
       state.last=now;

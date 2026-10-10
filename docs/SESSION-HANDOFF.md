@@ -1,5 +1,22 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Continuous neural field animation - October 9, 2026 HST
+
+Branch `codex/orderflow-neural-workspace`, parent `a3248a5`. The neural field
+now continuously circulates colored particles along bounded connections while
+the Master desk is visible, including when no recorded frames arrive. Ambient
+motion never creates agent activity records; larger evidence flashes remain
+attributed to actual records/playback. Pause, reduced motion, hidden-tab suspension
+and renderer cleanup remain intact. Trading and research behavior are unchanged.
+
+Files: `MNQ-Pilot/dist/neuron-field.js`, `MNQ-Pilot/dist/index.html`,
+`MNQ-Pilot/tests/test_visual_frontend.js`, and this handoff.
+Frontend suite: **75 passed / 0 failed / 0 skipped**. Browser visual check used
+a static loopback preview with no backend or broker connection. Backend tests
+were not rerun for this UI-only change; prior 1,071 Windows passes remain the
+latest backend result. macOS not tested. Next research task remains collecting
+13 additional eligible futures sessions; this visual change does not add evidence.
+
 ## Research corpus scaling - October 9, 2026 HST
 
 Branch `codex/orderflow-neural-workspace`, parent `ef6bbff`. The user approved

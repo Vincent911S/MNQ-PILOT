@@ -17,12 +17,13 @@ function fakeContext() {
 function bootNeuronField({reduced=false}={}) {
   const listeners={document:{},window:{}};
   const document={hidden:false,addEventListener(name,fn){listeners.document[name]=fn},removeEventListener(name){delete listeners.document[name]}};
-  let nextRaf=0,cancelled=[];
-  const window={devicePixelRatio:3,matchMedia(){return{matches:reduced}},requestAnimationFrame(){nextRaf+=1;return nextRaf},cancelAnimationFrame(id){cancelled.push(id)},addEventListener(name,fn){listeners.window[name]=fn},removeEventListener(name){delete listeners.window[name]}};
-  const canvas=fakeElement('desk-neuron-field','CANVAS');
+  let nextRaf=0,cancelled=[],scheduled=null;
+  const window={devicePixelRatio:3,matchMedia(){return{matches:reduced}},requestAnimationFrame(callback){scheduled=callback;nextRaf+=1;return nextRaf},cancelAnimationFrame(id){cancelled.push(id)},addEventListener(name,fn){listeners.window[name]=fn},removeEventListener(name){delete listeners.window[name]}};
+  const canvas=fakeElement('desk-neuron-field','CANVAS'),arcs=[],activity=[];
+  const context=fakeContext();context.arc=(...args)=>arcs.push(args);canvas.getContext=()=>context;
   const source=fs.readFileSync(path.join(__dirname,'..','dist','neuron-field.js'),'utf8');
   vm.runInNewContext(source,{document,window,performance:{now:()=>100},Date,Number,Math,Set,parseInt},{filename:'neuron-field.js'});
-  return {field:window.createNeuronField(canvas),document,window,listeners,cancelled,canvas};
+  return {field:window.createNeuronField(canvas,{onActivity:mode=>activity.push(mode)}),document,window,listeners,cancelled,canvas,arcs,activity,tick(now){arcs.length=0;scheduled(now);return arcs.map(a=>[...a])}};
 }
 
 function fakeElement(id = '', tagName = 'DIV') {
@@ -231,4 +232,19 @@ test('reduced motion and page visibility stop the animation lifecycle',()=>{
   assert.ok(page.cancelled.length>=1);
   page.field.destroy();
   assert.equal(page.field._state.disposed,true);
+});
+
+
+test('ambient particles circulate without inventing agent activity or accumulating events',()=>{
+  const page=bootNeuronField(),first=page.tick(1000),later=page.tick(2400);
+  assert.notDeepEqual(first,later);
+  assert.ok(later.length>page.field._state.neurons.length);
+  assert.ok(later.length<450);
+  for(let i=0;i<120;i++)page.tick(2500+i*16);
+  assert.equal(page.field._state.signals.length,0);
+  assert.equal(page.field._state.seen.size,0);
+  assert.deepEqual(page.activity,[]);
+  page.field.setPaused(true);page.arcs.length=0;page.listeners.window.resize();
+  assert.equal(page.arcs.length,page.field._state.neurons.length);
+  page.field.destroy();
 });
