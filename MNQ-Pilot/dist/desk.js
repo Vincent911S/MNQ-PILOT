@@ -392,6 +392,17 @@
     return [];
   }
 
+  function openInspector() {
+    const panel = byId('desk-inspector');
+    if (panel) { panel.hidden = false; byId('desk-inspector-close').focus(); }
+  }
+  function closeInspector() {
+    const panel = byId('desk-inspector');
+    if (panel) panel.hidden = true;
+    const node = document.querySelector(`[data-desk-node="${model.selectedNode}"]`);
+    if (node) node.focus();
+  }
+
   function renderInspector() {
     const payload = inspectorPayload();
     const frame = selectedFrame();
@@ -652,7 +663,7 @@
     table.style.setProperty('--desk-frame-count', String(frames.length));
     activityNodes.forEach(name => {
       const label = document.createElement('button'); label.type = 'button'; label.className = 'desk-lane-label';
-      label.textContent = nodeNames[name]; label.addEventListener('click', () => { model.selectedNode = name; renderNodes(); renderInspector(); });
+      label.textContent = nodeNames[name]; label.addEventListener('click', () => { model.selectedNode = name; renderNodes(); renderInspector(); openInspector(); });
       table.append(label);
       frames.forEach(frame => {
         const cell = document.createElement('button'); cell.type = 'button'; cell.className = 'desk-lane-cell';
@@ -661,7 +672,7 @@
         const absoluteIndex = asArray(model.data.frames).indexOf(frame);
         cell.setAttribute('aria-label', `${nodeNames[name]}, frame ${absoluteIndex + 1}, ${statusLabel(state)}`);
         cell.title = `${nodeNames[name]} · ${statusLabel(state)} · ${timeLabel(frame.event_time || frame.occurred_at)}`;
-        cell.addEventListener('click', () => { model.selectedNode = name; selectFrame(absoluteIndex, false); });
+        cell.addEventListener('click', () => { model.selectedNode = name; selectFrame(absoluteIndex, false); openInspector(); });
         table.append(cell);
       });
     });
@@ -1361,8 +1372,12 @@
       motionButton.setAttribute('aria-pressed', String(paused));
     });
     document.querySelectorAll('[data-desk-node]').forEach(button => button.addEventListener('click', () => {
-      model.selectedNode = button.dataset.deskNode; renderNodes(); renderInspector();
+      model.selectedNode = button.dataset.deskNode; renderNodes(); renderInspector(); openInspector();
     }));
+    byId('desk-inspector-close').addEventListener('click', closeInspector);
+    byId('desk-inspector').addEventListener('keydown', event => {
+      if (event.key === 'Escape') { event.preventDefault(); closeInspector(); }
+    });
     byId('desk-run').addEventListener('change', event => {
       stopPlayback(); model.selectedRun = event.target.value; model.followLatest = true;
       model.supervisionVersion += 1;

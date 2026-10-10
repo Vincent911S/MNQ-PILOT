@@ -1,5 +1,21 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Field-first dashboard layout - October 9, 2026 HST
+
+Branch `codex/orderflow-neural-workspace`, parent `03bf3e6`. Neural field is now
+first beneath the page header and uses the full content width. Agent selection
+opens the existing inspector inside the field; Close/Escape dismiss it and
+restore focus to the selected agent. Evidence-lane selections also open it.
+Explanatory hero content is retained in collapsed workspace context below the
+summary/navigation; the shared source notice is retained near the page footer.
+CSS and desk-script versioned URLs ensure existing browser caches update.
+
+Changed: `MNQ-Pilot/dist/index.html`, `style.css`, `desk.js`, and this document.
+Frontend suite: **75 passed / 0 failed / 0 skipped**. Static browser preview
+verified initial visibility, full-width field, agent popup and Escape/focus return.
+No backend, trading, research or runtime evidence changes. Backend suite not rerun;
+macOS untested. Research collection remains the next substantive task.
+
 ## Continuous neural field animation - October 9, 2026 HST
 
 Branch `codex/orderflow-neural-workspace`, parent `a3248a5`. The neural field
