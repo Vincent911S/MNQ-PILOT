@@ -1,5 +1,33 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Research corpus scaling - October 9, 2026 HST
+
+Branch `codex/orderflow-neural-workspace`, parent `ef6bbff`. The user approved
+fixing corpus capacity and continuing toward research/forward validation.
+The existing streaming reader now separates raw corpus (8 GiB combined,
+512 MiB/source, 100 sources) from derived evidence (512 MiB encoded,
+500,000 accepted/rejected observations). Remaining row/byte budgets are checked
+during extraction. Campaign plans record limits. No new feature/calculation path,
+cache, altered research rules or source rewriting. See
+[scaling report](RESEARCH-CORPUS-SCALING.md).
+
+Verified real campaign `campaign-20261010T002311Z-b509273d` reproduces the prior
+93,601-byte dataset exactly, including its digest. Result: 57 labels, 2 eligible
+sessions, 13 more required. Both original captures pass revalidation; no model
+fit, holdout consumption or fresh shadow claim. Next: collect additional distinct
+market-only sessions, select the explicit cohort in Research-Workbench, and run
+unchanged chronological evaluation before freezing a model for later live shadow.
+
+Windows full suite: **1,071 passed / 0 failed / 0 errored / 0 skipped**.
+This includes seven new resource-boundary tests and the existing source mutation,
+identity, depth, research and shadow regressions. No frontend changes; prior
+74 JavaScript passes remain applicable. macOS untested; Actions manual-only.
+No broker launch, account arming, strategy/risk change or model promotion.
+
+The capacity prerequisite is resolved within these explicit bounds. Independent
+market sessions and a selected frozen model remain necessary for real forward
+validation; synthetic 15-session tests establish software behavior only.
+
 ## Multi-session campaign - October 8, 2026 HST
 
 Branch `codex/orderflow-neural-workspace`, parent `15473ad`. User authorizes

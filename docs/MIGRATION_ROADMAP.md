@@ -1,5 +1,16 @@
 # MNQ PILOT migration roadmap
 
+## Current continuation - October 9, 2026 HST
+
+Corpus capacity prerequisite implemented: source-at-a-time streaming accepts
+8 GiB combined raw receipts while retaining 512 MiB/source, 512 MiB derived
+output and 500,000 accepted/rejected observations. Extraction enforces remaining
+budgets before accumulation; no research rule or holdout change. Full Windows
+suite: 1,071 passing. [Design/verification](RESEARCH-CORPUS-SCALING.md).
+Next remains additional eligible futures sessions, unchanged chronological
+research and later frozen-model shadow evidence, with separate promotion and
+Practice certification. No model activation is implied by corpus capacity.
+
 ## Current continuation - October 8, 2026 HST
 
 Multi-session campaign completed on both finalized market-only captures: 57 labels,

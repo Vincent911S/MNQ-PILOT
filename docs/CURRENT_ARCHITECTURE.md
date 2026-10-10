@@ -1,5 +1,15 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Bounded multi-session corpus - October 9, 2026 HST
+
+The existing source-at-a-time streaming audit/dataset builder separates raw-corpus
+capacity (8 GiB combined, 512 MiB/source, 100 sources) from compact derived evidence
+(512 MiB encoded, 500,000 accepted/rejected observations). Each extraction receives
+the remaining byte/row budget. Plans retain explicit limits; dataset metadata,
+feature schema, observation policy and holdout identity stay unchanged. There is
+no persistent cache or alternative feature path. Source revalidation and evidence
+preservation remain mandatory. [Scaling report](RESEARCH-CORPUS-SCALING.md).
+
 ## Independent depth integrity and local workbench - October 8, 2026 HST
 
 `DepthTransport` validates depth receipt continuity and local message groups

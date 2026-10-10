@@ -85,10 +85,20 @@ root. Preserve it; using a different workspace is not a new independent holdout.
 No completed labels produces an insufficient-data campaign without model fitting.
 Insufficient sessions produces the existing insufficient-data research report.
 
-The audit reads receipt files incrementally. Limits include 100 explicit sources,
-512 MiB combined receipt bytes checked before replay, two million receipts per
-source, 32 session identities per source, bounded JSON lines/manifests, and the
-shared builder/model limits. It does not load entire raw corpora into memory.
+The audit reads receipt files incrementally, one source at a time. Limits include
+100 explicit sources, **8 GiB combined raw receipts**, **512 MiB per source**, two
+million receipts per source, 32 session identities per source and bounded JSON
+lines/manifests. The compact derived dataset retains its separate **512 MiB**
+encoded limit and **500,000 accepted plus rejected observations**. Remaining
+derived byte/row budgets are enforced during each source's extraction, before
+accumulation. Python object overhead is additional; 512 MiB is an encoded-evidence
+bound, not a process-RAM promise. Raw corpora are never loaded wholesale.
+
+Campaign plans record these resource limits. Hash/identity/duplicate checks,
+source revalidation before/after dataset construction and evaluation, original
+receipt preservation and holdout rules remain unchanged. No persistent cache or
+new shard trust boundary is introduced: the existing streaming reader provides
+bounded source processing. [Scaling verification](RESEARCH-CORPUS-SCALING.md).
 
 ## UI status contract
 

@@ -129,7 +129,7 @@ class ConfluencePipelineTests(unittest.TestCase):
             root=Path(directory); a=capture(root/'sources'); b=capture(root/'sources',1)
             self.assertEqual(audit_sources([a,a])['status'],'invalid')
             bound=max((a/'receipts.jsonl').stat().st_size,(b/'receipts.jsonl').stat().st_size)+1
-            with patch('pilot.confluence_pipeline.MAX_DATASET_BYTES',bound):
+            with patch('pilot.confluence_pipeline.MAX_CORPUS_BYTES',bound):
                 audit=audit_sources([a,b])
             self.assertEqual(audit['source_counts']['invalid'],2)
             self.assertIn('combined_source_byte_bound',audit['blockers'])

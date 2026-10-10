@@ -12,10 +12,10 @@ from pathlib import Path
 import re
 import uuid
 
-from .confluence_dataset import build_dataset, MAX_DATASET_BYTES
+from .confluence_dataset import build_dataset, MAX_DATASET_BYTES, MAX_CORPUS_BYTES, MAX_DATASET_RECORDS
 from .confluence_research import load_dataset, run_research, MAX_TRIALS
 from .domain import stamp, trading_day
-from .orderflow_service import apply_record, record_availability, MAX_LINE
+from .orderflow_service import apply_record, record_availability, MAX_LINE, MAX_FILE
 
 ROOT = Path(__file__).resolve().parents[1]
 MINIMUM_SESSIONS = 15
@@ -103,7 +103,7 @@ def _manifest(path):
 
 def _file_hash(path):
     before = _state(path)
-    if before[2] > MAX_DATASET_BYTES:
+    if before[2] > MAX_FILE:
         raise PipelineError('source_size_bound')
     checksum = hashlib.sha256()
     with path.open('rb') as handle:
@@ -191,7 +191,7 @@ def _audit_one(directory, allow_practice):
             raise PipelineError('source_code_provenance_required')
         receipt = path/'receipts.jsonl'
         before = _state(receipt)
-        if before[2] > MAX_DATASET_BYTES:
+        if before[2] > MAX_FILE:
             raise PipelineError('source_size_bound')
         checksum = hashlib.sha256()
         engine = None
@@ -294,7 +294,7 @@ def audit_sources(source_dirs, *, allow_practice=False):
             preflight_bytes += _state(path/'receipts.jsonl')[2]
         except (OSError, ValueError):
             pass  # The detailed audit retains the individual failure below.
-    if preflight_bytes > MAX_DATASET_BYTES:
+    if preflight_bytes > MAX_CORPUS_BYTES:
         sources = [{'run_id': path.name, 'source_path': str(path), 'disposition': 'invalid',
                     'kind': 'unknown', 'blockers': ['combined_source_byte_bound'], 'files': {},
                     'sessions': {}, 'execution_authorized': False} for path in paths]
@@ -312,7 +312,7 @@ def audit_sources(source_dirs, *, allow_practice=False):
             item.update(disposition='invalid', blockers=['duplicate_or_overlapping_source'])
         seen_paths.add(identity); seen_hashes.add(checksum); seen_connections.add(connection)
         total += item['bytes']
-    if total > MAX_DATASET_BYTES:
+    if total > MAX_CORPUS_BYTES:
         for item in sources:
             if item['disposition'] == 'accepted':
                 item.update(disposition='invalid', blockers=['combined_source_byte_bound'])
@@ -362,6 +362,10 @@ def run_campaign(source_dirs, *, commission_per_side_usd, slippage_per_side_usd,
     plan = seal({'schema_version': 1, 'campaign_id': campaign_id, 'mode': 'offline_research_only',
                  'source_directories': [str(p) for p in paths], 'allow_practice': allow_practice,
                  'minimum_sessions': MINIMUM_SESSIONS, 'horizon_seconds': 60,
+                 'resource_limits': {'raw_corpus_bytes': MAX_CORPUS_BYTES,
+                                     'source_bytes': MAX_FILE, 'sources': MAX_SOURCES,
+                                     'dataset_bytes': MAX_DATASET_BYTES,
+                                     'accepted_and_rejected_observations': MAX_DATASET_RECORDS},
                  'commission_per_side_usd': commission, 'slippage_per_side_usd': slippage,
                  'max_trials': max_trials, 'seed': seed,
                  'source_sha256': {name: hashlib.sha256((Path(__file__).parent/name).read_bytes()).hexdigest()

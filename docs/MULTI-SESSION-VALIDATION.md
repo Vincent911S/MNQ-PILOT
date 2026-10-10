@@ -56,16 +56,16 @@ Historical candles cannot supply missing historical trade/depth events for this
 feature cohort. Imported historical order-flow would need the same identity,
 timing and provenance checks; no paid data source is activated by this request.
 
-## Corpus capacity prerequisite
+## Corpus capacity prerequisite — resolved October 9, 2026
 
-The current raw-input campaign guard is 512 MiB. These two sources total
-446,255,585 bytes and fit, leaving 90,615,327 bytes. Further comparable captures
-may exceed the guard before 15 sessions exist. Do not delete depth, truncate
-recordings or split one session into fake sessions to fit it. A separately tested
-bounded, per-source audited dataset/shard aggregation path is needed before a
-larger corpus can be evaluated. Preserve byte/row/memory limits, source hashes,
-duplicate/overlap checks, feature versions and cross-source temporal ordering.
-This limitation is recorded, not bypassed by raising limits during research.
+The old 512 MiB combined raw-input limit conflated source recordings with derived
+examples. The existing source-at-a-time streaming path now accepts up to 8 GiB
+combined raw receipts, with the 512 MiB individual-file and 100-source caps intact.
+Derived output remains capped at 512 MiB and 500,000 accepted/rejected observations;
+remaining extraction budgets are enforced incrementally. Original records, hashes,
+duplicate/identity checks, ordering and research rules are preserved. These two
+sources total 446,255,585 bytes. No depth is removed and no extra sessions are
+manufactured. See [implementation/verification](RESEARCH-CORPUS-SCALING.md).
 
 No authenticated collection, broker action, model fitting or promotion is implied
 by saving this protocol.

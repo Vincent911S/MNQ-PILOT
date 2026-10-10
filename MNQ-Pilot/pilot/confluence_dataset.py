@@ -17,6 +17,8 @@ from .orderflow_workspace import VERSION
 from .confluence_observation import POLICY, ReceiptSampler
 
 
+# Raw receipts stream one source at a time; derived examples have a separate budget.
+MAX_CORPUS_BYTES = 8 * 1024 * 1024 * 1024
 MAX_DATASET_BYTES = 512 * 1024 * 1024
 MAX_DATASET_RECORDS = 500_000
 
@@ -32,7 +34,11 @@ def canonical(value):
     return json.dumps(value, allow_nan=False, sort_keys=True, separators=(',', ':'))
 
 
-def examples(path, *, horizon_seconds=60, max_records=MAX_DATASET_RECORDS):
+def examples(path, *, horizon_seconds=60, max_records=MAX_DATASET_RECORDS, max_bytes=None):
+    max_bytes = MAX_DATASET_BYTES if max_bytes is None else max_bytes
+    if type(max_records) is not int or max_records < 0 or type(max_bytes) is not int or max_bytes < 0:
+        raise ValueError('Invalid remaining dataset budget')
+    retained_bytes = 0
     path = Path(path)
     if path.stat().st_size > MAX_FILE:
         raise ValueError('Input exceeds research bound')
@@ -55,7 +61,7 @@ def examples(path, *, horizon_seconds=60, max_records=MAX_DATASET_RECORDS):
             if len(raw) > MAX_LINE or not raw.endswith(b'\n'):
                 raise ValueError('Oversized or incomplete research receipt')
             consumed_bytes += len(raw)
-            if consumed_bytes > MAX_DATASET_BYTES:
+            if consumed_bytes > MAX_FILE:
                 raise ValueError('Input exceeds total research byte bound')
             source_hash.update(raw)
             record = json.loads(raw)
@@ -121,8 +127,11 @@ def examples(path, *, horizon_seconds=60, max_records=MAX_DATASET_RECORDS):
                                             entry_reference_price=entry_price,
                                             exit_reference_price=event.price,
                                             label_receipt_id=event.metadata()['event_id'])
-                if len(rows) >= max_records:
+                if len(rows)+len(rejections) >= max_records:
                     raise ValueError('Dataset observation bound exceeded')
+                retained_bytes += len((canonical(example)+'\n').encode())
+                if retained_bytes > max_bytes:
+                    raise ValueError('Dataset retained evidence byte bound exceeded')
                 rows.append(example)
             pending = remaining
             document = sampler.capture(engine, record)
@@ -130,12 +139,16 @@ def examples(path, *, horizon_seconds=60, max_records=MAX_DATASET_RECORDS):
                 continue
             if document['sample_reason']:
                 counts['rejected_'+document['sample_reason']] += 1
-                if len(rejections) >= MAX_DATASET_RECORDS:
+                if len(rows)+len(rejections) >= max_records:
                     raise ValueError('Dataset rejected observation bound exceeded')
-                rejections.append({'receipt_id': document['source']['receipt_id'],
+                rejection = {'receipt_id': document['source']['receipt_id'],
                                    'available_at': document['as_of'],
                                    'reason': document['sample_reason'],
-                                   'sample_sha256': document['sample_sha256']})
+                                   'sample_sha256': document['sample_sha256']}
+                retained_bytes += len((canonical(rejection)+'\n').encode())
+                if retained_bytes > max_bytes:
+                    raise ValueError('Dataset retained evidence byte bound exceeded')
+                rejections.append(rejection)
                 continue
             features = {name: document['features'].get(name, {}).get('value')
                         if document['features'].get(name, {}).get('status') == 'ready' else None for name in FEATURES}
@@ -161,20 +174,26 @@ def build_dataset(paths, output, *, horizon_seconds=60):
     paths = [Path(p).resolve() for p in paths]
     if not 1 <= len(paths) <= 100 or len(set(paths)) != len(paths):
         raise ValueError('Require 1..100 unique source files')
-    if sum(path.stat().st_size for path in paths) > MAX_DATASET_BYTES:
+    if sum(path.stat().st_size for path in paths) > MAX_CORPUS_BYTES:
         raise ValueError('Combined inputs exceed research byte bound')
     all_rows, sources = [], []
     total_bytes = 0
     rejected_count = 0
+    retained_bytes = 0
     seen_sources, seen_receipts = set(), set()
     for path in paths:
         rows, source = examples(path, horizon_seconds=horizon_seconds,
-                                max_records=MAX_DATASET_RECORDS-len(all_rows))
+                                max_records=MAX_DATASET_RECORDS-len(all_rows)-rejected_count,
+                                max_bytes=MAX_DATASET_BYTES-retained_bytes)
+        retained_bytes += sum(len((canonical(row)+'\n').encode()) for row in rows)
+        retained_bytes += len((canonical(source)+'\n').encode())
+        if retained_bytes > MAX_DATASET_BYTES:
+            raise ValueError('Dataset retained evidence byte bound exceeded')
         rejected_count += len(source['rejected_observations'])
         if rejected_count+len(all_rows)+len(rows) > MAX_DATASET_RECORDS:
             raise ValueError('Dataset accepted/rejected observation bound exceeded')
         total_bytes += source['bytes']
-        if total_bytes > MAX_DATASET_BYTES:
+        if total_bytes > MAX_CORPUS_BYTES:
             raise ValueError('Combined inputs exceed research byte bound')
         if source['receipt_sha256'] in seen_sources:
             raise ValueError('Duplicate source cannot create independent evidence')
