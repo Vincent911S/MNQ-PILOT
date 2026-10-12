@@ -1,5 +1,23 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## October 11 capture verified - October 11, 2026 HST
+
+Market-only capture `orderflow-20261011T234211Z-3648ec97` completed normally
+at the 30-minute duration limit. Futures session: **2026-10-12**. Preserved
+278,688 receipts: 28,290 trades, 18,648 quotes and 231,750 depth records;
+received volume 36,931 is conserved. Receipt hash/count and identity audit passed;
+no trade silence observed; final empirical depth ready. Exchange continuity,
+synchronized depth and full-session coverage are not certified.
+
+Combined campaign `campaign-20261012T002456Z-117a6b47` explicitly includes the
+previous two sources plus this capture. All 3 sources accepted; 0 excluded/invalid.
+Result: **87 labels / 3 eligible distinct sessions / 12 more required**.
+Sessions: October 8, 9 and 12. Existing method and costs unchanged; status remains
+`insufficient_data`. No model fit, holdout consumption, promotion or broker orders.
+Original captures and prior campaign outputs remain intact. Campaign completed
+successfully and its status hash bindings were verified. No code changed or tests
+rerun for this evidence update. Next: collect another distinct futures session.
+
 ## Field-first dashboard layout - October 9, 2026 HST
 
 Branch `codex/orderflow-neural-workspace`, parent `03bf3e6`. Neural field is now
