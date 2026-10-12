@@ -27,9 +27,11 @@ def main():
     print('2. Import historical CSV with an explicit dated contract')
     print('3. Run a frozen Kronos forecast benchmark (not trade P&L)')
     print('4. Run Nautilus one-round-trip plumbing check (not a strategy)')
+    print('5. Review matching Kronos + Nautilus evidence with the local research team')
+    print('6. Run the complete candle -> Kronos -> Nautilus -> research-team workflow')
     print('Other input exits. Results are retained under reports/learned-research.')
     choice = input('Choose: ').strip()
-    if choice not in ('1', '2', '3', '4'):
+    if choice not in ('1', '2', '3', '4', '5', '6'):
         return
     if choice in ('1', '2'):
         source = read_path('Capture directory: ' if choice == '1' else 'CSV path: ')
@@ -43,6 +45,27 @@ def main():
         print(f"Saved {len(data['bars'])} completed candles: {output}")
         return
     source = read_path('Candle evidence JSON path: ')
+    if choice in ('5', '6'):
+        if choice == '5':
+            kronos = read_path('Completed Kronos run directory: ')
+            nautilus = read_path('Completed Nautilus run directory: ')
+        else:
+            context = int(input('Kronos context candles [128; 16 for a short smoke check]: ').strip() or '128')
+            kronos, nautilus = output_path('kronos'), output_path('nautilus')
+            subprocess.run([sys.executable, '-B', '-m', 'pilot.kronos_research', '--input', str(source),
+                '--output', str(kronos), '--assets', str(ROOT/'.venv-learned/kronos-assets'), '--context', str(context)],
+                cwd=ROOT, check=True)
+            subprocess.run([sys.executable, '-B', '-m', 'pilot.nautilus_offline', '--input', str(source),
+                '--output', str(nautilus), '--commission-per-side', '0.75', '--slippage-ticks', '1'],
+                cwd=ROOT, check=True)
+        # The supervisor checks identical source hashes; it never confuses plumbing with a forecast strategy.
+        command = [sys.executable, '-B', '-m', 'pilot.research_team', '--candles', str(source),
+                   '--kronos', str(kronos), '--nautilus', str(nautilus)]
+        if input('Run local Qwen analysts now? [y/N]: ').strip().lower() == 'y':
+            command += ['--local-model']
+        subprocess.run(command, cwd=ROOT, check=True)
+        print('Research team evidence is now available in the MNQ Master desk.')
+        return
     module = 'pilot.kronos_research' if choice == '3' else 'pilot.nautilus_offline'
     output = output_path('kronos' if choice == '3' else 'nautilus')
     command = [sys.executable, '-B', '-m', module, '--input', str(source), '--output', str(output)]
@@ -61,6 +84,6 @@ def main():
 if __name__ == '__main__':
     try:
         main()
-    except (ValueError, OSError, KeyError) as exc:
+    except (ValueError, OSError, KeyError, subprocess.CalledProcessError) as exc:
         print(f'Research stopped: {type(exc).__name__}: {exc}')
         sys.exit(1)

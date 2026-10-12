@@ -29,11 +29,12 @@ function bootNeuronField({reduced=false}={}) {
 function fakeElement(id = '', tagName = 'DIV') {
   const classes = new Set(id === 'master' ? ['active'] : []);
   const style = {setProperty(name,value){this[name]=value}};
+  const listeners = {};
   return {id,tagName,value:'',textContent:'',hidden:false,disabled:false,dataset:{},
-    style,children:[],width:0,height:0,href:'',target:'',rel:'',classList:{
+    style,children:[],listeners,width:0,height:0,href:'',target:'',rel:'',classList:{
       contains:value=>classes.has(value),add:value=>classes.add(value),remove:value=>classes.delete(value),
       toggle:(value,enabled)=>enabled?classes.add(value):classes.delete(value)},
-    addEventListener(){},setAttribute(){},replaceChildren(...values){this.children=values},
+    addEventListener(name,fn){listeners[name]=fn},click(){if(listeners.click)listeners.click({target:this})},setAttribute(){},replaceChildren(...values){this.children=values},
     append(...values){this.children.push(...values)},querySelector(){return null},
     getBoundingClientRect(){return {width:800,height:320}},getContext(){return fakeContext()}};
 }
@@ -45,7 +46,7 @@ function allChildren(root) {
 }
 const renderedText = root => allChildren(root).map(value=>value.textContent||'').filter(Boolean).join(' | ');
 
-async function boot({supervision, supervisionError = false, mode = 'live', noCanvas = false, frames = [], interactive = false} = {}) {
+async function boot({supervision, supervisionError = false, team = null, teamError = false, mode = 'live', noCanvas = false, frames = [], interactive = false} = {}) {
   const elements = new Map();
   const getElement = id => {if(!elements.has(id))elements.set(id,fakeElement(id));return elements.get(id)};
   const panel = fakeElement('supervision-panel');
@@ -64,6 +65,7 @@ async function boot({supervision, supervisionError = false, mode = 'live', noCan
   const fetchCalls=[];
   const fetch=async url=>{fetchCalls.push(String(url));
     if(String(url).startsWith('/api/supervision')){if(supervisionError)throw Error('private upstream text must not render');return{ok:true,async json(){return supervision}}}
+    if(String(url).startsWith('/api/research-team')){if(teamError)throw Error('private model diagnostic must not render');return{ok:true,async json(){return team || {schema_version:1,status:'missing',scope:'post_run_research',controls_trading:false,packet:null,nodes:[],proposal:null,budgets:{calls_used:0,max_calls:6,output_tokens_per_call:500},reason:'No saved review'}}}}
     if(String(url).startsWith('/api/desk-research'))return{ok:true,async json(){return{schema_version:1,status:'insufficient_data',source:'paper',strategies:[],limitations:[]}}};
     return{ok:true,async json(){return{schema_version:2,mode,run_id:mode==='archive'?'archive.jsonl':null,runs:[],runtime:null,records:[],frames,truncated:false,integrity:'not_available'}}}};
   const source=fs.readFileSync(path.join(__dirname,'..','dist','desk.js'),'utf8');
@@ -156,6 +158,66 @@ test('archive selection never polls current supervision',async()=>{
   const page=await boot({supervision:disabled,mode:'archive'});
   assert.equal(page.fetchCalls.filter(value=>value==='/api/supervision').length,0);
   assert.match(page.getElement('desk-supervision-scope').textContent,/polling is paused/);
+});
+
+test('research team remains a current post-run view and detaches from archive frames',async()=>{
+  const team={schema_version:1,status:'completed',scope:'post_run_research',controls_trading:false,
+    run_id:'saved-1',packet:null,nodes:[{id:'manager',title:'Research manager',status:'completed',summary:'Saved review'}],proposal:null};
+  const archive=await boot({supervision:disabled,team,mode:'archive'});
+  assert.equal(archive.fetchCalls.filter(value=>value==='/api/research-team').length,0);
+  assert.match(archive.getElement('desk-team-scope').textContent,/detached/);
+  assert.doesNotMatch(renderedText(archive.getElement('desk-team-nodes')),/Saved review/);
+  const historical=await boot({supervision:disabled,team,mode:'live',frames:[{frame_id:'old',current:false}]});
+  assert.equal(historical.fetchCalls.filter(value=>value==='/api/research-team').length,0);
+  assert.doesNotMatch(renderedText(historical.getElement('desk-team-nodes')),/Saved review/);
+  assert.doesNotMatch(historical.getElement('desk-output').textContent,/saved-1/);
+});
+
+test('research team missing model and endpoint failure are accurately labeled',async()=>{
+  const blocked={schema_version:1,status:'blocked',scope:'post_run_research',controls_trading:false,
+    packet:null,nodes:[{id:'forecast',title:'Kronos analyst',status:'missing',summary:'No forecast evidence'},
+      {id:'manager',title:'Research manager',status:'blocked',summary:'Local model unavailable'}],proposal:null,
+    model:null,budgets:{calls_used:0,max_calls:6,output_tokens_per_call:500},reason:'No local model installed'};
+  const page=await boot({supervision:disabled,team:blocked});
+  assert.equal(page.getElement('desk-team-status').textContent,'BLOCKED');
+  assert.match(renderedText(page.getElement('desk-team-meta')),/No local model installed/);
+  assert.match(renderedText(page.getElement('desk-team-nodes')),/No forecast evidence/);
+  assert.match(renderedText(page.getElement('desk-team-proposal')),/No proposal recorded/);
+  const failure=await boot({supervision:disabled,teamError:true});
+  assert.equal(failure.getElement('desk-team-status').textContent,'UNAVAILABLE');
+  assert.match(renderedText(failure.getElement('desk-team-meta')),/Local research team endpoint unavailable/);
+  assert.doesNotMatch(renderedText(failure.getElement('desk-team-meta')),/private model diagnostic/);
+});
+
+test('research team renders actual reports and untrusted text only as text',async()=>{
+  const hostile='<img src=x onerror=alert(1)>';
+  const team={schema_version:1,status:'completed',scope:'post_run_research',controls_trading:false,
+    run_id:'saved-2',created_at:'2026-10-11T20:00:00Z',model:{model:'local-qwen',digest:'a'.repeat(64)},
+    packet:{contract_id:'MNQ-Z',review_at:'2026-10-11T19:00:00Z',candles:{count:29,start:'2026-10-11T17:00:00Z',end:'2026-10-11T18:00:00Z'},
+      kronos:{windows:4,mae_points:4.2,persistence_mae_points:3.4,drift_mae_points:3.2},
+      nautilus:{position_state:'flat',fill_count:2,simulated_net_usd:-16.5},news:{status:'available',documents:[{evidence_id:'news-1'}]},source_hashes:{candles:'b'.repeat(64)}},
+    nodes:[{id:'bull',title:'Bull researcher',status:'completed',summary:hostile,output:{stance:'bullish',summary:'Hypothesis only',evidence_ids:['e1'],uncertainties:['timing'],next_tests:['later session']},completed_at:'2026-10-11T20:00:00Z'},
+      {id:'bear',title:'Bear researcher',status:'invalid',summary:'Schema invalid'}],
+    proposal:{stance:'mixed',summary:'Test chronologically',evidence_ids:['e1'],uncertainties:['sample size'],next_tests:['unseen sessions']},
+    budgets:{calls_used:2,max_calls:6,output_tokens_per_call:500}};
+  const page=await boot({supervision:disabled,team});
+  assert.equal(page.fetchCalls.filter(value=>value==='/api/research-team').length,1);
+  assert.equal(page.getElement('desk-team-status').textContent,'COMPLETED');
+  assert.match(renderedText(page.getElement('desk-team-meta')),/29 completed/);
+  assert.match(renderedText(page.getElement('desk-team-meta')),/available · 1 document/);
+  assert.match(page.getElement('desk-team-scope').textContent,/not information available to a past frame/);
+  assert.match(renderedText(page.getElement('desk-team-proposal')),/mixed/);
+  const nodes=page.getElement('desk-team-nodes').children;
+  assert.equal(nodes.length,2);
+  assert.equal(nodes[0].children[1].textContent,'COMPLETED');
+  assert.equal(nodes[1].children[1].textContent,'INVALID');
+  nodes[0].click();
+  assert.equal(page.getElement('desk-team-inspector').hidden,false);
+  assert.match(renderedText(page.getElement('desk-team-inspector-body')),/e1/);
+  assert.match(renderedText(page.getElement('desk-team-inspector-body')),/later session/);
+  assert.equal(nodes[0].children[2].textContent,hostile);
+  assert.equal(allChildren(page.getElement('desk-team-nodes')).filter(value=>value.tagName==='IMG').length,0);
+  assert.match(page.getElement('desk-output').textContent,/post_run_research_team/);
 });
 
 test('evidence derivation keeps missing sequence absent and groups recorded kinds',async()=>{

@@ -2,6 +2,7 @@
 from datetime import datetime, timedelta, timezone
 import hashlib
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -102,7 +103,12 @@ class OrderflowIntegrityTests(unittest.TestCase):
             self.assertEqual(document['source']['integrity'], 'finalized_bytes_verified')
             # Same inode and byte length still cannot silently alter frozen evidence.
             raw = (run/'receipts.jsonl').read_bytes().replace(b'100.25', b'100.50')
+            before = (run/'receipts.jsonl').stat()
             (run/'receipts.jsonl').write_bytes(raw)
+            # Cached archive checks use file metadata after initial hash validation.
+            # Windows may coalesce two immediate writes to the same timestamp;
+            # explicitly advance it so this tests mutation detection, not clock resolution.
+            os.utime(run/'receipts.jsonl', ns=(before.st_atime_ns, before.st_mtime_ns+1_000_000_000))
             self.assertEqual(repo.document()['status'], 'invalid')
 
     def test_final_hash_mismatch_and_future_receipt_fail_without_server_exception(self):

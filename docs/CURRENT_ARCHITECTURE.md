@@ -1,5 +1,19 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Cohesive local analyst team - October 11, 2026 HST
+
+`research_team_evidence` joins matching, hash-verified candle/Kronos/Nautilus
+artifacts, recomputes forecast errors and separates fixed-policy simulation from
+forecast evaluation. `research_team` records six serial analyst/debate/manager
+calls and validates bounded JSON. Its optional local Ollama/Qwen adapter is
+isolated from the existing M7 provider and all broker tools. One verified prior
+proposal may inform the manager, labeled unvalidated; no weight updates occur.
+`GET /api/research-team` is a read-only projection in the Master Desk. Opening the
+UI never invokes inference; archived chart frames do not inherit current reports.
+The workbench launches explicit offline jobs. This adapts TradingAgents roles in
+original MNQ code; the upstream trading graph is not installed or executing.
+[Boundaries, setup and verification](TRADINGAGENTS-SUPERVISOR.md).
+
 ## Isolated learned research foundation - October 11, 2026 HST
 
 `learned_data` exports explicitly selected, audited capture candles through the

@@ -1,5 +1,16 @@
 # MNQ PILOT engineering instructions
 
+## Approved local research supervisor - October 11, 2026
+
+The user approves a TradingAgents-inspired analyst/debate/manager supervisor
+alongside Kronos and Nautilus, with cohesive MNQ UI evidence. They explicitly
+approve downloading and setting up Ollama and Qwen locally. Keep this layer
+post-run research only: no broker tools, automatic strategy/risk changes, paid API
+activation or live promotion. Preserve model/source/code digests, failed calls,
+bounded serial dispatch, independent validation and existing session collection.
+Prior-review memory is an unvalidated proposal, not a learned profitable policy.
+See docs/TRADINGAGENTS-SUPERVISOR.md. Existing Practice gates remain intact.
+
 ## Approved learned research upgrade - October 11, 2026
 
 The user approves Kronos learned-strategy research and an isolated Nautilus offline

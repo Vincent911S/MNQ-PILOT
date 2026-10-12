@@ -1,5 +1,37 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Local TradingAgents-inspired research team - October 11, 2026, 15:42 HST
+
+Branch `codex/tradingagents-supervisor`, parent `6c09dbd`. This entry is committed
+with implementation; resolve final HEAD via `git log -1 -- docs/SESSION-HANDOFF.md`.
+Feature publication is authorized; no merge. Live/Practice strategy, risk and
+execution remain unchanged; runtime databases, captures and backups preserved.
+
+Implemented shared digest-bound evidence -> six local analyst/debate/manager roles
+-> Master Desk reports/inspectors. Workbench options 5/6 connect saved or fresh
+Kronos/Nautilus jobs to the supervisor. Original MNQ adaptation of TradingAgents
+patterns, not the upstream trading graph. No autonomous promotion or new orders.
+
+Ollama 0.40.3 and Qwen3.5:9b installed outside Git/OneDrive; dedicated cloud-disabled
+loopback service, RTX 5070 Ti Vulkan verified. Two real six-role reviews completed;
+latest `team-20261012T013740Z-a1699f3a` returns `no_proposal`. First review's unsupported
+weight-age speculation remains preserved; prompt clarified. Reports are repetitive;
+expert quality and independent debate benefit remain unvalidated. No weights changed.
+Today's 12-call UTC budget is consumed, with no reset/bypass. Preview is read-only
+at http://127.0.0.1:18772/; normal app shows integration after restart.
+
+Windows: 1,111 passed / 0 failed / 0 errored / 2 optional native skips. Frontend:
+78 passed. Optional research environment: 28 passed (native Nautilus plus team).
+New team/adapter suite: 19 passed. Actual browser report inspector and
+narrow layout verified. macOS untested. Fixed static query-path serving and a
+Windows timestamp-sensitive test fixture; production trading behavior unchanged.
+
+Read [full implementation, installation caveat, evidence and changed files](TRADINGAGENTS-SUPERVISOR.md).
+Cohort remains 3 eligible sessions / 87 labels / 12 more required. Continue existing
+capture reminders. Next: qualified history, independent sessions, frozen
+forecast-to-policy methodology and local analyst quality evaluation before claims
+of strategy improvement or later forward promotion. Existing Practice gates stay.
+
 ## Learned research foundation - October 11, 2026, 15:02 HST (October 12, 01:02 UTC)
 
 Branch: `codex/learned-strategy-research`, based on clean `8a08f2d`.

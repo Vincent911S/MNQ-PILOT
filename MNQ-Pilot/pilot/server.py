@@ -629,6 +629,14 @@ def handler(app):
                 except VisualWorkspaceError as e:
                     self.respond(400,{'error':e.code})
                 return
+            if parsed.path=='/api/research-team':
+                if parsed.query:self.respond(400,{'error':'invalid_query'});return
+                try:
+                    from .research_team import team_document
+                    self.respond(200,team_document(app.root))
+                except Exception:
+                    self.respond(500,{'error':'research_team_snapshot_failed'})
+                return
             if parsed.path=='/api/supervision':
                 if parsed.query:self.respond(400,{'error':'invalid_query'});return
                 try:
@@ -665,8 +673,8 @@ def handler(app):
             files.update({('/'+name): (name, 'text/html; charset=utf-8' if name.endswith('.html') else 'text/css' if name.endswith('.css') else 'application/javascript')
                           for name in ('orderflow-workspace.html', 'orderflow-workspace.css', 'orderflow-workspace.js',
                                        'chart-tools.js', 'chart-indicators.js', 'practice-desk.html', 'practice-desk.css', 'practice-desk.js')})
-            if self.path not in files:self.respond(404,{'error':'Not found'});return
-            name,ctype=files[self.path];self.respond(200,(app.root/'dist'/name).read_bytes(),ctype)
+            if parsed.path not in files:self.respond(404,{'error':'Not found'});return
+            name,ctype=files[parsed.path];self.respond(200,(app.root/'dist'/name).read_bytes(),ctype)
         def do_POST(self):
             origin=self.headers.get('Origin')
             if not self.valid_host() or (origin and origin not in [f'http://127.0.0.1:{self.server.server_port}',f'http://localhost:{self.server.server_port}']) or self.headers.get('X-Pilot-Token')!=app.token:

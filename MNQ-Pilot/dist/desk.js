@@ -6,6 +6,8 @@
     data: null,
     research: null,
     supervision: null,
+    researchTeam: null,
+    teamSelectedNode: null,
     selectedRun: '',
     selectedIndex: -1,
     selectedNode: 'supervisor',
@@ -13,13 +15,16 @@
     loading: false,
     researchLoading: false,
     supervisionLoading: false,
+    teamLoading: false,
     requestVersion: 0,
     researchVersion: 0,
     supervisionVersion: 0,
+    teamVersion: 0,
     lastSequence: null,
     playTimer: null,
     lastResearchFetch: 0,
     lastSupervisionFetch: 0,
+    lastTeamFetch: 0,
     supervisionFetchedAt: null,
     neuronField: null,
     fieldLabelTimer: null,
@@ -281,6 +286,7 @@
     if (name === 'strategy') return statusOf(frame && frame.strategy);
     if (name === 'decision') return frame && frame.decision ? (isCurrentFrame(frame) ? statusOf(frame.recorded_status || 'recorded') : 'recorded') : 'unavailable';
     if (name === 'supervisor') return frame ? (isCurrentFrame(frame) ? statusOf((model.data && model.data.runtime) || frame.recorded_status, 'ready') : 'recorded') : statusOf(model.data && model.data.runtime);
+    if (name === 'research' && teamIsCurrent() && model.researchTeam && model.researchTeam.run_id) return statusOf(model.researchTeam.status);
     if (name === 'research') return statusOf(model.supervision && model.supervision.configuration && model.supervision.configuration.model_status || model.supervision || 'unavailable');
     if (name === 'news') return statusOf(model.supervision && model.supervision.configuration && model.supervision.configuration.news_status || model.supervision && model.supervision.news || 'unavailable');
     if (name === 'risk' || name === 'execution') return 'separate';
@@ -299,7 +305,7 @@
         const frame = selectedFrame();
         const detached = !supervisionIsLive() || Boolean(frame && !isCurrentFrame(frame));
         const current = detached && (name === 'research' || name === 'news') ? 'CURRENT ' : '';
-        const prefix = name === 'research' ? `LEDGER · ${current}AI ` : current;
+        const prefix = name === 'research' ? (teamIsCurrent() && model.researchTeam && model.researchTeam.run_id ? 'TEAM · ' : `LEDGER · ${current}AI `) : current;
         label.textContent = `${prefix}${state.replaceAll('_', ' ').toUpperCase()}`;
       }
     });
@@ -309,6 +315,7 @@
   function inspectorPayload() {
     const frame = selectedFrame();
     const name = model.selectedNode;
+    const currentTeam = teamIsCurrent() ? teamSummary() : undefined;
     if (name === 'data') return frame;
     if (name === 'technical' || name === 'regime' || name === 'orderflow') return observation(name);
     if (name === 'strategy') return frame && frame.strategy;
@@ -324,8 +331,9 @@
         news_status: model.supervision.configuration && model.supervision.configuration.news_status,
         controls_trading: false,
       } : undefined,
+      post_run_research_team: isCurrentFrame(frame) ? currentTeam : undefined,
       recorded_decision_id: frame.decision_id || (frame.decision && frame.decision.decision_id),
-    } : model.data && model.data.runtime;
+    } : teamIsCurrent() ? {runtime: model.data && model.data.runtime, post_run_research_team: currentTeam, controls_trading: false} : model.data && model.data.runtime;
     if (name === 'risk') return isCurrentFrame(frame) && model.app ? {
       boundary: 'legacy_local_paper', shadow_decision_executed: false, day_locked: model.app.day_locked,
       data_paused: model.app.data_paused, entry_permission: model.app.armed,
@@ -351,6 +359,7 @@
         proposals: asArray(model.supervision.proposals).length,
         controls_trading: false,
       } : {status: 'unavailable', controls_trading: false},
+      post_run_research_team: currentTeam,
     };
     if (name === 'news') return isCurrentFrame(frame) && model.supervision ? {
       status: model.supervision.news && model.supervision.news.status,
@@ -1189,9 +1198,115 @@
     renderSupervisionBudgets(supervision); renderSupervisionLimitations(supervision);
   }
 
+  function teamIsCurrent() {
+    const frame = selectedFrame();
+    return supervisionIsLive() && (!frame || isCurrentFrame(frame));
+  }
+
+  function teamSummary() {
+    const team = model.researchTeam;
+    if (!team) return {status: 'unavailable', scope: 'post_run_research', controls_trading: false};
+    return {
+      status: team.status, scope: 'post_run_research', run_id: team.run_id,
+      created_at: team.created_at, controls_trading: false,
+      reports: asArray(team.nodes).map(node => ({id: node.id, status: node.status})),
+      proposal_stance: team.proposal && team.proposal.stance || 'no_proposal',
+    };
+  }
+
+  function teamDetail(parent, label, value) {
+    if (!hasValue(value)) return;
+    const row = document.createElement('p');
+    const name = document.createElement('strong'); name.textContent = `${label} `;
+    const detail = document.createElement('span'); detail.textContent = String(value);
+    row.append(name, detail); parent.append(row);
+  }
+
+  function renderTeamReport(node) {
+    const inspector = byId('desk-team-inspector');
+    const body = byId('desk-team-inspector-body'); body.replaceChildren();
+    if (!node || !teamIsCurrent()) { inspector.hidden = true; return; }
+    model.teamSelectedNode = node.id;
+    inspector.hidden = false;
+    setText('desk-team-inspector-title', node.title || node.id || 'Research report');
+    compactStatus(byId('desk-team-inspector-status'), node.status || 'missing');
+    teamDetail(body, 'Summary', node.summary || 'No report summary recorded.');
+    teamDetail(body, 'Completed', node.completed_at ? timeLabel(node.completed_at) : null);
+    const output = node.output && typeof node.output === 'object' ? node.output : null;
+    if (output) {
+      teamDetail(body, 'Hypothesis', output.stance || 'unknown');
+      teamDetail(body, 'Report', output.summary);
+    }
+    const evidence = asArray(output && output.evidence_ids).length ? output.evidence_ids : node.evidence_ids;
+    const uncertainty = asArray(output && output.uncertainties).length ? output.uncertainties : node.uncertainties;
+    teamDetail(body, 'Evidence IDs', asArray(evidence).join(' · ') || 'None recorded');
+    teamDetail(body, 'Uncertainties', asArray(uncertainty).join(' · ') || 'None recorded');
+    teamDetail(body, 'Next tests', asArray(output && output.next_tests).join(' · ') || 'None recorded');
+    teamDetail(body, 'Authority', 'Post-run hypothesis only · no trading control');
+  }
+
+  function renderResearchTeam() {
+    const current = teamIsCurrent();
+    const panel = byId('desk-team-nodes'); panel.replaceChildren();
+    const meta = byId('desk-team-meta'); meta.replaceChildren();
+    const proposal = byId('desk-team-proposal'); proposal.replaceChildren();
+    byId('desk-team-inspector').hidden = true;
+    const team = current ? model.researchTeam : null;
+    compactStatus(byId('desk-team-status'), team && team.status || (current ? 'unavailable' : 'detached'));
+    if (!current) {
+      setText('desk-team-scope', 'Current saved research is detached from this archive or historical frame. No current report is shown as past evidence.');
+      renderCompactEmpty(panel, 'Select the current frame to inspect saved post-run research.');
+      return;
+    }
+    setText('desk-team-scope', 'Current saved post-run research only. The chain shows saved evidence and reports, not information available to a past frame or a trading signal. Hypotheses have no trade authority.');
+    if (!team) { renderCompactEmpty(panel, 'Research team endpoint unavailable.'); return; }
+    if (team.reason) teamDetail(meta, 'Availability', team.reason);
+    teamDetail(meta, 'Run', team.run_id);
+    teamDetail(meta, 'Saved', team.created_at ? timeLabel(team.created_at) : null);
+    const packet = team.packet && typeof team.packet === 'object' ? team.packet : null;
+    if (packet) {
+      teamDetail(meta, 'Contract', packet.contract_id);
+      teamDetail(meta, 'Review', packet.review_at ? timeLabel(packet.review_at) : null);
+      const candles = packet.candles || {};
+      teamDetail(meta, 'Candle evidence', hasValue(candles.count) ? `${numberLabel(candles.count, 0)} completed · ${timeLabel(candles.start)} to ${timeLabel(candles.end)}` : null);
+      const kronos = packet.kronos || {};
+      teamDetail(meta, 'Kronos', hasValue(kronos.windows) ? `${numberLabel(kronos.windows, 0)} windows · MAE ${numberLabel(kronos.mae_points)} points · persistence ${numberLabel(kronos.persistence_mae_points)} · drift ${numberLabel(kronos.drift_mae_points)}` : null);
+      const nautilus = packet.nautilus || {};
+      teamDetail(meta, 'Nautilus offline', hasValue(nautilus.position_state) ? `${nautilus.position_state} · ${numberLabel(nautilus.fill_count, 0)} simulated fills · ${moneyLabel(nautilus.simulated_net_usd)} net` : null);
+      const news = packet.news || {};
+      const documentCount = Array.isArray(news.documents) ? news.documents.length : news.documents;
+      teamDetail(meta, 'News evidence', hasValue(news.status) ? `${news.status} · ${numberLabel(documentCount, 0)} ${Number(documentCount) === 1 ? 'document' : 'documents'}` : null);
+      const hashes = packet.source_hashes && typeof packet.source_hashes === 'object' ? Object.entries(packet.source_hashes).slice(0, 8) : [];
+      if (hashes.length) teamDetail(meta, 'Source hashes', hashes.map(([name, hash]) => `${name}: ${String(hash).slice(0, 12)}`).join(' · '));
+    }
+    const method = team.model || {};
+    teamDetail(meta, 'Model', method.model ? `${method.model}${method.digest ? ` · ${String(method.digest).slice(0, 12)}` : ''}` : 'No model report');
+    const budgets = team.budgets || {};
+    teamDetail(meta, 'Bounded calls', hasValue(budgets.max_calls) ? `${numberLabel(budgets.calls_used, 0)} / ${numberLabel(budgets.max_calls, 0)} · ${numberLabel(budgets.output_tokens_per_call, 0)} output tokens/call` : null);
+    const nodes = asArray(team.nodes);
+    if (!nodes.length) renderCompactEmpty(panel, 'No research reports recorded.');
+    nodes.forEach(node => {
+      const button = document.createElement('button'); button.type = 'button'; button.className = 'desk-team-node';
+      const title = document.createElement('strong'); title.textContent = node.title || node.id || 'Research node';
+      const status = document.createElement('span'); status.className = 'desk-mini-status'; compactStatus(status, node.status || 'missing');
+      const summary = document.createElement('small'); summary.textContent = node.summary || 'No report recorded.';
+      button.append(title, status, summary);
+      button.addEventListener('click', () => renderTeamReport(node)); panel.append(button);
+    });
+    const selectedReport = nodes.find(node => node.id === model.teamSelectedNode);
+    if (selectedReport) renderTeamReport(selectedReport);
+    const result = team.proposal;
+    teamDetail(proposal, 'Manager hypothesis', result ? `${result.stance || 'unknown'} · ${result.summary || 'No summary recorded.'}` : 'No proposal recorded.');
+    if (result) {
+      teamDetail(proposal, 'Evidence IDs', asArray(result.evidence_ids).join(' · ') || 'None recorded');
+      teamDetail(proposal, 'Uncertainties', asArray(result.uncertainties).join(' · ') || 'None recorded');
+      teamDetail(proposal, 'Next tests', asArray(result.next_tests).join(' · ') || 'None recorded');
+    }
+  }
+
   function renderAll() {
     renderSummary(); renderFrameControls(); renderNodes(); renderInspector();
-    renderActivityMatrix(); renderTimeline(); renderSentiment(); renderResearch(); renderSupervision(); drawDeskChart(); drawThroughput();
+    renderActivityMatrix(); renderTimeline(); renderSentiment(); renderResearch(); renderSupervision(); renderResearchTeam(); drawDeskChart(); drawThroughput();
   }
 
   function pulseNewRecords(records) {
@@ -1282,6 +1397,34 @@
     } finally { model.supervisionLoading = false; }
   }
 
+  async function refreshResearchTeam(force = false) {
+    if (!masterVisible() || !teamIsCurrent()) { renderResearchTeam(); return; }
+    const now = Date.now();
+    if (model.teamLoading || (!force && now - model.lastTeamFetch < 15000)) return;
+    model.teamLoading = true;
+    const version = ++model.teamVersion;
+    try {
+      const response = await fetch('/api/research-team', {cache: 'no-store'});
+      if (!response.ok) throw new Error('research_team_endpoint_unavailable');
+      const data = await response.json();
+      if (version !== model.teamVersion || !teamIsCurrent()) return;
+      if (Number(data.schema_version) !== 1 || data.scope !== 'post_run_research' || data.controls_trading !== false)
+        throw new Error('invalid_research_team_response');
+      model.researchTeam = data;
+    } catch (_) {
+      if (version !== model.teamVersion || !teamIsCurrent()) return;
+      model.researchTeam = {schema_version: 1, status: 'unavailable', scope: 'post_run_research', controls_trading: false,
+        packet: null, nodes: [], proposal: null, reason: 'Local research team endpoint unavailable.'};
+    } finally {
+      model.teamLoading = false;
+      if (version === model.teamVersion && teamIsCurrent()) {
+        model.lastTeamFetch = now;
+        renderResearchTeam();
+        if (model.selectedNode === 'supervisor' || model.selectedNode === 'research') renderInspector();
+      }
+    }
+  }
+
   async function refreshDesk(force = false) {
     if ((!masterVisible() && !force) || model.loading) return;
     model.loading = true;
@@ -1303,6 +1446,7 @@
     } finally { model.loading = false; }
     refreshResearch(force);
     refreshSupervision(force);
+    refreshResearchTeam(force);
   }
 
   function stopPlayback() {
@@ -1381,6 +1525,7 @@
     byId('desk-run').addEventListener('change', event => {
       stopPlayback(); model.selectedRun = event.target.value; model.followLatest = true;
       model.supervisionVersion += 1;
+      model.teamVersion += 1;
       model.selectedIndex = -1; model.lastSequence = null; refreshDesk(true);
     });
     byId('desk-frame-range').addEventListener('input', event => { stopPlayback(); selectFrame(Number(event.target.value), false); });

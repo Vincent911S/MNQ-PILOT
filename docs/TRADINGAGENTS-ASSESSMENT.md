@@ -1,6 +1,8 @@
 # TradingAgents assessment - October 11, 2026 HST
 
-Status: reviewed as requested; **integration proposed, not activated**.
+Status: initial assessment below; user subsequently approved implementation.
+The local research-only adaptation is documented in [supervisor implementation](TRADINGAGENTS-SUPERVISOR.md).
+The full upstream package is not installed and has no broker authority.
 
 TradingAgents is the closest of the reviewed projects to the user's desired
 research-firm organization. It complements MNQ PILOT rather than replacing the

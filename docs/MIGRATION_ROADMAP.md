@@ -1,5 +1,15 @@
 # MNQ PILOT migration roadmap
 
+## Local research team continuation - October 11, 2026 HST
+
+The approved TradingAgents-inspired supervisor connects retained Kronos and
+Nautilus evidence to a bounded local analyst/debate/manager workflow and Master
+Desk. It produces research proposals only. Next gates remain longer qualified
+histories, the 15-session cohort, a frozen forecast-to-policy protocol,
+chronological unseen evaluation and later forward shadow. Analyst agreement is
+not policy approval or alpha. No broker activation or promotion.
+See [implementation and verification](TRADINGAGENTS-SUPERVISOR.md).
+
 ## Learned research foundation - October 11, 2026 HST
 
 Approved Kronos/local-forecast integration and Nautilus offline plumbing prototype

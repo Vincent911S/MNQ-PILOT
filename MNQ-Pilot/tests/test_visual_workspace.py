@@ -289,6 +289,21 @@ class VisualWorkspaceApiTests(unittest.TestCase):
                              'application/javascript')
             self.assertGreater(len(response.read()), 100)
 
+    def test_versioned_assets_and_research_team_read_only_endpoint(self):
+        with urlopen(self.url + '/desk.js?v=research-team-1') as response:
+            self.assertEqual(response.status, 200)
+            self.assertIn(b'/api/research-team', response.read())
+        with urlopen(self.url + '/api/research-team') as response:
+            doc = json.load(response)
+        self.assertEqual(doc['status'], 'not_started')
+        self.assertFalse(doc['controls_trading'])
+        self.assertFalse((self.folder/'reports/research-team').exists())
+        for request, code in [(Request(self.url+'/api/research-team', headers={'Host':'example.test'}), 403),
+                              (Request(self.url+'/api/research-team?run=anything'), 400),
+                              (Request(self.url+'/api/research-team', data=b'{}'), 403)]:
+            with self.assertRaises(HTTPError) as error: urlopen(request)
+            self.assertEqual(error.exception.code, code)
+
     def test_invalid_run_is_a_sanitized_bad_request(self):
         with self.assertRaises(HTTPError) as failure:
             urlopen(self.url + '/api/visual-desk?run=..%2Fsecret.jsonl')
