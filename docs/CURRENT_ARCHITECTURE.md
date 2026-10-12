@@ -1,5 +1,20 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Isolated learned research foundation - October 11, 2026 HST
+
+`learned_data` exports explicitly selected, audited capture candles through the
+shared Market builder or imports declared-contract CSV with modeled availability.
+`kronos_research` provides frozen local forecasts, causal windows, sampled paths,
+persistence/drift comparisons and immutable digest-bound evidence. A separate
+`nautilus_offline` BacktestEngine prototype verifies one simulated round trip,
+subsequent-bar fills and fees. They share evidence input, not an execution policy;
+Kronos forecasts do not drive orders. Optional dependencies and pinned weights live
+in ignored `.venv-learned`; the normal app has no new imports or behavior changes.
+The workbench launches explicit offline jobs. No training, promotion, account
+activation or full strategy acceptance is claimed. TradingAgents remains a proposed
+slow research supervisor. [Implementation and evidence](LEARNED-STRATEGY-RESEARCH.md),
+[framework assessment](TRADINGAGENTS-ASSESSMENT.md).
+
 ## Bounded multi-session corpus - October 9, 2026 HST
 
 The existing source-at-a-time streaming audit/dataset builder separates raw-corpus

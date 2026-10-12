@@ -1,5 +1,47 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Learned research foundation - October 11, 2026, 15:02 HST (October 12, 01:02 UTC)
+
+Branch: `codex/learned-strategy-research`, based on clean `8a08f2d`.
+This entry is committed with the implementation; resolve its exact checkpoint via
+`git log -1 -- docs/SESSION-HANDOFF.md`. Feature publication is authorized; no merge.
+
+Implemented isolated Kronos-small local inference, causal candle evidence import,
+baseline forecast comparisons, sampled paths and immutable failure/result evidence.
+Implemented an actual NautilusTrader 1.231.0 offline one-round-trip prototype with
+subsequent-bar timing, native fees, separate slippage sensitivity and unresolved
+state retention. Separate optional Python 3.12 environment and local workbench
+launchers are ready. Normal app dependencies and trading behavior are unchanged.
+TradingAgents was researched as requested: recommend a slow analyst/debate/manager
+layer; no dependency, paid service, broker wiring or autonomous promotion added.
+
+Read [implementation, exact changed files and operating commands](LEARNED-STRATEGY-RESEARCH.md)
+and [TradingAgents assessment](TRADINGAGENTS-ASSESSMENT.md) before continuing.
+Real captured data: 29 completed candles from `orderflow-20261011T234211Z-3648ec97`.
+Real CPU Kronos check: 4 windows, 16-context/2-horizon, two paths; identical seeded
+predictions on repeat. Close MAE 4.203857 points versus persistence 3.4375 and drift
+3.279167: **worse than both simple baselines in this small exposed sample**.
+No training or edge claim. Nautilus simulated two fills, flat with no open orders;
+native net -$16.50, separate cost sensitivity -$17.50. This is plumbing evidence,
+not a candidate strategy. Sources and runtime databases were not changed.
+
+Windows core suite: **1,091 passed / 0 failed / 0 errored / 2 skipped** (1,093 total).
+The two skips intentionally require opt-in native Nautilus dependencies. Separate
+research environment suite: **9 passed / 0 failed / 0 errored / 0 skipped**, including
+both native cases. Frontend: **75 passed / 0 failed / 0 skipped**. Asset/source/result
+digests, dependency consistency and local workbench startup checked. Two preexisting
+stale UI assertions were corrected for the previous layout/copy change. macOS is
+untested; its scripts are supplied without a compatibility certification.
+
+Current research cohort is still **3 eligible sessions / 87 labels / 12 more needed**.
+Existing Sunday-Thursday capture reminders continue; no duplicate capture started.
+Next: collect independent sessions and longer dated-contract OHLCV history; freeze
+the cost-aware forecast-to-policy protocol before strategy evaluation, fine-tuning
+and later frozen forward shadow. TradingAgents supervisor integration is proposed
+follow-on work. Preserve historical model exposure, costs and holdout separation.
+Original confluence method remains unchanged. No new Practice execution authorized.
+This foundation does not complete multi-session validation or the autonomous buildout.
+
 ## October 11 capture verified - October 11, 2026 HST
 
 Market-only capture `orderflow-20261011T234211Z-3648ec97` completed normally

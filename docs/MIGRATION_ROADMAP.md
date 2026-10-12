@@ -1,5 +1,20 @@
 # MNQ PILOT migration roadmap
 
+## Learned research foundation - October 11, 2026 HST
+
+Approved Kronos/local-forecast integration and Nautilus offline plumbing prototype
+are implemented separately from the production system. Real model inference and
+native engine replay run against 29 audited candles; four forecast windows are an
+integration check only, with Kronos worse than persistence/drift in this sample.
+No trained strategy, executable forecast policy or model promotion is accepted.
+The original confluence campaign remains 3 eligible sessions / 87 labels / 12 more
+needed. Continue collection and obtain longer provenance-qualified history before
+chronological challenger selection and later frozen forward validation. A
+TradingAgents-inspired slow research supervisor is recommended, not activated.
+Existing M1-M7 and Practice evidence remains unchanged. See
+[current report](LEARNED-STRATEGY-RESEARCH.md) and
+[TradingAgents assessment](TRADINGAGENTS-ASSESSMENT.md).
+
 ## Current continuation - October 9, 2026 HST
 
 Corpus capacity prerequisite implemented: source-at-a-time streaming accepts

@@ -1,0 +1,11 @@
+# Separate research environment only; never install into the trading runtime.
+nautilus_trader==1.231.0
+numpy==2.3.3
+pandas==2.3.3
+einops==0.8.1
+huggingface_hub==0.33.1
+safetensors==0.6.2
+# Nautilus requires >=4.68.4; Kronos's older exact tqdm pin conflicts.
+tqdm==4.68.4
+# Separate from the core runtime; Nautilus requires >=2026.3.
+tzdata==2026.5

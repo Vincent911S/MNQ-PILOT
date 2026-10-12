@@ -20,7 +20,7 @@ class VisualFrontendTests(unittest.TestCase):
         self.assertIn('<section id="master" class="tab active"', self.index)
         self.assertIn('data-tab="overview"', self.index)
         self.assertIn('<section id="overview" class="tab">', self.index)
-        self.assertIn('<script src="/desk.js" defer></script>', self.index)
+        self.assertRegex(self.index, r'<script src="/desk\.js(?:\?v=[A-Za-z0-9_-]+)?" defer></script>')
         self.assertIn('<script src="/neuron-field.js" defer></script>', self.index)
 
     def test_new_desk_has_no_inline_handlers_or_unescaped_html_sink(self):
@@ -56,7 +56,7 @@ class VisualFrontendTests(unittest.TestCase):
     def test_neuron_field_separates_decorative_motion_from_evidence(self):
         self.assertIn('id="desk-neuron-field"', self.index)
         self.assertIn('AMBIENT TOPOLOGY · DECORATIVE', self.index)
-        self.assertIn('newly attributed records or explicit recorded-frame playback', self.index)
+        self.assertIn('Continuous flowing particles are decorative; larger flashes represent attributed recorded evidence.', self.index)
         self.assertIn("flash(node,mode='live',key='')", self.neurons)
         self.assertIn('if(identity&&state.seen.has(identity))return false', self.neurons)
         self.assertIn('state.signals=state.signals.slice(-32)', self.neurons)

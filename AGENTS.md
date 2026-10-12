@@ -1,5 +1,17 @@
 # MNQ PILOT engineering instructions
 
+## Approved learned research upgrade - October 11, 2026
+
+The user approves Kronos learned-strategy research and an isolated Nautilus offline
+prototype, continuing session collection while leaving live trading unchanged.
+Astra High was selected for methodology/integrity review. Use the separate optional
+research environment and pinned assets; keep heavyweight dependencies out of the
+normal app. Preserve chronological availability, failed trials, source hashes and
+simple baselines. Frozen forecast inference is not fine-tuning, trading P&L, alpha
+or promotion. TradingAgents has been requested for assessment, not service/broker
+activation. See docs/LEARNED-STRATEGY-RESEARCH.md and
+docs/TRADINGAGENTS-ASSESSMENT.md. Existing Practice gates remain intact.
+
 ## Updated model routing - October 8, 2026
 
 Use GPT-6 Sol as the default for normal implementation, UI, tests, documentation
