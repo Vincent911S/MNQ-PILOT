@@ -2,6 +2,66 @@
 
 October 12, 2026 HST. Branch `codex/tradingagents-supervisor`, following `b0b284a`.
 
+## Final real-capture verification - 18:15 HST
+
+Implementation checkpoint `ed4d239`; the following follow-up supersedes the
+in-progress real-capture notes and test counts later in this report.
+
+Capture `orderflow-20261013T033427Z-4d680f1e` ended normally at 04:04:30 UTC:
+329,422 receipts, orders disabled, SHA-256
+`d7490b77c00d6f64ff2a78974a03fbd3364e341934004d060f68f1e904490127`.
+All 18 frozen cycles completed actual Kronos plus six Qwen roles. Replaying the
+same source adds no independent evidence and does not add an eligible session.
+
+The first native replay failed on one harmless equal-availability quote pair:
+raw lines 286785/286786, both available 04:00:55.848002 UTC, bid/ask
+30672.75/30673.25. Of 12,713 transitions, 12,712 increased, one tied, none regressed.
+The repair retains both records; distinct-price ties and regressions still reject.
+Separate evaluator versioning preserves the original forward decision-code pins.
+The failed replay `replay-5f569119f16c4ff4813ac7c945ac50e6` remains untouched.
+
+Successful native result: ignored
+`MNQ-Pilot/reports/combined-shadow/combined-20261013T034608Z-4d5db9c7/replay-1d6411f6d6874ab1bbadfe6d4423a1b7/result.json`.
+
+| Variant | Forward candidates | Simulated attempts/fills | Outcome |
+| --- | ---: | ---: | --- |
+| Kronos | 11 | 1 / 1 | Six-MNQ short at 03:59:11; still open at capture end, censored |
+| Kronos + flow | 1 | 0 / 0 | Price had moved beyond reference tolerance |
+| Kronos + flow + Qwen | 0 | 0 / 0 | No complete agreement; Practice acceptance blocked |
+
+The Kronos-only entry retained two simulated protective orders and one position
+at sample end; about five minutes of follow-up precede the existing ten-minute
+hold limit. Its reported settled net of zero is not total trade P&L or a flat exit.
+Seven other Kronos signals failed reference-price tolerance; three were suppressed
+while ownership remained active. Full-composite rejection counts: below cost 5,
+flow/depth disagreement 10, Qwen mismatch 1, forecast-path disagreement 2.
+
+The actual approval validator returned `Nonempty, flat, uncensored native
+composite shadow required`. No manifest was armed and no broker orders sent.
+The observer stopped gracefully, with no owner file remaining. Browser inspection
+confirmed completed simulation, stale retained decisions and disabled execution.
+
+Follow-up tests: Windows **1,190 passed / 0 failed / 0 errored / 7 skipped**
+(1,197 total), optional combined **52 passed / 0 failed / 0 errored / 0 skipped**.
+The seven core skips require the optional native runtime. Prior unchanged JS 81
+passed and existing optional native 9 passed. Logs:
+`reports/combined-tie-full-acceptance.log`,
+`reports/combined-native-tie-acceptance.log`,
+`reports/combined-real-native-replay-tie-fixed.log`. macOS remains untested.
+Independent review accepted the evaluator provenance design; native tests confirm
+no same-timestamp fill, no input rewriting and strict regression rejection.
+
+Exact follow-up files: `MNQ-Pilot/pilot/combined_native.py`,
+`combined_replay.py`, `combined_practice_setup.py`; tests
+`MNQ-Pilot/tests/test_combined_shadow.py`, `test_combined_replay.py`; documents
+`docs/COMBINED-SHADOW.md`, this report, `docs/SESSION-HANDOFF.md`,
+`docs/CURRENT_ARCHITECTURE.md`, `docs/MIGRATION_ROADMAP.md`.
+
+Next: another current-code, market-only combined run; preserve every rejection
+and wait for a qualifying complete simulated trade. No strategy threshold,
+account risk limit, broker execution behavior or existing candidate was changed
+by this replay repair. Fresh read-only preview and local arming remain later gates.
+
 ## Implemented
 
 Kronos and the local Qwen team now share a causal, immutable market snapshot.

@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from pilot.combined_policy import METHOD, VARIANTS, decide
-from pilot.combined_replay import load_decisions, replay
+from pilot.combined_replay import load_decisions, replay, evaluation_code_hashes
 from pilot.combined_practice_setup import validate_shadow_result, validate_activation
 from pilot.learned_data import write_json, sha256_file
 from pilot.practice_policy import PracticeFault
@@ -86,12 +86,41 @@ class FrozenReplayTests(unittest.TestCase):
         (self.run/'plan.json').write_text(json.dumps({'method':METHOD,'orders_enabled':False,'code':{'combined_policy.py':'0'*64}}))
         with self.assertRaises(ValueError):load_decisions(self.root,self.run,self.capture)
 
+    def test_only_evaluator_code_can_differ_from_frozen_forward_plan(self):
+        plan_path = self.run/'plan.json'
+        plan = json.loads(plan_path.read_text())
+        for name in evaluation_code_hashes():
+            plan['code'][name] = '0'*64
+        plan_path.write_text(json.dumps(plan))
+        self.packet['source_hashes'][str(plan_path)] = sha256_file(plan_path)
+        (self.team/'packet.json').write_text(json.dumps(self.packet))
+        self.doc['packet_sha256'] = sha256_file(self.team/'packet.json')
+        (self.cycle/'decisions.json').write_text(json.dumps(self.doc))
+        self.assertEqual(len(load_decisions(self.root,self.run,self.capture)[0]), 1)
+        plan['code']['combined_policy.py'] = '0'*64
+        plan_path.write_text(json.dumps(plan))
+        with self.assertRaises(ValueError):
+            load_decisions(self.root,self.run,self.capture)
+
+    def test_activation_rejects_changed_evaluator_even_with_rebound_result(self):
+        report = self.native_report()
+        plan_path = report.parent/'plan.json'
+        plan = json.loads(plan_path.read_text())
+        plan['evaluation_code_sha256']['combined_native.py'] = '0'*64
+        plan_path.write_text(json.dumps(plan))
+        result = json.loads(report.read_text())
+        result['replay_plan_sha256'] = sha256_file(plan_path)
+        report.write_text(json.dumps(result))
+        with self.assertRaises(PracticeFault):
+            validate_shadow_result(self.root,report)
+
     def native_report(self, **changes):
         receipt=self.capture/'receipts.jsonl';receipt.write_text('retained raw evidence\n')
         if not (self.capture/'FINAL.json').exists():
             write_json(self.capture/'FINAL.json',{'broker_orders_enabled':False,'receipts_sha256':sha256_file(receipt)})
         folder=self.run/'replay-test';folder.mkdir()
         write_json(folder/'plan.json',{'method':METHOD,'orders_enabled':False,
+            'evaluation_code_sha256':evaluation_code_hashes(),
             'evaluation':'forward_decisions_later_native_quote_replay',
             'decision_hashes':{str(self.cycle/'decisions.json'):sha256_file(self.cycle/'decisions.json')},
             'retained_decisions':self.doc['decisions'],

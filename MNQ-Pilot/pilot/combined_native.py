@@ -24,8 +24,13 @@ def simulate(contract, quotes, decisions, variant):
     if any(not all(number(q[k]) and q[k]>0 and abs(q[k]*4-round(q[k]*4))<1e-6 for k in ('bid','ask'))
            or q['bid']>q['ask'] for q in quotes):
         raise ValueError('Invalid quote geometry')
-    if any(utc(b['available_at']) <= utc(a['available_at']) for a,b in zip(quotes,quotes[1:])):
+    # A transport batch may give multiple ordered quotes the same availability.
+    # Preserve their receipt order and clocks; only actual regression is invalid.
+    if any(utc(b['available_at']) < utc(a['available_at']) for a,b in zip(quotes,quotes[1:])):
         raise ValueError('Regressing quote availability')
+    if any(utc(b['available_at']) == utc(a['available_at']) and
+           (a['bid'], a['ask']) != (b['bid'], b['ask']) for a,b in zip(quotes,quotes[1:])):
+        raise ValueError('Distinct-price quote availability tie requires separate validation')
     session = trading_day(utc(quotes[0]['available_at']))
     if any(trading_day(utc(q['available_at'])) != session for q in quotes):
         raise ValueError('Quote session boundary')

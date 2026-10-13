@@ -11,6 +11,14 @@ from .learned_data import sha256_file, utc, write_json
 from .orderflow_service import WorkspaceRepository, record_availability, MAX_READ, MAX_FILE
 from .research_team_evidence import read_json, revalidate
 
+# These modules never generate a forward decision. Pin their evaluation revision
+# separately so a simulation/validation bugfix need not invent new old opinions.
+EVALUATION_MODULES = ('combined_native.py', 'combined_replay.py', 'combined_practice_setup.py')
+
+
+def evaluation_code_hashes():
+    return {name:sha256_file(Path(__file__).with_name(name)) for name in EVALUATION_MODULES}
+
 
 def load_decisions(root, run, capture):
     root, run, capture = Path(root).resolve(), Path(run).resolve(), Path(capture).resolve()
@@ -22,10 +30,12 @@ def load_decisions(root, run, capture):
     if plan.get('method') != METHOD or plan.get('orders_enabled') is not False:
         raise ValueError('Invalid combined plan')
     expected_code = {p.name: sha256_file(p) for p in Path(__file__).parent.glob('*.py')}
-    if plan.get('code') != expected_code:
+    if (not isinstance(plan.get('code'),dict) or set(plan['code']) != set(expected_code) or
+            any(plan['code'][name] != digest for name,digest in expected_code.items()
+                if name not in EVALUATION_MODULES)):
         raise ValueError('Combined code differs from complete frozen plan')
     for name, digest in plan['code'].items():
-        if Path(name).name != name or sha256_file(Path(__file__).with_name(name)) != digest:
+        if Path(name).name != name or (name not in EVALUATION_MODULES and sha256_file(Path(__file__).with_name(name)) != digest):
             raise ValueError('Combined code differs from frozen plan')
     documents = []
     for folder in sorted(run.iterdir()):
@@ -124,6 +134,7 @@ def replay(root, run, capture, *, backend=simulate):
             raise ValueError('Forward/capture identity mismatch')
         decisions = [d for doc, _, _ in docs for d in doc['decisions']]
         write_json(out/'plan.json', {'method': METHOD, 'orders_enabled':False,
+            'evaluation_code_sha256':evaluation_code_hashes(),
             'combined_plan_sha256':plan_hash, 'final_sha256': final_hash, 'receipt_sha256':receipt_hash,
             'decision_hashes':{path:digest for _,path,digest in docs}, 'quote_count':len(quotes),
             'retained_decisions':decisions, 'evaluation':'forward_decisions_later_native_quote_replay'})
@@ -131,6 +142,8 @@ def replay(root, run, capture, *, backend=simulate):
         if sha256_file(receipt) != receipt_hash or sha256_file(capture/'FINAL.json') != final_hash:
             raise ValueError('Capture changed during native replay')
         load_decisions(root, run, capture)
+        if read_json(out/'plan.json')[0]['evaluation_code_sha256'] != evaluation_code_hashes():
+            raise ValueError('Evaluation implementation changed during replay')
         write_json(out/'result.json', {'method':METHOD, 'status':'completed', 'orders_enabled':False,
             'replay_plan_sha256':sha256_file(out/'plan.json'),
             'results':results, 'at':datetime.now(timezone.utc).isoformat(),

@@ -220,6 +220,27 @@ class CombinedNativeTests(unittest.TestCase):
         result = simulate(CONTRACT, self.quotes([100]), [candidate()], 'kronos')
         self.assertTrue(result['censored']); self.assertEqual(result['fills'], [])
 
+    def test_equal_time_identical_quotes_cannot_fill_at_decision_time(self):
+        quotes = self.quotes([100]*4+[116]*5)
+        quotes.insert(1, dict(quotes[0]))
+        original = copy.deepcopy(quotes)
+        result = simulate(CONTRACT, quotes, [candidate()], 'kronos')
+        self.assertEqual(quotes, original)
+        self.assertEqual(len(result['fills']), 2)
+        self.assertFalse(result['censored'])
+        self.assertGreater(result['fills'][0]['at_ns'], int(NOW.timestamp())*1_000_000_000)
+        result = simulate(CONTRACT, quotes[:2], [candidate()], 'kronos')
+        self.assertEqual(result['fills'], [])
+        self.assertTrue(result['censored'])
+
+    def test_time_regression_and_distinct_price_tie_reject(self):
+        quotes = self.quotes([100, 101])
+        with self.assertRaisesRegex(ValueError, 'Regressing'):
+            simulate(CONTRACT, list(reversed(quotes)), [candidate()], 'kronos')
+        quotes[1]['available_at'] = quotes[0]['available_at']
+        with self.assertRaisesRegex(ValueError, 'Distinct-price'):
+            simulate(CONTRACT, quotes, [candidate()], 'kronos')
+
     def test_native_second_entry_only_after_verified_exit(self):
         result = simulate(CONTRACT, self.quotes([100]*4+[116]*3+[100]*4+[116]*4),
                           [candidate(), candidate(NOW+timedelta(seconds=7))], 'kronos')

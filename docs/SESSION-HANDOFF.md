@@ -1,5 +1,49 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Combined capture finalized and native replay verified - October 12, 2026, 18:15 HST
+
+Branch `codex/tradingagents-supervisor`; implementation checkpoint `ed4d239`.
+This entry supersedes the capture-in-progress status below. The market-only
+capture `orderflow-20261013T033427Z-4d680f1e` ended normally at its duration limit,
+04:04:30 UTC, with 329,422 receipts. Original receipts/history/bridge and failed
+experiments are retained. No broker orders were enabled or sent.
+
+All 18 cycles in `combined-20261013T034608Z-4d5db9c7` completed real Kronos and
+six-role Qwen review. Final native replay is
+`replay-1d6411f6d6874ab1bbadfe6d4423a1b7` inside that ignored run directory.
+Kronos alone had one simulated six-MNQ short entry at 03:59:11 UTC, still open
+when recording ended about five minutes later; this is censored, with no complete
+trade P&L. Kronos/flow had no fills. The full Kronos/flow/Qwen composite had zero
+candidates and fills: 5 below-cost forecasts, 10 flow/depth disagreements,
+1 Qwen-direction mismatch and 2 forecast-path disagreements.
+
+The replay initially rejected two identical-price quotes sharing one local
+availability timestamp. Their clocks/order are now preserved. Actual regressions
+and distinct-price ties still reject. Native tests prove equal-time events cannot
+fill a just-submitted entry. Offline evaluator revisions are separately hashed;
+all forward model/feature/decision/risk code remains frozen to the original plan.
+Activation binds the exact evaluator revision and original decision set.
+
+Verification: Windows 1,197 total, **1,190 passed / 0 failed / 0 errored / 7 skipped**
+(optional native tests); optional combined suite **52 passed**, zero failures,
+errors or skips. Prior unchanged JavaScript suite 81 passed, existing optional
+Nautilus suite 9 passed. macOS untested; Actions manual-only. An independent
+integrity review found no outstanding blocker in the scoped evaluator repair.
+
+**Practice acceptance remains blocked:** the real full-composite sample is empty.
+The approval validator explicitly rejects it. Do not relax thresholds, manufacture
+fills, reset limits or arm an account. Next is a fresh market-only combined shadow
+run under current code to collect a qualifying complete lifecycle, then separate
+read-only account preview and exact local consent. Research session/holdout gates
+remain separate; no new eligible-session count was asserted.
+
+The research observer was stopped gracefully after capture; its owner file is
+absent. The viewer remains at http://127.0.0.1:18772/ and visibly shows retained
+decisions, completed Nautilus simulation and disabled execution. Start a new
+observer with `Start-Combined-Shadow.cmd` before the next locally authenticated
+capture. No collector, Practice runner or order submission was auto-restarted.
+See `COMBINED-SHADOW-IMPLEMENTATION.md` for exact evidence and follow-up files.
+
 ## Combined learned Practice buildout - October 12, 2026, 17:49 HST
 
 Branch: `codex/tradingagents-supervisor`, implementation follows `b0b284a`.

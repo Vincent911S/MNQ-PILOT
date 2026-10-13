@@ -141,6 +141,21 @@ readiness is not shadow acceptance. Archives cannot acquire current opinions.
 
 ## Live-check reliability findings
 
+Finalized real replay exposed one identical-price quote pair sharing a local
+availability timestamp. Native replay preserves both rows and their order/times;
+it permits only identical-price ties. Actual regressions and distinct-price ties
+still reject. The one-nanosecond insertion latency prevents equal-time quotes
+from filling an entry generated at that timestamp, verified against Nautilus.
+
+The frozen experiment retains its complete original code manifest. Only the
+offline evaluator/acceptance modules (`combined_native.py`, `combined_replay.py`,
+`combined_practice_setup.py`) may change for a later evaluation; every other
+model/feature/decision/risk/source module must still match. Replay records exact
+evaluator hashes before simulation, checks them again before publication, and
+Practice approval requires the same evaluator hashes and exact original decision
+set. This permits an explicit simulation repair without re-inferring old opinions
+or rewriting the original experiment. Failed evaluations remain alongside new ones.
+
 The October 12 live check exposed Windows status-publication contention and
 model-output truncation. A temporary-file reproduction confirmed that a reader
 holding the destination open raises Windows permission error 5 during atomic

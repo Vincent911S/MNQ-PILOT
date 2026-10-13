@@ -9,7 +9,7 @@ import re
 
 from .combined_policy import METHOD
 from .combined_practice_policy import CombinedPracticePolicy
-from .combined_replay import load_decisions
+from .combined_replay import load_decisions, evaluation_code_hashes
 from .learned_data import sha256_file, utc
 from .practice_policy import PracticeFault
 from .practice_records import checkpoint, write_once, retained_runs
@@ -37,7 +37,8 @@ def validate_shadow_result(root, path, *, contract_id=None):
         raise PracticeFault('Shadow is not verified engineering evidence')
     if (plan.get('method') != METHOD or plan.get('orders_enabled') is not False or
             plan.get('evaluation') != 'forward_decisions_later_native_quote_replay' or
-            result.get('replay_plan_sha256') != plan_hash):
+            result.get('replay_plan_sha256') != plan_hash or
+            plan.get('evaluation_code_sha256') != evaluation_code_hashes()):
         raise PracticeFault('Expected frozen native forward replay plan')
     decisions = plan['retained_decisions']
     sources = {d.get('source', {}).get('run_id') for d in decisions if d.get('status') == 'candidate'}

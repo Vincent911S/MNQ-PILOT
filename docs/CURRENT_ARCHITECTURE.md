@@ -23,9 +23,13 @@ permissions block entries. Old manifests cannot arm the new experiment. Existing
 candidate dispatch gains default no-op/preserved entry-planning extension points;
 legacy signals, risk limits and order behavior remain unchanged.
 
-Implementation and offline/native component tests are complete. Real combined
-capture verification is underway; native nonempty shadow replay, fresh read-only
-account preview and exact local arming are still required before Practice orders.
+Implementation and offline/native component tests are complete. The first real
+combined capture and native replay are verified, but the full composite produced
+no candidates. Nonempty, uncensored shadow replay, fresh read-only account preview
+and exact local arming are still required before Practice orders. Offline evaluator
+code has its own pinned revision; forward model/feature/decision/risk code remains
+bound to the original experiment. Identical-price equal-time quotes preserve their
+receipt order; distinct-price ties and time regressions still reject.
 No funded/live activation, trained profitable policy or unattended certification.
 
 ## Research depth and session context - October 12, 2026

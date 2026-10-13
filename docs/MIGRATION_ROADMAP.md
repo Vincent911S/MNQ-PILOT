@@ -9,9 +9,11 @@ Nautilus evaluates three frozen variants from forward-recorded decisions.
 Completed-startup-candle repair removes the partial-minute seam without rewriting
 capture evidence. The Master Desk shows matching forecast/decision/native status.
 
-Actual Kronos inference and native simulation run on Windows; the first fresh
-combined market-only capture is being verified. Next gates: finalized native
-replay of real forward decisions, review of an uncensored nonempty composite,
+Actual Kronos inference and native simulation run on Windows. The first fresh
+combined market-only capture finalized with 329,422 receipts and 18 completed
+reviews; real native replay completed. The full composite had no candidates;
+Kronos alone had one entry still open at capture end (censored). Next gates:
+fresh shadow evidence and review of an uncensored nonempty composite,
 fresh combined account preview and exact local Practice approval. Do not force
 a candidate, relax limits or treat a zero-trade sample as execution acceptance.
 The distinct-session research minimum, unseen evaluation and explicit promotion
