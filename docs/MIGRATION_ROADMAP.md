@@ -1,5 +1,14 @@
 # MNQ PILOT migration roadmap
 
+## Advisory usability update - October 12, 2026
+
+Completed the approved continuous local advisory display: minute-cadence serial
+Qwen reviews, live measured pressure/movement, compact per-role summaries and
+actual role activity on the neural field. Three real cycles verified on current
+market-only capture; full offline tests pass. This is observational usability,
+not strategy promotion, completed forward validation or broker activation.
+Session collection and learned-research evidence requirements remain unchanged.
+
 ## Live advisory continuation - October 12, 2026 HST
 
 The approved observational Qwen team now supports automatic reviews of fresh

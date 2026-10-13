@@ -1,5 +1,37 @@
 # Local live advisory team — October 12, 2026
 
+## Continuous v2 display (current)
+
+The user approved continuous observation and 60-second classified buy/sell
+pressure on October 12. Service state now includes a fresh `market_watch`
+projection at each reader poll (~2 seconds). The dashboard polls ~3 seconds and
+shows MONITORING between cycles, not a completed service. New data wins; slow
+cycles coalesce updates and never overlap. Stop/failure/stale-source conditions
+still stop inference. The collector retains its bounded 30-minute default.
+
+Pressure method `mnq-classified-pressure-display-v1` reuses the shared ready
+`delta_ratio_60s`: buy=(1+ratio)*50, sell=100-buy, rounded to tenths. Shared readiness
+requires a 60-second observation span, nonzero volume and no unknown-side volume.
+The display requires fresh matching market-only evidence, finite values and valid
+units; no missing value becomes zero. These are observed volume shares, not rise/
+fall probabilities. Price state is labeled observed 60-second movement, not a
+validated market-regime classification. Qwen stance remains a separate opinion.
+
+Daily reservations use dated folders in the existing live ledger and still count
+old flat records. No spent budgets/evidence were reset. The manual profile is
+unchanged. Newest-20 review projection replaces the lifetime 1,000-review display
+stop; all evidence remains on disk. Local resource limits are a maximum, not a
+promise of 24-hour availability or automatic recovery from unknown inference.
+
+UI now has a compact overview, six actual Qwen role labels on the animated field,
+large stance/wait values, two-line summaries and clickable full reports. Evidence
+metadata and older paper/research panels are expandable. Decorative motion is
+still distinguished from actual role activity. Missing news/depth are not inferred.
+
+Verified real cycles at 01:50:50, 01:51:52 and 01:52:52 UTC on October 13,
+with live UI percentages and price movement changing between polls. No trading
+logic changes. See the latest session handoff for test counts and remaining limits.
+
 ## Scope and behavior
 
 User-approved automatic observational commentary extends the earlier post-run-only
@@ -31,14 +63,14 @@ Kronos/Nautilus post-run work stays separate and is not fabricated as live work.
   The immutable snapshot is hash-checked before each role. Active source prefixes
   are not final archive audits; final capture integrity remains a separate check.
 - Latest evidence wins; no backlog of queued stale snapshots. One cycle at a time,
-  at most once every five minutes. Persist dispatch time/key before worker starts.
+  at most once every 60 seconds when a new completed candle is available. Persist dispatch time/key before worker starts.
 - Each cycle expires after 180 seconds. Source changes, stale input or stop requests
   cancel remaining roles, preserve responses and allow a later fresh observation.
   They do not retry the same snapshot. Unknown inference completion retains the
   shared lock and requires review; other inference/validation failures halt
   automatic dispatch pending inspection.
-- Automatic v1 budget: 144 calls (24 complete six-role cycles) per UTC day,
-  2,200,000 conservative input-byte/output-token reservations, 768 output tokens
+- Continuous v2 local budget: 8,640 calls (1,440 six-role cycles) per UTC day,
+  130,000,000 conservative input-byte/output-token reservations, 768 output tokens
   per call, 60 seconds per call, 180 seconds per cycle. Manual 12-call/180,000
   budget is unchanged in its original ledger. No clearing spent reservations.
 - A durable owner lock prevents duplicate automatic services. After a crash,

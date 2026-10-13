@@ -104,6 +104,14 @@ def _reserve(root, run, role, prompt, limits, now):
     if len(files) >= 2000:
         raise ValueError('Dispatch archive bound reached; preserve and review retention')
     day = now.astimezone(timezone.utc).date().isoformat()
+    if getattr(limits, 'ledger', None) == 'live-dispatches-v1':
+        # Preserve/count the old flat ledger; daily folders bound new scans without
+        # resetting spent calls when the continuous profile replaces v1 cadence.
+        budget = budget/day
+        budget.mkdir(exist_ok=True)
+        files += list(budget.glob('*.json'))
+        if len(files) > 11000:
+            raise ValueError('Daily dispatch inventory bound reached')
     records = [read_json(path, 16384)[0] for path in files]
     today = [r for r in records if r['day_utc'] == day]
     # UTF-8 bytes are a conservative reservation, not a tokenizer measurement.
@@ -234,9 +242,9 @@ def team_document(root, now=None):
     try:
         if folder.is_symlink():
             raise ValueError('Linked research archive')
-        runs = sorted((p for p in folder.iterdir() if RUN.fullmatch(p.name)), reverse=True)
-        if len(runs) > 1000:
-            raise ValueError('Research archive inventory bound')
+        import heapq
+        # Retain every run on disk, project only the newest twenty in bounded memory.
+        runs = heapq.nlargest(20, (p for p in folder.iterdir() if RUN.fullmatch(p.name)))
         if not runs:
             return empty
         run = runs[0]

@@ -1,5 +1,18 @@
 # MNQ PILOT engineering instructions
 
+## Continuous advisory display approval - October 12, 2026
+
+The user approves continuous local Qwen monitoring and a compact market/agent
+view, with classified buy/sell pressure over the last 60 seconds displayed as
+observed volume shares, not forecast probabilities. Use shared ready metrics;
+withhold percentages for stale, missing or incompletely classified windows.
+Keep Qwen opinions separate from measured pressure. The continuous v2 local
+profile reviews new completed-candle evidence no faster than once per minute,
+serially, with retained reservations and bounded daily local inference resources.
+This does not extend the collector's duration or enable trading. See
+`docs/LIVE-ADVISORY-TEAM.md`. Prior post-run-only wording is superseded only for
+this explicitly approved observational live advisory service.
+
 ## Approved live advisory team - October 12, 2026
 
 The user authorizes automatic local Qwen market-direction/entry-condition

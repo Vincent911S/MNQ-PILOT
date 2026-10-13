@@ -6,6 +6,7 @@ import copy
 from dataclasses import dataclass
 from datetime import datetime, timezone, timedelta
 import json
+import math
 import os
 from pathlib import Path
 import threading
@@ -16,6 +17,8 @@ from .learned_data import write_json, sha256_file, utc
 from .research_team_evidence import read_json, public_packet
 
 LIVE_METHOD = 'mnq-live-advisory-v1'
+CADENCE_METHOD = 'mnq-continuous-advisory-v2'
+REVIEW_INTERVAL = 60
 LIVE_ROLES = (('market', 'Market structure'), ('flow', 'Order flow'),
               ('quality', 'Evidence quality'), ('bull', 'Bull case'),
               ('bear', 'Bear challenge'), ('manager', 'Team synthesis'))
@@ -27,15 +30,15 @@ class AdvisoryUnavailable(ValueError):
 
 @dataclass(frozen=True)
 class LiveLimits:
-    calls_per_day: int = 144
-    reserved_tokens_per_day: int = 2_200_000
+    calls_per_day: int = 8640
+    reserved_tokens_per_day: int = 130_000_000
     output_tokens_per_call: int = 768
     call_seconds: int = 60
     cycle_seconds: int = 180
     ledger = 'live-dispatches-v1'
 
     def __post_init__(self):
-        for key, maximum in (('calls_per_day', 144), ('reserved_tokens_per_day', 2_200_000),
+        for key, maximum in (('calls_per_day', 8640), ('reserved_tokens_per_day', 130_000_000),
                              ('output_tokens_per_call', 768), ('call_seconds', 60), ('cycle_seconds', 180)):
             if type(getattr(self, key)) is not int or not 1 <= getattr(self, key) <= maximum:
                 raise ValueError('Invalid live research budget')
@@ -88,6 +91,30 @@ def eligible(doc, now):
                 and 0 <= (now-utc(source['last_at'])).total_seconds() <= 15)
     except (ValueError, TypeError, KeyError):
         return False
+
+
+def market_watch(doc, now):
+    """Projection of shared ready metrics, not another feature engine or forecast."""
+    fresh = eligible(doc, now)
+    features = doc.get('features', {})
+    def value(name, units):
+        item = features.get(name, {})
+        number = item.get('value')
+        return number if (fresh and item.get('status') == 'ready' and item.get('units') == units
+                          and type(number) in (int, float) and math.isfinite(number)) else None
+    ratio = value('delta_ratio_60s', 'ratio')
+    # Shared delta ratio is ready only after 60 seconds with fully classified volume.
+    buy = round((1 + ratio) * 50, 1) if ratio is not None and -1 <= ratio <= 1 else None
+    change = value('price_change_60s', 'points')
+    return {'method': 'mnq-classified-pressure-display-v1', 'as_of': doc.get('as_of'),
+            'source': list(source_key(doc)), 'status': 'live' if fresh else 'unavailable',
+            'buy_pct': buy, 'sell_pct': round(100-buy, 1) if buy is not None else None,
+            'pressure_basis': 'Last 60 seconds of fully classified observed trade volume; not forecast odds',
+            'price_change_60s': change,
+            'movement': ('rising' if change > 0 else 'falling' if change < 0 else 'unchanged') if change is not None else 'unavailable',
+            'observed_atr_14': value('observed_atr_14', 'points'),
+            'depth_status': doc.get('liquidity', {}).get('status') if fresh else 'unavailable',
+            'controls_trading': False}
 
 
 def freeze_packet(doc, folder, now):
@@ -183,7 +210,7 @@ class AdvisoryService:
             state = 'cooldown'
             bars = [c for c in doc.get('candles', []) if c.get('complete') is True]
             key = list(source_key(doc))+[str(bars[-1]) if bars else None]
-            if bars and key != self.last_key and (self.last_start is None or (now-self.last_start).total_seconds() >= 300):
+            if bars and key != self.last_key and (self.last_start is None or (now-self.last_start).total_seconds() >= REVIEW_INTERVAL):
                 packet = freeze_packet(doc, self.folder/'live-evidence', now)
                 self.last_start, self.last_key = now, key
                 self.state.update(last_started_at=now.isoformat(), last_evidence_key=key)
@@ -194,7 +221,8 @@ class AdvisoryService:
                 state = 'reviewing'
         self.state.update(schema_version=1, status=state, updated_at=now.isoformat(),
                           reason=self.failure, source=list(source_key(doc)), controls_trading=False,
-                          interval_seconds=300, max_calls_per_day=144)
+                          interval_seconds=REVIEW_INTERVAL, max_calls_per_day=LiveLimits().calls_per_day,
+                          cadence_method=CADENCE_METHOD, market_watch=market_watch(doc, now))
         self.state['source_fresh'] = eligible(doc, now)
         atomic_status(self.state_path, self.state)
 

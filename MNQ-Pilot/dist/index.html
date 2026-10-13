@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MNQ Pilot — Trading workspace</title><meta name="description" content="Local MNQ research, replay and risk management workspace."><link rel="stylesheet" href="/style.css?v=field-first-1"><script src="/app.js" defer></script><script src="/neuron-field.js" defer></script><script src="/vendor/lightweight-charts.js" defer></script><script src="/interactive-chart.js" defer></script><script src="/desk.js?v=field-first-1" defer></script><script src="/forward-panel.js" defer></script><script src="/backtest.js" defer></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MNQ Pilot — Trading workspace</title><meta name="description" content="Local MNQ research, replay and risk management workspace."><link rel="stylesheet" href="/style.css?v=advisory-watch-2"><script src="/app.js" defer></script><script src="/neuron-field.js" defer></script><script src="/vendor/lightweight-charts.js" defer></script><script src="/interactive-chart.js" defer></script><script src="/desk.js?v=advisory-watch-2" defer></script><script src="/forward-panel.js" defer></script><script src="/backtest.js" defer></script></head>
 <body><div class="app">
 <aside class="sidebar"><a class="brand" href="/" aria-label="MNQ Pilot home"><span class="mark">P</span><span>PILOT<small>MNQ / SYSTEMS</small></span></a>
 <nav aria-label="Workspace"><button class="nav active" data-tab="master"><span>⌘</span> Master desk</button><a class="nav" style="text-decoration:none" href="/orderflow-workspace.html"><span>≋</span> Flow workspace</a><button class="nav" data-tab="overview"><span>◫</span> Workspace</button><button class="nav" data-tab="journal"><span>≡</span> Trade journal</button><button class="nav" data-tab="risk"><span>◇</span> Risk settings</button><button class="nav" data-tab="backtest"><span>▷</span> Backtesting</button><button class="nav" data-tab="research"><span>⌁</span> Research lab</button></nav>
@@ -7,9 +7,16 @@
 <main><header><div><span class="eyebrow" id="session-heading">NEW YORK SESSION</span><h1 id="page-title">Operations command center</h1></div><div class="clock"><strong id="ny-clock">—</strong><small id="hi-clock">—</small></div></header>
 
 <section id="master" class="tab active" aria-label="Master trading desk">
+<section class="panel advisory-overview" aria-labelledby="advisory-title">
+<div class="advisory-heading"><div><span class="eyebrow">MNQ · LIVE MARKET WATCH</span><h2 id="advisory-title">Team outlook</h2></div><span id="advisory-asof" class="muted small">No fresh observation</span></div>
+<div class="advisory-grid">
+<article class="advisory-pressure"><span>BUY / SELL PRESSURE</span><div class="pressure-values"><strong class="buy" id="advisory-buy">—</strong><strong class="sell" id="advisory-sell">—</strong></div><div class="pressure-track" hidden><i id="advisory-pressure-fill"></i></div><small id="advisory-pressure-note">Waiting for classified volume</small></article>
+<article><span>MARKET MOVEMENT</span><strong id="advisory-movement">Waiting for data</strong><small>Observed price change · not a regime forecast</small></article>
+<article><span>QWEN TEAM OPINION</span><strong id="advisory-verdict">WAITING FOR DATA</strong><small id="advisory-service">Monitoring unavailable</small></article>
+</div><div class="advisory-strip"><span>Observed ATR(14) <b id="advisory-atr">—</b></span><span>Depth <b id="advisory-depth">unavailable</b></span><span>Pressure ≠ forecast odds · advisory only</span></div></section>
 <div class="desk-primary-grid">
 <section class="panel desk-map-panel" aria-labelledby="desk-map-title">
-<div class="panel-heading"><div><span class="eyebrow">RECORDED OPERATIONS MAP</span><h2 id="desk-map-title">Neural agent field</h2></div><div class="desk-field-controls"><span id="desk-field-activity" class="desk-field-activity">AMBIENT TOPOLOGY · DECORATIVE</span><button id="desk-motion" class="desk-motion" type="button" aria-pressed="false">Pause motion</button></div></div>
+<div class="panel-heading"><div><span class="eyebrow" id="desk-map-kind">RECORDED OPERATIONS MAP</span><h2 id="desk-map-title">Neural agent field</h2></div><div class="desk-field-controls"><span id="desk-field-activity" class="desk-field-activity">AMBIENT TOPOLOGY · DECORATIVE</span><button id="desk-motion" class="desk-motion" type="button" aria-pressed="false">Pause motion</button></div></div>
 <div class="desk-map" id="desk-map">
 <canvas id="desk-neuron-field" class="desk-neuron-field" role="img" aria-label="Decorative neural topology of individual points clustered around eleven selectable agents. Continuous flowing particles are decorative; larger flashes represent attributed recorded evidence."></canvas>
 <button class="desk-node node-data" type="button" data-desk-node="data"><span>Market data</span><small>Frame + provenance</small><em>—</em></button>
@@ -44,6 +51,7 @@
 <div id="desk-team-inspector" class="desk-team-inspector" hidden><div class="desk-team-inspector-head"><h4 id="desk-team-inspector-title">Report</h4><span id="desk-team-inspector-status" class="desk-status">MISSING</span></div><div id="desk-team-inspector-body"></div></div>
 </section>
 
+<details class="desk-secondary"><summary>Research history, paper results &amp; detailed evidence</summary>
 <section class="panel forward-panel" aria-labelledby="forward-title">
 <div class="panel-heading"><div><span class="eyebrow">LIVE DATA / SIMULATED TRADES</span><h2 id="forward-title">Forward test · candidate heatmap</h2></div><span id="forward-health" class="desk-status">LOADING</span></div>
 <div class="forward-toolbar"><label for="forward-run">Forward evidence run<select id="forward-run"><option value="">Latest run</option></select></label><span id="forward-scope">Separate from the recorded agent timeline. No broker orders.</span></div>
@@ -110,6 +118,7 @@
 </div>
 <div class="desk-supervision-footer"><dl id="desk-supervision-budgets" class="desk-budget-list"></dl><details><summary>Limits and availability</summary><div id="desk-supervision-limitations" class="desk-limitations"><p>No supervision response is available.</p></div></details></div>
 </section>
+</details>
 </section>
 <section id="overview" class="tab">
 <div class="toolbar"><div class="source-controls"><button class="button primary" id="demo">Run synthetic demo</button><button class="button" id="connect">Connect TopstepX data</button><button class="button" id="stop">Stop feed</button></div><div class="trade-controls"><button class="button" id="arm">Resume entries</button><button class="button" id="pause">Pause entries</button><button class="button danger" id="flatten">Flatten paper position</button></div></div>

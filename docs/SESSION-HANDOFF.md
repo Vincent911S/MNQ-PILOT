@@ -1,5 +1,63 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Continuous advisory + compact desk - October 12, 2026, 15:54 HST
+
+Current work stays on `codex/tradingagents-supervisor`, based on `2b6f0a8`.
+The user requested continuous reviews and less clutter and explicitly approved
+60-second classified buy/sell pressure shares. Read the following as the latest
+state; older five-minute cadence and original-map descriptions below are history.
+
+Implemented: continuous shared-market observation (~2-second reader polls),
+new-candle Qwen review no faster than 60 seconds, one serial worker/no backlog,
+and a service-level MONITORING/REVIEWING display rather than a completed-service
+label. Each six-role cycle is still bounded and its opinion expires after 180s.
+The daily local profile now permits 8,640 calls / 130,000,000 conservative UTF-8
+input-byte plus output-token reservations. It retains/counts existing reservations,
+uses dated folders for new reservations and never resets spending on restart.
+Manual research limits and unknown-completion stops are unchanged. Archive
+projection reads the newest 20 reviews without deleting older evidence.
+
+Main view: classified buy/sell pressure, observed 60-second price movement,
+observed ATR, depth availability, Qwen direction/wait opinion, actual six-role
+neural labels/activity and compact role summaries. Full reports remain clickable;
+legacy paper/history/research panels remain in a collapsed section. Archives
+never acquire current advisory data. Pressure is a display transform of the
+shared ready delta ratio: buy=(1+delta_ratio)*50, sell=100-buy. All 60-second
+volume must be classified; missing/stale windows show no percentage. It is not
+calibrated sentiment or a forecast/regime classifier.
+
+Live verification on the untouched active capture
+`orderflow-20261013T012808Z-29dbbed4`: real six-role reviews
+`team-20261013T015050Z-e76157d9`, `team-20261013T015152Z-853ef42f`,
+`team-20261013T015252Z-42453723` completed. Starts were ~60–62 seconds apart;
+subsequent cycles took ~20 seconds. At 01:52:01 UTC the browser displayed
+56.2% buy / 43.8% sell, rising 12.5 points/60s, observed ATR 12.35; by 01:53:34
+pressure was 45.2%/54.8% and price change -13 points. These are transient examples,
+not performance evidence. Depth remained unavailable/invalid. Source catch-up
+on restarting the reader took about one minute, with values withheld until fresh.
+
+Validation: Windows full suite 1,131 passed, 0 failed, 0 errored, 2 optional
+Nautilus skips (1,133 total). Advisory focused suite 20 passed; browser tests
+80 passed. macOS not tested. Existing Qwen semantic issues (partial VWAP called
+session VWAP, imprecise time descriptions) remain unvalidated model commentary.
+No strategy/risk/order behavior, collector limits, captures or existing databases
+changed. The read-only viewer uses its normal separate isolated database.
+
+The advisory process remains active and waits for fresh market-only captures.
+The collector still has its existing 30-minute limit; this work does not authorize
+an unbounded broker connection. When capture ends, live numbers/opinions withdraw;
+new eligible capture data can resume observations without restarting the service.
+Long-running collection/rotation and sustained-session validation remain follow-up
+work, not claims of this change. No Practice activation or orders.
+
+Newly confirmed depth fault: the first raw depth receipt in the current capture
+(line 1) has event 01:28:10.159844 vs local receipt 01:28:10.157753 UTC, a
+2.091 ms lead. `projectx_depth` rejects any future event time and latches invalid.
+Later pending-group projection can obscure this first fault. Qwen additionally
+overgeneralizes missing depth into no directional opinion even for ready price/
+trade-flow evidence. User requests resolving depth/Qwen and broader earlier-day
+Topstep candle context; these are next work, not fixes in this UI checkpoint.
+
 ## Actual live Qwen reviews verified - October 12, 2026, 15:40 HST
 
 Capture `orderflow-20261013T012808Z-29dbbed4` is actively receiving MNQZ26 data.

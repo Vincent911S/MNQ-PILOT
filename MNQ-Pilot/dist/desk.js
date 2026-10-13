@@ -294,8 +294,27 @@
   }
 
   function renderNodes() {
+    const liveTeam = teamIsCurrent() && model.researchTeam && model.researchTeam.scope === 'live_advisory' ? model.researchTeam : null;
+    setText('desk-map-kind', liveTeam ? 'QWEN ANALYSTS · ONE LOCAL MODEL' : 'RECORDED OPERATIONS MAP');
+    const roleMap = {technical:'market', orderflow:'flow', regime:'quality', strategy:'bull', decision:'bear', supervisor:'manager'};
     document.querySelectorAll('[data-desk-node]').forEach(button => {
       const name = button.dataset.deskNode;
+      const role = liveTeam && asArray(liveTeam.nodes).find(n => n.id === roleMap[name]);
+      button.hidden = Boolean(liveTeam && !role);
+      const heading = button.querySelector('span');
+      if (heading) heading.textContent = role ? role.title : nodeNames[name];
+      if (role) {
+        const expired = ['stale', 'interrupted', 'invalid', 'failed'].includes(liveTeam.status);
+        const state = expired ? 'stale' : role.status;
+        button.dataset.status = state;
+        button.classList.toggle('selected', name === model.selectedNode);
+        button.title = `${role.title} · ${state}`;
+        const label = button.querySelector('em');
+        if (label) label.textContent = state === 'completed' && role.output ? role.output.stance.replaceAll('_',' ').toUpperCase() : state.toUpperCase();
+        if (model.neuronField && role.status === 'running' && !expired)
+          model.neuronField.flash(name, 'live', `${liveTeam.run_id}:${role.id}`);
+        return;
+      }
       const state = nodeState(name);
       button.classList.toggle('selected', name === model.selectedNode);
       button.dataset.status = state;
@@ -315,6 +334,12 @@
   function inspectorPayload() {
     const frame = selectedFrame();
     const name = model.selectedNode;
+    const roleMap = {technical:'market', orderflow:'flow', regime:'quality', strategy:'bull', decision:'bear', supervisor:'manager'};
+    if (teamIsCurrent() && model.researchTeam && model.researchTeam.scope === 'live_advisory') {
+      const role = asArray(model.researchTeam.nodes).find(n => n.id === roleMap[name]);
+      if (role) return {scope:'live_advisory', title:role.title, status:model.researchTeam.status,
+        report:role, controls_trading:false, review_at:model.researchTeam.created_at};
+    }
     const currentTeam = teamIsCurrent() ? teamSummary() : undefined;
     if (name === 'data') return frame;
     if (name === 'technical' || name === 'regime' || name === 'orderflow') return observation(name);
@@ -415,6 +440,21 @@
   function renderInspector() {
     const payload = inspectorPayload();
     const frame = selectedFrame();
+    if (payload && payload.scope === 'live_advisory') {
+      setText('desk-inspector-title', payload.title);
+      setStatus(byId('desk-node-status'), payload.status === 'stale' ? 'stale' : payload.report.status);
+      setText('desk-inspector-summary', payload.report.summary || 'Waiting for this role’s review.');
+      const facts = byId('desk-inspector-facts'); facts.replaceChildren();
+      appendFact(facts, 'Review', timeLabel(payload.review_at));
+      appendFact(facts, 'Opinion', payload.status === 'stale' ? 'Outdated' : payload.report.output && payload.report.output.stance);
+      const features = byId('desk-features'); features.replaceChildren();
+      if (payload.report.output) {
+        teamDetail(features, 'Uncertainties', asArray(payload.report.output.uncertainties).join(' · '));
+        teamDetail(features, 'Next checks', asArray(payload.report.output.next_tests).join(' · '));
+      }
+      setText('desk-output', safeJson(payload));
+      return;
+    }
     setText('desk-inspector-title', nodeNames[model.selectedNode]);
     setStatus(byId('desk-node-status'), nodeState(model.selectedNode));
     const summaries = {
@@ -1248,12 +1288,18 @@
 
   function renderResearchTeam() {
     const current = teamIsCurrent();
+    renderNodes();
     const panel = byId('desk-team-nodes'); panel.replaceChildren();
     const meta = byId('desk-team-meta'); meta.replaceChildren();
     const proposal = byId('desk-team-proposal'); proposal.replaceChildren();
     byId('desk-team-inspector').hidden = true;
     const team = current ? model.researchTeam : null;
+    renderLiveOverview(team);
     compactStatus(byId('desk-team-status'), team && team.status || (current ? 'unavailable' : 'detached'));
+    if (team && team.scope === 'live_advisory' && team.automatic) {
+      const service = team.automatic;
+      compactStatus(byId('desk-team-status'), service.status === 'cooldown' && service.source_fresh ? 'monitoring' : service.status);
+    }
     if (!current) {
       setText('desk-team-scope', 'Current saved research is detached from this archive or historical frame. No current report is shown as past evidence.');
       renderCompactEmpty(panel, 'Select the current frame to inspect saved post-run research.');
@@ -1263,8 +1309,8 @@
     if (!team) { renderCompactEmpty(panel, 'Research team endpoint unavailable.'); return; }
     setText('desk-team-kind', team.scope === 'live_advisory' ? 'LIVE ADVISORY · QWEN ROLE TEAM' : 'SAVED POST-RUN RESEARCH · OBSERVATION ONLY');
     setText('desk-team-chain', team.scope === 'live_advisory' ? 'Market + flow + quality → Bull case → Bear challenge → Team synthesis' : 'Candle evidence → Kronos → Nautilus → Analysts → Bull / bear → Manager');
-    if (team.scope === 'live_advisory') setText('desk-team-scope', 'Live advisory team · independent observations, bull/bear debate and manager synthesis. Opinions expire after three minutes. No trading control.');
-    if (team.automatic) teamDetail(meta, 'Automatic reviews', `${team.automatic.status} · newest fresh snapshot · five-minute cadence`);
+    if (team.scope === 'live_advisory') setText('desk-team-scope', 'Live advisory · click any agent for its full report. Trading unchanged.');
+    if (team.automatic) teamDetail(meta, 'Automatic reviews', `${team.automatic.status} · newest fresh snapshot · ${team.automatic.interval_seconds || 300}s minimum cadence · no overlapping reviews`);
     if (team.packet && team.packet.expires_at) teamDetail(meta, 'Evidence expires', timeLabel(team.packet.expires_at));
     if (team.reason) teamDetail(meta, 'Availability', team.reason);
     teamDetail(meta, 'Run', team.run_id);
@@ -1297,18 +1343,48 @@
       const status = document.createElement('span'); status.className = 'desk-mini-status'; compactStatus(status, node.status || 'missing');
       const summary = document.createElement('small'); summary.textContent = node.summary || (node.status === 'running' ? 'Reviewing evidence now…' : 'Waiting for this role’s turn');
       button.dataset.state = node.status;
-      button.append(title, status, summary);
+      const verdict = document.createElement('b'); verdict.className = 'desk-agent-verdict';
+      const expired = ['stale', 'interrupted', 'invalid', 'failed'].includes(team.status);
+      const stance = !expired && node.output && node.output.stance;
+      verdict.textContent = expired ? 'OUTDATED' : node.status === 'running' ? 'REVIEWING' : stance ? (stance === 'no_proposal' ? 'WAIT' : stance.toUpperCase()) : 'WAITING';
+      verdict.dataset.stance = stance || 'unknown';
+      button.append(title, status, verdict, summary);
       button.addEventListener('click', () => renderTeamReport(node)); panel.append(button);
     });
     const selectedReport = nodes.find(node => node.id === model.teamSelectedNode);
     if (selectedReport) renderTeamReport(selectedReport);
     const result = team.proposal;
     teamDetail(proposal, 'Manager hypothesis', result ? `${result.stance || 'unknown'} · ${result.summary || 'No summary recorded.'}` : 'No proposal recorded.');
-    if (result) {
+    if (result && team.scope !== 'live_advisory') {
       teamDetail(proposal, 'Evidence IDs', asArray(result.evidence_ids).join(' · ') || 'None recorded');
       teamDetail(proposal, 'Uncertainties', asArray(result.uncertainties).join(' · ') || 'None recorded');
       teamDetail(proposal, 'Next tests', asArray(result.next_tests).join(' · ') || 'None recorded');
     }
+  }
+
+  function renderLiveOverview(team) {
+    const automatic = team && team.automatic || {};
+    const watch = automatic.market_watch || {};
+    const age = Date.now() - Date.parse(automatic.updated_at || '');
+    const sourceAge = Date.now() - Date.parse(watch.as_of || '');
+    const live = automatic.source_fresh === true && watch.status === 'live' &&
+      age >= 0 && age <= 20000 && sourceAge >= 0 && sourceAge <= 15000 &&
+      ['reviewing', 'cooldown'].includes(automatic.status);
+    const validPercent = v => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100;
+    const pressure = live && validPercent(watch.buy_pct) && validPercent(watch.sell_pct) &&
+      Math.abs(watch.buy_pct + watch.sell_pct - 100) < .01;
+    setText('advisory-buy', pressure ? `${numberLabel(watch.buy_pct, 1)}%` : '—');
+    setText('advisory-sell', pressure ? `${numberLabel(watch.sell_pct, 1)}%` : '—');
+    const bar = byId('advisory-pressure-fill');
+    if (bar) { bar.style.width = pressure ? `${watch.buy_pct}%` : '0%'; bar.parentElement && (bar.parentElement.hidden = !pressure); }
+    setText('advisory-pressure-note', pressure ? 'Classified trade volume · last 60s' : 'Waiting for fresh, fully classified 60s volume');
+    setText('advisory-movement', live && watch.movement !== 'unavailable' ? `${watch.movement || 'unavailable'} · ${numberLabel(watch.price_change_60s)} pts / 60s` : 'Waiting for fresh market data');
+    setText('advisory-atr', live ? `${numberLabel(watch.observed_atr_14)} pts` : '—');
+    setText('advisory-depth', live ? watch.depth_status || 'unavailable' : 'unavailable');
+    const opinion = team && team.status === 'completed' && team.proposal;
+    setText('advisory-verdict', live && opinion ? (opinion.stance === 'no_proposal' ? 'WAIT' : opinion.stance.toUpperCase()) : live ? 'REVIEWING' : 'WAITING FOR DATA');
+    setText('advisory-service', live ? (automatic.status === 'reviewing' ? 'Qwen reviewing · market monitoring active' : 'Monitoring · next review follows fresh data') : 'Live monitoring unavailable');
+    setText('advisory-asof', live ? timeLabel(watch.as_of, false) : 'No fresh observation');
   }
 
   function renderAll() {

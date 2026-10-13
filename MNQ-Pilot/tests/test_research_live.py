@@ -8,7 +8,7 @@ import threading
 from unittest.mock import patch
 
 from pilot.research_live import (AdvisoryService, LiveLimits, eligible, freeze_packet,
-                                  live_prompt, automatic_document)
+                                  live_prompt, automatic_document, market_watch)
 from pilot.research_team import run_cycle, team_document, _reserve, TeamLimits
 from pilot.research_team_evidence import read_json, revalidate
 from pilot.learned_data import write_json
@@ -159,7 +159,7 @@ class LiveResearchTests(unittest.TestCase):
         self.assertEqual(resumed.last_key, ['preserved'])
 
     def test_budget_validation_and_heartbeat_expiry(self):
-        with self.assertRaises(ValueError): LiveLimits(calls_per_day=145)
+        with self.assertRaises(ValueError): LiveLimits(calls_per_day=8641)
         with self.assertRaises(ValueError): LiveLimits(call_seconds=True)
         self.assertEqual(automatic_document(self.root)['status'], 'disabled')
 
@@ -183,13 +183,49 @@ class LiveResearchTests(unittest.TestCase):
             release.set(); original.join(2)
             service.tick(self.now+timedelta(seconds=2))
             self.assertEqual(len(calls), 1)
-            later = self.now+timedelta(seconds=301)
+            later = self.now+timedelta(seconds=61)
             self.doc = document(later)
             service.tick(later); service.worker.join(2)
             self.assertEqual(len(calls), 2)
         finally:
             release.set()
             if service.worker: service.worker.join(6)
+
+    def test_watch_projects_classified_pressure_without_forecast_or_missing_values(self):
+        self.doc['features'].update({
+            'delta_ratio_60s': {'status': 'ready', 'value': .2, 'units': 'ratio'},
+            'price_change_60s': {'status': 'ready', 'value': -2, 'units': 'points'}})
+        watch = market_watch(self.doc, self.now)
+        self.assertEqual((watch['buy_pct'], watch['sell_pct']), (60, 40))
+        self.assertEqual(watch['movement'], 'falling')
+        self.assertIsNone(watch['observed_atr_14'])
+        self.assertFalse(watch['controls_trading'])
+        for bad in (None, float('nan'), 1.01, True):
+            self.doc['features']['delta_ratio_60s']['value'] = bad
+            self.assertIsNone(market_watch(self.doc, self.now)['buy_pct'])
+        self.doc['features']['delta_ratio_60s']['value'] = .2
+        self.doc['features']['delta_ratio_60s']['status'] = 'unavailable'
+        self.assertIsNone(market_watch(self.doc, self.now)['buy_pct'])
+        self.assertIsNone(market_watch(self.doc, self.now+timedelta(seconds=16))['price_change_60s'])
+
+    def test_continuous_budget_counts_legacy_and_daily_reservations(self):
+        folder = self.root/'budget'; folder.mkdir()
+        legacy = folder/'live-dispatches-v1'; legacy.mkdir()
+        day = self.now.date().isoformat()
+        write_json(legacy/'old.json', {'day_utc': day, 'reserved_tokens': 10})
+        limits = LiveLimits(calls_per_day=2)
+        _reserve(folder, Path('live'), 'market', 'x', limits, self.now)
+        with self.assertRaises(ValueError): _reserve(folder, Path('live'), 'flow', 'x', limits, self.now)
+        tomorrow = self.now+timedelta(days=1)
+        _reserve(folder, Path('live'), 'market', 'x', limits, tomorrow)
+        self.assertTrue((legacy/'old.json').exists())
+        self.assertEqual(len(list((legacy/day).glob('*.json'))), 1)
+
+    def test_old_archive_does_not_disable_latest_review(self):
+        folder = self.root/'reports/research-team'; folder.mkdir(parents=True)
+        for i in range(1001): (folder/('team-20260101T000000Z-'+format(i, '08x'))).mkdir()
+        run_cycle(self.root, self.packet(), Model(), limits=LiveLimits(), guard=lambda p: None)
+        self.assertEqual(team_document(self.root)['status'], 'stale')
 
     def test_invalidated_source_cancels_without_retrying_same_packet(self):
         from pilot.research_live import AdvisoryUnavailable

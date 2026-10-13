@@ -1,5 +1,16 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Continuous advisory presentation - October 12, 2026
+
+The isolated research viewer now presents a compact market-watch overview and
+six actual Qwen role nodes. `research_live.market_watch` projects existing shared
+ready features into classified 60s buy/sell volume shares, observed price movement
+and ATR/depth availability; it is not a new trading signal or forecast. Service
+polling stays separate from one serial inference worker. Continuous v2 dispatches
+new-candle snapshots no faster than every 60s; all prior source/freshness/expiry
+and uncertainty guards remain. Local daily budgets and evidence retention are
+specified in `LIVE-ADVISORY-TEAM.md`; manual research/production remain unchanged.
+
 ## Live advisory extension - October 12, 2026 HST
 
 An opt-in `research_live.AdvisoryService` reads existing market-only receipt

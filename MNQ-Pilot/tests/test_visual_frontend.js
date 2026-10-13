@@ -215,7 +215,7 @@ test('research team renders actual reports and untrusted text only as text',asyn
   assert.equal(page.getElement('desk-team-inspector').hidden,false);
   assert.match(renderedText(page.getElement('desk-team-inspector-body')),/e1/);
   assert.match(renderedText(page.getElement('desk-team-inspector-body')),/later session/);
-  assert.equal(nodes[0].children[2].textContent,hostile);
+  assert.equal(nodes[0].children[3].textContent,hostile);
   assert.equal(allChildren(page.getElement('desk-team-nodes')).filter(value=>value.tagName==='IMG').length,0);
   assert.match(page.getElement('desk-output').textContent,/post_run_research_team/);
 });
@@ -321,4 +321,27 @@ test('live advisory shows actual role activity and remains detached from archive
   assert.match(renderedText(page.getElement('desk-team-meta')),/reviewing/);
   const archive=await boot({supervision:disabled,team,mode:'archive'});
   assert.doesNotMatch(renderedText(archive.getElement('desk-team-nodes')),/Reviewing evidence now/);
+});
+
+
+test('continuous overview separates monitoring, pressure and Qwen opinion and hides stale values',async()=>{
+  const now=new Date().toISOString();
+  const team={schema_version:1,status:'completed',scope:'live_advisory',controls_trading:false,
+    automatic:{status:'cooldown',source_fresh:true,updated_at:now,interval_seconds:60,
+      market_watch:{status:'live',as_of:now,buy_pct:62.5,sell_pct:37.5,movement:'falling',price_change_60s:-2,depth_status:'invalid'}},
+    nodes:[{id:'market',title:'Market structure',status:'completed',output:{stance:'bearish'},summary:'Price falling.'}],
+    proposal:{stance:'no_proposal',summary:'Wait for confirmation.'}};
+  const page=await boot({team});
+  assert.equal(page.getElement('desk-team-status').textContent,'MONITORING');
+  assert.equal(page.getElement('advisory-buy').textContent,'62.5%');
+  assert.equal(page.getElement('advisory-sell').textContent,'37.5%');
+  assert.equal(page.getElement('advisory-verdict').textContent,'WAIT');
+  assert.match(page.getElement('advisory-movement').textContent,/falling/);
+  assert.match(renderedText(page.getElement('desk-team-nodes')),/BEARISH/);
+  team.automatic.updated_at='2020-01-01T00:00:00Z';
+  const stale=await boot({team});
+  assert.equal(stale.getElement('advisory-buy').textContent,'—');
+  assert.equal(stale.getElement('advisory-verdict').textContent,'WAITING FOR DATA');
+  const archive=await boot({team,mode:'archive'});
+  assert.equal(archive.getElement('advisory-buy').textContent,'—');
 });
