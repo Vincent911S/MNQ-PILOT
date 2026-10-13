@@ -5,6 +5,10 @@ of the previous Practice candidates. The user subsequently approved a separate
 Practice execution buildout. Its implementation remains disarmed; shadow
 verification, fresh account preview and exact local authorization precede orders.
 
+October 13 extension: `CONTINUOUS-RESEARCH.md` adds rotated market-only recording
+and persistent native shadow engines. Live provisional outcomes are separate from
+the finalized replay/Practice acceptance gate; frozen strategy and risk limits stay.
+
 ## Frozen first protocol
 
 - Exact dated MNQ contract, one connection and futures session. One serial review

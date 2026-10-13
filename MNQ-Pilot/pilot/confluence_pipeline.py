@@ -16,6 +16,8 @@ from .confluence_dataset import build_dataset, MAX_DATASET_BYTES, MAX_CORPUS_BYT
 from .confluence_research import load_dataset, run_research, MAX_TRIALS
 from .domain import stamp, trading_day
 from .orderflow_service import apply_record, record_availability, MAX_LINE, MAX_FILE
+from .receipt_stream import ReceiptFile, receipt_path, receipt_limit
+from .research_receipts import research_receipt
 
 ROOT = Path(__file__).resolve().parents[1]
 MINIMUM_SESSIONS = 15
@@ -84,6 +86,10 @@ def _json(raw):
 
 
 def _state(path):
+    if isinstance(path, ReceiptFile):
+        _no_links(path.run)
+        value = receipt_path(path.run).stat()
+        return (value.st_dev, value.st_ino, value.st_size, value.st_mtime_ns)
     value = _no_links(path).stat()
     if not path.is_file():
         raise PipelineError('regular_file_required')
@@ -102,8 +108,9 @@ def _manifest(path):
 
 
 def _file_hash(path):
+    path = research_receipt(path)
     before = _state(path)
-    if before[2] > MAX_FILE:
+    if before[2] > (receipt_limit(path) if isinstance(path,ReceiptFile) else MAX_FILE):
         raise PipelineError('source_size_bound')
     checksum = hashlib.sha256()
     with path.open('rb') as handle:
@@ -149,7 +156,9 @@ def _audit_one(directory, allow_practice):
         expected_count = final.get('receipt_count' if practice else 'receipts')
         if not isinstance(expected_hash, str) or not re.fullmatch('[0-9a-f]{64}', expected_hash):
             raise PipelineError('final_receipt_hash_required')
-        if type(expected_count) is not int or not 0 <= expected_count <= MAX_RECEIPTS:
+        continuous = not practice and plan.get('continuous') is True
+        event_limit = 50_000_000 if continuous else MAX_RECEIPTS
+        if type(expected_count) is not int or not 0 <= expected_count <= event_limit:
             raise PipelineError('final_receipt_count_bound')
         created = stamp(plan['created_at'])
         finished = stamp(final['snapshot_at' if practice else 'finished_at'])
@@ -171,17 +180,21 @@ def _audit_one(directory, allow_practice):
                     or final.get('connection_id', connection_id) != connection_id
                     or not isinstance(connection_id, str) or not connection_id):
                 raise PipelineError('market_only_scope_or_identity_invalid')
-            if type(plan.get('seconds')) is not int or not 10 <= plan['seconds'] <= 21600:
+            if continuous and (not isinstance(receipt_path(path), ReceiptFile) or
+                               not receipt_path(path).sealed or final.get('receipts_sealed') is not True):
+                raise PipelineError('continuous_capture_not_sealed')
+            if type(plan.get('seconds')) is not int or not 10 <= plan['seconds'] <= (86400 if continuous else 21600):
                 raise PipelineError('capture_duration_bound')
-            if type(plan.get('max_events')) is not int or not 1 <= plan['max_events'] <= MAX_RECEIPTS:
+            if type(plan.get('max_events')) is not int or not 1 <= plan['max_events'] <= event_limit:
                 raise PipelineError('capture_event_bound')
             if expected_count > plan['max_events']:
                 raise PipelineError('capture_exceeded_event_bound')
             if final.get('subscriptions_acknowledged') is not True:
                 exclusions.append('subscriptions_not_acknowledged')
-            if final.get('stop_reason') not in NORMAL_STOPS or final.get('status') != 'archived':
+            stops = NORMAL_STOPS | ({'session_rollover','session_rollover_before_atomic_batch'} if continuous else set())
+            if final.get('stop_reason') not in stops or final.get('status') != 'archived':
                 exclusions.append('capture_stop_not_successful')
-            result['stop_reason'] = final.get('stop_reason') if final.get('stop_reason') in NORMAL_STOPS else 'fault_or_unknown'
+            result['stop_reason'] = final.get('stop_reason') if final.get('stop_reason') in stops else 'fault_or_unknown'
             if contract.get('tickSize') != .25 or contract.get('tickValue') != .5:
                 raise PipelineError('contract_geometry_not_mnq')
         if not isinstance(contract_id, str) or not contract_id:
@@ -189,9 +202,9 @@ def _audit_one(directory, allow_practice):
         manifest = plan.get('source_sha256')
         if not isinstance(manifest, dict) or not manifest or any(not isinstance(v, str) or not re.fullmatch('[0-9a-f]{64}', v) for v in manifest.values()):
             raise PipelineError('source_code_provenance_required')
-        receipt = path/'receipts.jsonl'
+        receipt = receipt_path(path)
         before = _state(receipt)
-        if before[2] > MAX_FILE:
+        if before[2] > (receipt_limit(path) if isinstance(receipt,ReceiptFile) else MAX_FILE):
             raise PipelineError('source_size_bound')
         checksum = hashlib.sha256()
         engine = None
@@ -208,7 +221,7 @@ def _audit_one(directory, allow_practice):
                     raise PipelineError('oversized_or_incomplete_receipt')
                 checksum.update(raw)
                 result['receipts'] += 1
-                if result['receipts'] > MAX_RECEIPTS:
+                if result['receipts'] > event_limit:
                     raise PipelineError('receipt_count_bound')
                 row = _json(raw)
                 available = record_availability(row)
@@ -291,7 +304,7 @@ def audit_sources(source_dirs, *, allow_practice=False):
     preflight_bytes = 0
     for path in paths:
         try:
-            preflight_bytes += _state(path/'receipts.jsonl')[2]
+            preflight_bytes += _state(receipt_path(path))[2]
         except (OSError, ValueError):
             pass  # The detailed audit retains the individual failure below.
     if preflight_bytes > MAX_CORPUS_BYTES:

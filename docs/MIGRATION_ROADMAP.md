@@ -1,5 +1,15 @@
 # MNQ PILOT migration roadmap
 
+## Continuous research observation - October 13, 2026
+
+The user authorized collection beyond 30 minutes and ongoing native shadow
+positions through exit. Rotated single-session recording, bounded logical readers,
+persistent simulation, research import and dashboard projection are implemented.
+File rotation is no longer a source/account reset. Real-session observation and
+nonempty composite execution evidence remain gates, along with the distinct-session
+research minimum. No automatic reconnect, risk reset, Strategy promotion or Practice
+activation. See `CONTINUOUS-RESEARCH.md`; current validation is in the handoff.
+
 ## Combined research-to-Practice continuation - October 12, 2026
 
 The approved Kronos/Qwen composite and separate disarmed Practice buildout are

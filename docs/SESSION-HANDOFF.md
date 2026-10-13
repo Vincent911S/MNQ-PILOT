@@ -1,5 +1,58 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Continuous collection and persistent native shadow - October 13, 2026, 09:22 HST
+
+Branch `codex/tradingagents-supervisor`; follows published `4f6174e`. User approved
+continuous market-only recording and shadow simulation to observe trade exits.
+See `CONTINUOUS-RESEARCH.md` for implementation, changed files and operating limits.
+This supersedes the older continuous-recording follow-up below only for this scope.
+No strategy/risk thresholds, broker orders, Practice activation or runtime database
+migration. Original recordings, failed calls and censored positions are preserved.
+
+New launchers: `Collect-Continuous-Research.cmd` and `Start-Continuous-Shadow.cmd`.
+One connection rotates complete receipt batches at 64 MiB/30 minutes without
+resetting simulated accounts or positions. Collection stops at the session boundary,
+24 hours, event/storage caps, operator stop or genuine source faults; no automatic
+reconnect. Existing two-hour SIM entry window, attempt/loss caps and risk rules stay.
+Native engines process future quotes while serial Kronos/Qwen reviews run separately.
+Live snapshots cannot authorize Practice; finalized independent replay still applies.
+
+Verified Windows core: **1,213 passed / 0 failed / 0 errored / 12 skipped**,
+1,225 total. Optional combined environment: **61 passed / 0 failed / 0 errored /
+0 skipped**, including actual Nautilus streaming entry/exit and parity tests.
+JavaScript: **82 passed / 0 failed / 0 skipped**. Counts overlap across Python
+environments. Logs: `reports/continuous-{full,native,js}-final.log`. Independent
+scoped integrity review found no outstanding implementation blocker. macOS remains
+untested; GitHub Actions manual-only. Runtime files remain Git-ignored.
+
+Live capture `orderflow-20261013T191622Z-add3ab81` is running after local user
+authentication. It loaded 1,276 completed earlier-session candles, zero missing
+minutes in that downloaded range. Live trades/quotes/depth are recorded; depth is
+empirically ready. Experiment `combined-20261013T191557Z-908457d5` has persistent
+native SIM engines and actual Qwen reviews. Viewer http://127.0.0.1:18772/ visibly
+shows live pressure, agent reports and updating per-variant flat positions.
+No simulated fills had occurred at this check. Live rotation and a full-composite
+round trip are not yet established by provider evidence.
+
+**Observed provider-history limitation:** the single approved completed-startup
+fetch for 19:16 UTC returned `EmptyDatasetError` at 19:17:02 UTC. Its unavailable
+sidecar and empty CSV remain intact. The initial Kronos forecast succeeded using
+the preceding completed history; subsequent cycles correctly block with
+`CONTEXT_GAP` (decision summary says `FORECAST_SOURCE_MISMATCH`). Do not mistake
+this for successful continuous forecasting. Qwen and recording continue. A full
+128-minute contiguous live tail would be needed to age out the gap, beyond this
+experiment's existing entry window; do not reset its risk clock to obtain trades.
+Next targeted work is a retained, bounded provider-publication-delay repair,
+without overwriting failed history evidence or changing chronological availability.
+Do not silently add retries to the currently approved single-fetch path.
+
+Runtime at checkpoint: viewer PID 17112, observer PID 1776; collector launched via
+interactive CMD PID 12172. Hidden logs use `continuous-*-20261013T191555Z-*.log`.
+Leave market collection running. Recheck process/evidence freshness on resume;
+PIDs are observations, not durable identity. Do not modify frozen source code under
+the running experiment. No old position is stitched across the overnight data gap.
+
+
 ## Combined capture finalized and native replay verified - October 12, 2026, 18:15 HST
 
 Branch `codex/tradingagents-supervisor`; implementation checkpoint `ed4d239`.

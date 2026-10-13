@@ -17,7 +17,7 @@ def native_preflight():
     return BacktestEngine
 
 
-def simulate(contract, quotes, decisions, variant):
+def simulate(contract, quotes, decisions, variant, *, streaming=False):
     """Completed retained quote sample; decisions only become available after inference."""
     if variant not in VARIANTS or not quotes or len(quotes) > 250000:
         raise ValueError('Variant and nonempty quote evidence required')
@@ -32,6 +32,7 @@ def simulate(contract, quotes, decisions, variant):
            (a['bid'], a['ask']) != (b['bid'], b['ask']) for a,b in zip(quotes,quotes[1:])):
         raise ValueError('Distinct-price quote availability tie requires separate validation')
     session = trading_day(utc(quotes[0]['available_at']))
+    started_at = utc(quotes[0]['available_at'])
     if any(trading_day(utc(q['available_at'])) != session for q in quotes):
         raise ValueError('Quote session boundary')
     backend = native_preflight()
@@ -53,7 +54,7 @@ def simulate(contract, quotes, decisions, variant):
         expiration_ns=_utc_ns(quotes[-1]['available_at'])+86400_000_000_000,ts_event=0,ts_init=0)
     pending = sorted((d for d in decisions if d.get('variant')==variant and d.get('status')=='candidate'),
                      key=lambda d: utc(d['decision_at']))
-    if len(pending)>500: raise ValueError('Decision bound exceeded')
+    if len(pending)>1500: raise ValueError('Decision bound exceeded')
 
     class ShadowStrategy(Strategy):
         def __init__(self):
@@ -68,7 +69,7 @@ def simulate(contract, quotes, decisions, variant):
             if self.last_at and (at-self.last_at).total_seconds()>2:
                 self.account.censored=True
             self.last_at=at
-            duration_expired=(at-utc(quotes[0]['available_at'])).total_seconds()>=self.account.limits['duration_minutes']*60
+            duration_expired=(at-started_at).total_seconds()>=self.account.limits['duration_minutes']*60
             if self.owner and self.closed_cash is not None:
                 if not self.cache.orders_open(instrument_id=iid) and not self.cache.positions_open(instrument_id=iid):
                     self.account.settle(self.closed_cash,flat_verified=True)
@@ -126,12 +127,16 @@ def simulate(contract, quotes, decisions, variant):
             fee_model=PerContractFeeModel(commission=Money(.61,usd)),
             latency_model=LatencyModel(base_latency_nanos=1,insert_latency_nanos=0))
         engine.add_instrument(instrument)
-        ticks=[QuoteTick(instrument_id=iid,bid_price=Price.from_str(f"{q['bid']:.2f}"),
-            ask_price=Price.from_str(f"{q['ask']:.2f}"),bid_size=Quantity.from_int(10000),
-            ask_size=Quantity.from_int(10000),ts_event=_utc_ns(q['available_at']),ts_init=_utc_ns(q['available_at'])) for q in quotes]
-        strategy=ShadowStrategy();engine.add_strategy(strategy);engine.add_data(ticks);engine.run()
-        return {'engine':'NautilusTrader','version':NAUTILUS_VERSION,'variant':variant,
-            'net_usd':strategy.account.net,'attempts':strategy.account.entries,'losses':strategy.account.losses,
+        def tick(q):
+            return QuoteTick(instrument_id=iid,bid_price=Price.from_str(f"{q['bid']:.2f}"),
+                ask_price=Price.from_str(f"{q['ask']:.2f}"),bid_size=Quantity.from_int(10000),
+                ask_size=Quantity.from_int(10000),ts_event=_utc_ns(q['available_at']),ts_init=_utc_ns(q['available_at']))
+        strategy=ShadowStrategy();engine.add_strategy(strategy)
+        def snapshot():
+            return {'engine':'NautilusTrader','version':NAUTILUS_VERSION,'variant':variant,
+            'net_usd':strategy.account.net,
+            'open_quantity':strategy.open_qty, 'last_quote':stream.last_quote,
+            'marked_trade_net_usd':(strategy.cash+strategy.open_qty*(stream.last_quote['bid'] if strategy.open_qty>0 else stream.last_quote['ask'])*2-abs(strategy.open_qty)*.61) if strategy.open_qty and stream.last_quote else None,'attempts':strategy.account.entries,'losses':strategy.account.losses,
             'fills':strategy.fills,'events':strategy.events,'orders_enabled':False,
             'open_orders':len(engine.cache.orders_open(instrument_id=iid)),
             'open_positions':len(engine.cache.positions_open(instrument_id=iid)),
@@ -142,4 +147,71 @@ def simulate(contract, quotes, decisions, variant):
                 'Native commission $0.61 per contract/side; no additional slippage modeled.',
                 'Quotes use causal receipt/processing time; no broker execution certification.',
                 'Instrument lifecycle is a simulation sentinel; outcomes are research only.']}
-    finally: engine.dispose()
+        stream = NativeStream(engine, strategy, pending, variant, session, tick, snapshot)
+        stream.push(quotes)
+        if streaming:
+            return stream
+        engine.end()
+        return snapshot()
+    except BaseException:
+        if streaming: engine.dispose()
+        raise
+    finally:
+        if not streaming:
+            engine.dispose()
+
+
+
+class NativeStream:
+    """One thread owns the native engine across batches; no broker transport."""
+    def __init__(self, engine, strategy, pending, variant, session, tick, snapshot):
+        self.engine, self.strategy, self.pending = engine, strategy, pending
+        self.variant, self.session, self.tick, self.snapshot = variant, session, tick, snapshot
+        self.last_quote = None
+        self.closed = False
+        self.received_decisions = len(pending)
+
+    def add_decisions(self, decisions):
+        if self.closed:
+            raise ValueError('Native stream closed')
+        for d in decisions:
+            if d.get('variant') != self.variant or d.get('status') != 'candidate':
+                continue
+            self.received_decisions += 1
+            if self.received_decisions > 1500:
+                raise ValueError('Decision bound exceeded')
+            if self.last_quote and utc(d['decision_at']) <= utc(self.last_quote['available_at']):
+                self.strategy.events.append({'reason':'DECISION_DELIVERED_AFTER_SIM_CLOCK','decision_at':d['decision_at']})
+                continue
+            # Only append future decisions; already processed entries stay stable.
+            if self.pending and utc(d['decision_at']) < utc(self.pending[-1]['decision_at']):
+                raise ValueError('Regressing decision delivery')
+            self.pending.append(d)
+
+    def push(self, quotes):
+        if self.closed or not quotes or len(quotes)>250000:
+            raise ValueError('Invalid native stream batch')
+        previous = self.last_quote
+        for q in quotes:
+            if (not all(number(q[k]) and q[k]>0 and abs(q[k]*4-round(q[k]*4))<1e-6 for k in ('bid','ask'))
+                    or q['bid']>q['ask'] or trading_day(utc(q['available_at'])) != self.session):
+                raise ValueError('Invalid quote or session boundary')
+            if previous:
+                at, before = utc(q['available_at']), utc(previous['available_at'])
+                if at < before:
+                    raise ValueError('Regressing quote availability')
+                if at == before and (q['bid'],q['ask']) != (previous['bid'],previous['ask']):
+                    raise ValueError('Distinct-price quote availability tie requires separate validation')
+            previous = q
+        self.engine.add_data([self.tick(q) for q in quotes])
+        self.engine.run(streaming=True)
+        self.engine.clear_data()
+        self.last_quote = dict(quotes[-1])
+
+    def close(self):
+        if not self.closed:
+            try:
+                self.engine.end()
+            finally:
+                self.closed = True
+                self.engine.dispose()

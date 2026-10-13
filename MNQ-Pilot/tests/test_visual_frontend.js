@@ -374,3 +374,21 @@ test('continuous overview separates monitoring, pressure and Qwen opinion and hi
   const archive=await boot({team,mode:'archive'});
   assert.equal(archive.getElement('advisory-buy').textContent,'—');
 });
+
+test('continuous native simulation shows open marked net and stale incomplete outcomes',async()=>{
+  const now=new Date().toISOString();
+  const team={schema_version:1,status:'completed',scope:'live_advisory',controls_trading:false,nodes:[],
+    combined_shadow:{status:'decisions_recorded',orders_enabled:false,at:now,decisions:[],
+      nautilus:{status:'running',at:now,results:[{variant:'kronos',open_quantity:-6,
+        marked_trade_net_usd:-100.32,net_usd:0,attempts:1,censored:true}]}}};
+  const page=await boot({team});
+  const text=renderedText(page.getElement('desk-combined-shadow'));
+  assert.match(text,/UPDATING.*SHORT 6 MNQ/);
+  assert.match(text,/100.32.*estimated net/);
+  assert.doesNotMatch(text,/incomplete outcome/);
+  team.combined_shadow.nautilus.at='2020-01-01T00:00:00Z';
+  const stale=await boot({team});
+  assert.match(renderedText(stale.getElement('desk-combined-shadow')),/RETAINED.*incomplete outcome/);
+  const archive=await boot({team,mode:'archive'});
+  assert.doesNotMatch(renderedText(archive.getElement('desk-combined-shadow')),/SHORT 6 MNQ/);
+});

@@ -21,6 +21,8 @@ from .forward_live import MarketOnlyClient
 from .practice_candidate_feed import CandidateFeed
 from .practice_smoke_feed import FeedError
 from .practice_records import write_once
+from .domain import trading_day
+from .receipt_stream import ChunkWriter, MAX_TOTAL
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -126,25 +128,32 @@ class CaptureProtocol:
         return result
 
 
-def capture(client, output, *, seconds=1800, max_events=1_000_000, connect=None, stop_event=None, observer=None):
-    if type(seconds) is not int or not 10 <= seconds <= 21600:
-        raise ValueError('Capture duration must be 10..21600 seconds')
-    if type(max_events) is not int or not 1 <= max_events <= 2_000_000:
-        raise ValueError('Capture event bound must be 1..2000000')
+def capture(client, output, *, seconds=1800, max_events=1_000_000, connect=None, stop_event=None,
+            observer=None, continuous=False):
+    if type(continuous) is not bool:
+        raise ValueError('Continuous mode must be explicit')
+    if type(seconds) is not int or not 10 <= seconds <= (86400 if continuous else 21600):
+        raise ValueError('Capture duration outside mode bound')
+    if type(max_events) is not int or not 1 <= max_events <= (50_000_000 if continuous else 2_000_000):
+        raise ValueError('Capture event bound outside mode bound')
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
     clock = lambda: datetime.now(timezone.utc)
     connection = uuid.uuid4().hex
-    write_once(output/'plan.json', {'schema_version': 1, 'created_at': clock().isoformat(),
-               'mode': 'market_only', 'seconds': seconds, 'max_events': max_events,
-               'connection_id': connection, 'broker_orders_enabled': False,
-               'source_sha256': {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted((ROOT/'pilot').glob('*.py'))}})
+    plan = {'schema_version': 1, 'created_at': clock().isoformat(),
+            'mode': 'market_only', 'seconds': seconds, 'max_events': max_events,
+            'connection_id': connection, 'broker_orders_enabled': False,
+            'source_sha256': {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted((ROOT/'pilot').glob('*.py'))}}
+    if continuous:
+        plan.update(continuous=True, receipt_byte_limit=MAX_TOTAL)
+    write_once(output/'plan.json', plan)
     socket = None
     count = 0
     reason = 'setup_failed'
     digest = hashlib.sha256()
     protocol = None
     bridge = None
+    writer = None
     try:
         import websocket
         contract = client.select_mnq()
@@ -162,12 +171,17 @@ def capture(client, output, *, seconds=1800, max_events=1_000_000, connect=None,
                   header={'Authorization': 'Bearer ' + client.token}, timeout=1, enable_multithread=True)
         socket.send('{"protocol":"json","version":1}\x1e')
         start = ping = flush = last_frame = time.monotonic()
+        session = trading_day(clock())
         handshake = False
         buffer = ''
         reason = 'duration_limit'
-        with (output/'receipts.jsonl').open('xb') as handle:
+        writer = (ChunkWriter(output, capture_state=lambda: (count, digest.hexdigest()))
+                  if continuous else (output/'receipts.jsonl').open('xb'))
+        with writer as handle:
             print('Order-flow capture started. Market data only; no orders.', flush=True)
             while time.monotonic()-start < seconds:
+                if continuous and trading_day(clock()) != session:
+                    reason = 'session_rollover'; break
                 if stop_event is not None and stop_event.is_set():
                     reason = 'owner_stop'; break
                 if count >= max_events:
@@ -205,19 +219,32 @@ def capture(client, output, *, seconds=1800, max_events=1_000_000, connect=None,
                         continue
                     rows = protocol.accept(message)
                     bridge.observe(rows)
+                    if continuous and any(trading_day(datetime.fromisoformat(row['processed_at'])) != session for row in rows):
+                        reason = 'session_rollover_before_atomic_batch'
+                        break
                     if count+len(rows) > max_events:
                         reason = 'event_limit_before_atomic_batch'
                         break
-                    for row in rows:
-                        raw_row = (json.dumps(row, allow_nan=False, separators=(',', ':'))+'\n').encode()
-                        handle.write(raw_row); digest.update(raw_row); count += 1
+                    raw_rows = [(json.dumps(row, allow_nan=False, separators=(',', ':'))+'\n').encode() for row in rows]
+                    if continuous:
+                        handle.write_batch(raw_rows, publish=False)
+                        digest = handle.digest.copy()
+                        count += len(raw_rows)
+                    else:
+                        for raw_row in raw_rows:
+                            handle.write(raw_row); digest.update(raw_row); count += 1
                     if observer is not None:
                         observer.capture(rows)
                     if time.monotonic()-flush >= 1:
-                        handle.flush(); os.fsync(handle.fileno()); flush = time.monotonic()
-                if reason == 'event_limit_before_atomic_batch':
+                        if continuous:
+                            handle.publish()
+                        else:
+                            handle.flush(); os.fsync(handle.fileno())
+                        flush = time.monotonic()
+                if reason in ('event_limit_before_atomic_batch', 'session_rollover_before_atomic_batch'):
                     break
-            handle.flush(); os.fsync(handle.fileno())
+            if not continuous:
+                handle.flush(); os.fsync(handle.fileno())
     except KeyboardInterrupt:
         reason = 'operator_stop'
     except Exception as error:
@@ -236,6 +263,8 @@ def capture(client, output, *, seconds=1800, max_events=1_000_000, connect=None,
                  'finished_at': clock().isoformat(), 'receipts': count, 'receipts_sha256': digest.hexdigest(),
                  'subscriptions_acknowledged': protocol.ready if protocol else False,
                  'pre_ack_depth': protocol.pre_ack_depth if protocol else 0, 'broker_orders_enabled': False}
+        if continuous:
+            final.update(continuous=True, receipts_sealed=writer.sealed if writer else False)
         write_once(output/'FINAL.json', final)
     return final
 
@@ -243,19 +272,23 @@ def capture(client, output, *, seconds=1800, max_events=1_000_000, connect=None,
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--connect', action='store_true')
-    parser.add_argument('--seconds', type=int, default=1800)
-    parser.add_argument('--max-events', type=int, default=1_000_000)
+    parser.add_argument('--continuous', action='store_true', help='One bounded market-only session, rotated receipts')
+    parser.add_argument('--seconds', type=int)
+    parser.add_argument('--max-events', type=int)
     args = parser.parse_args()
     if not args.connect:
         parser.error('--connect explicitly permits local login and market data only')
     # Do not request credentials until local inputs are valid.
-    if not 10 <= args.seconds <= 21600 or not 1 <= args.max_events <= 2_000_000:
+    seconds = args.seconds if args.seconds is not None else (86400 if args.continuous else 1800)
+    max_events = args.max_events if args.max_events is not None else (20_000_000 if args.continuous else 1_000_000)
+    if not 10 <= seconds <= (86400 if args.continuous else 21600) or not 1 <= max_events <= (50_000_000 if args.continuous else 2_000_000):
         parser.error('Invalid bounded capture settings')
     username, key = collect_credentials()
     client = ResearchMarketClient(username, key)
     del username, key
     run = 'orderflow-'+datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')+'-'+uuid.uuid4().hex[:8]
-    result = capture(client, ROOT/'reports'/'orderflow'/run, seconds=args.seconds, max_events=args.max_events)
+    result = capture(client, ROOT/'reports'/'orderflow'/run, seconds=seconds,
+                     max_events=max_events, continuous=args.continuous)
     print('Capture finished:', result['stop_reason'], '; receipts:', result['receipts'])
 
 

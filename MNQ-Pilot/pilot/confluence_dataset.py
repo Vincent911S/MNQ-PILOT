@@ -15,6 +15,8 @@ from .domain import stamp, trading_day
 from .orderflow_service import apply_record, typed_trade, MAX_LINE, MAX_FILE
 from .orderflow_workspace import VERSION
 from .confluence_observation import POLICY, ReceiptSampler
+from .research_receipts import research_receipt, source_limit
+from .receipt_stream import ReceiptFile
 
 
 # Raw receipts stream one source at a time; derived examples have a separate budget.
@@ -39,8 +41,9 @@ def examples(path, *, horizon_seconds=60, max_records=MAX_DATASET_RECORDS, max_b
     if type(max_records) is not int or max_records < 0 or type(max_bytes) is not int or max_bytes < 0:
         raise ValueError('Invalid remaining dataset budget')
     retained_bytes = 0
-    path = Path(path)
-    if path.stat().st_size > MAX_FILE:
+    path = research_receipt(path)
+    limit = source_limit(path) if isinstance(path,ReceiptFile) else MAX_FILE
+    if path.stat().st_size > limit:
         raise ValueError('Input exceeds research bound')
     if type(horizon_seconds) is not int or not 10 <= horizon_seconds <= 600:
         raise ValueError('Horizon must be 10..600 seconds')
@@ -61,7 +64,7 @@ def examples(path, *, horizon_seconds=60, max_records=MAX_DATASET_RECORDS, max_b
             if len(raw) > MAX_LINE or not raw.endswith(b'\n'):
                 raise ValueError('Oversized or incomplete research receipt')
             consumed_bytes += len(raw)
-            if consumed_bytes > MAX_FILE:
+            if consumed_bytes > limit:
                 raise ValueError('Input exceeds total research byte bound')
             source_hash.update(raw)
             record = json.loads(raw)
@@ -174,7 +177,7 @@ def build_dataset(paths, output, *, horizon_seconds=60):
     paths = [Path(p).resolve() for p in paths]
     if not 1 <= len(paths) <= 100 or len(set(paths)) != len(paths):
         raise ValueError('Require 1..100 unique source files')
-    if sum(path.stat().st_size for path in paths) > MAX_CORPUS_BYTES:
+    if sum(research_receipt(path).stat().st_size for path in paths) > MAX_CORPUS_BYTES:
         raise ValueError('Combined inputs exceed research byte bound')
     all_rows, sources = [], []
     total_bytes = 0

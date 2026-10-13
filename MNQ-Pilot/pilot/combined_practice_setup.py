@@ -10,6 +10,7 @@ import re
 from .combined_policy import METHOD
 from .combined_practice_policy import CombinedPracticePolicy
 from .combined_replay import load_decisions, evaluation_code_hashes
+from .receipt_stream import receipt_sha256
 from .learned_data import sha256_file, utc
 from .practice_policy import PracticeFault
 from .practice_records import checkpoint, write_once, retained_runs
@@ -57,7 +58,7 @@ def validate_shadow_result(root, path, *, contract_id=None):
         raise PracticeFault('Shadow contract differs from Practice contract')
     if (plan.get('combined_plan_sha256') != combined_hash or
             sha256_file(capture/'FINAL.json') != plan['final_sha256'] or
-            sha256_file(capture/'receipts.jsonl') != plan['receipt_sha256']):
+            receipt_sha256(capture) != plan['receipt_sha256']):
         raise PracticeFault('Shadow source changed')
     selected = [r for r in result['results'] if r.get('variant') == 'kronos_flow_qwen']
     if (len(selected) != 1 or selected[0].get('engine') != 'NautilusTrader' or

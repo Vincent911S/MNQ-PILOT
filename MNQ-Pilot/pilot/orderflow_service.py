@@ -11,6 +11,7 @@ from .chart_context import context_document
 from .market_data import TradeEvent
 from .depth_contracts import DepthEnvelope
 from .orderflow_workspace import OrderflowWorkspace
+from .receipt_stream import ReceiptFile, receipt_path, receipt_limit
 
 
 RUN = re.compile(r'(practice-run|forward-paper|orderflow)-\d{8}T\d{6}Z-[a-f0-9]{8}\Z')
@@ -131,6 +132,7 @@ class WorkspaceRepository:
         self.invalid = False
         self.file_identity = None
         self.finalized_identity = None
+        self.receipt_snapshot = None
 
     def runs(self):
         result = []
@@ -140,9 +142,16 @@ class WorkspaceRepository:
                 continue
             for path in folder.glob(glob):
                 if RUN.fullmatch(path.name) and not path.is_symlink() and path.resolve().parent == folder.resolve():
-                    receipt = safe_file(path/'receipts.jsonl', path)
-                    if receipt.exists():
+                    if (path/'receipts-manifest.json').exists() or (path/'receipts-manifest.json').is_symlink():
+                        try:
+                            receipt = receipt_path(path)
+                        except (OSError, ValueError, TypeError):
+                            receipt = None  # Keep a corrupt run visible as invalid.
                         result.append((path, receipt))
+                    else:
+                        receipt = safe_file(path/'receipts.jsonl', path)
+                        if receipt.exists():
+                            result.append((path, receipt))
         return sorted(result, key=lambda pair: pair[0].name.split('-', 2)[-1] if pair[0].name.startswith('practice-run') else pair[0].name.split('-', 1)[-1], reverse=True)[:60]
 
     def document(self, selected=None, now=None):
@@ -158,7 +167,32 @@ class WorkspaceRepository:
                 result = empty_document('No recorded market receipts' if selected is None else 'Run not found')
                 return self._workflow({**result, 'runs': summaries}, now)
             path, receipt = chosen
-            info = receipt.stat()
+            if receipt is None:
+                self.key, self.invalid = str(path/'receipts-manifest.json'), True
+                result = empty_document('Receipt manifest integrity/identity check failed; source preserved')
+                result.update(status='invalid', runs=summaries)
+                result['source'].update(run_id=path.name, integrity='invalid')
+                return self._workflow(result, now)
+            try:
+                info = receipt.stat()
+                if isinstance(receipt, ReceiptFile):
+                    receipt.verify_active()
+                    if self.key == str(receipt) and self.receipt_snapshot is not None:
+                        previous = self.receipt_snapshot
+                        if any(a != b for a, b in zip(previous.data['chunks'], receipt.data['chunks'])):
+                            raise ValueError('Finalized receipt chunk descriptor changed')
+                        if len(receipt.data['chunks']) < len(previous.data['chunks']):
+                            raise ValueError('Finalized receipt inventory shrank')
+                        if any(a != b for a, b in zip(previous.chunk_stats[:len(previous.data['chunks'])],
+                                                     receipt.chunk_stats[:len(previous.data['chunks'])])):
+                            raise ValueError('Finalized receipt chunk file changed')
+                        receipt.verify_prior_prefix(previous)
+            except (OSError, ValueError, TypeError):
+                self.key, self.invalid = str(receipt), True
+                result = empty_document('Receipt manifest integrity/identity check failed; source preserved')
+                result.update(status='invalid', runs=summaries)
+                result['source'].update(run_id=path.name, integrity='invalid')
+                return self._workflow(result, now)
             if not supplied_clock:
                 # Inventory/stat may take time on a growing capture. Freeze the
                 # byte boundary first, then its real causal clock. Explicit
@@ -169,11 +203,14 @@ class WorkspaceRepository:
                 self.digest, self.invalid = hashlib.sha256(), False
                 self.file_identity = (info.st_dev, info.st_ino)
                 self.finalized_identity = None
+                self.receipt_snapshot = None
                 if self.receipt_observer is not None:
                     self.receipt_observer.reset()
-            if (info.st_dev, info.st_ino) != self.file_identity or info.st_size < self.offset or info.st_size > MAX_FILE:
+            if (info.st_dev, info.st_ino) != self.file_identity or info.st_size < self.offset or info.st_size > receipt_limit(receipt):
                 self.invalid = True
             final = any(safe_file(path/name, path).exists() for name in ('FINAL.json', 'STOPPED.json'))
+            if final and isinstance(receipt, ReceiptFile) and not receipt.sealed:
+                self.invalid = True
             pending_reason = None
             if not self.invalid:
                 read = 0
@@ -206,8 +243,10 @@ class WorkspaceRepository:
                                     'prefix_bytes': self.offset})
                         if self.offset < info.st_size and read >= MAX_READ:
                             pending_reason = 'byte_budget'
-                except (ValueError, KeyError, TypeError, OverflowError):
+                except (OSError, ValueError, KeyError, TypeError, OverflowError):
                     self.invalid = True
+            if isinstance(receipt, ReceiptFile) and not self.invalid:
+                self.receipt_snapshot = receipt
             complete = self.offset == info.st_size
             integrity = 'prefix_only'
             if final and complete and not self.invalid:
@@ -223,7 +262,7 @@ class WorkspaceRepository:
                     try:
                         with receipt.open('rb') as handle:
                             final_hash = hashlib.file_digest(handle, 'sha256').hexdigest()
-                        after = receipt.stat()
+                        after = receipt_path(path).stat() if isinstance(receipt, ReceiptFile) else receipt.stat()
                         if (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns) != identity or final_hash != self.digest.hexdigest():
                             raise ValueError('Finalized receipt changed during projection')
                         manifest = safe_file(path/'FINAL.json', path)

@@ -1305,6 +1305,18 @@
     teamDetail(panel, 'Nautilus SIM', shadow.nautilus && shadow.nautilus.status === 'awaiting_future_quote_replay'
       ? 'Awaiting future quote replay · no simulated fill result yet'
       : `${statusLabel(shadow.nautilus)} · simulation only`);
+    const sim = shadow.nautilus || {};
+    const simAge = Date.now() - Date.parse(sim.at || '');
+    const simLive = sim.status === 'running' && simAge >= 0 && simAge < 15000;
+    asArray(sim.results).forEach(row => {
+      const qty = Number(row.open_quantity || 0);
+      const position = qty ? `${qty > 0 ? 'LONG' : 'SHORT'} ${Math.abs(qty)} MNQ` : 'flat';
+      const marked = qty && hasValue(row.marked_trade_net_usd)
+        ? ` · open trade ${moneyLabel(row.marked_trade_net_usd)} estimated net` : '';
+      teamDetail(panel, `SIM · ${String(row.variant || '').replaceAll('_', ' ')}`,
+        `${simLive ? 'UPDATING' : 'RETAINED'} · ${position}${marked} · closed net ${moneyLabel(row.net_usd)} · ${numberLabel(row.attempts, 0)} attempts${!simLive && row.censored ? ' · incomplete outcome' : ''}`);
+    });
+    if (sim.reason) teamDetail(panel, 'SIM status', sim.reason);
   }
 
   function renderTeamReport(node) {

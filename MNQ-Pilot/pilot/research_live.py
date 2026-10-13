@@ -191,13 +191,16 @@ def freeze_packet(doc, folder, now):
 
 class AdvisoryService:
     """One receipt reader and one serial inference worker; newest snapshot wins."""
-    def __init__(self, root, adapter, repository=None, *, combined=None):
+    def __init__(self, root, adapter, repository=None, *, combined=None, live_sim=None):
         from .orderflow_service import WorkspaceRepository
         self.root, self.adapter = Path(root), adapter
         self.combined = combined
+        self.live_sim = live_sim
         self.folder = self.root/'reports'/'research-team'
         self.folder.mkdir(parents=True, exist_ok=True)
         self.repository = repository or WorkspaceRepository(self.root/'reports')
+        if live_sim is not None:
+            self.repository.receipt_observer = live_sim
         self.stop = threading.Event()
         self.mutex = threading.Lock()
         self.latest = {}
@@ -244,11 +247,21 @@ class AdvisoryService:
         runs = [(p, receipt) for p, receipt in self.repository.runs()
                 if p.name.startswith('orderflow-') and not (p/'FINAL.json').exists()
                 and not (p/'STOPPED.json').exists()]
-        doc = self.repository.document(runs[0][0].name) if runs else {}
+        if self.live_sim and self.live_sim.source:
+            # Drain the pinned source through its last finalized receipt. Never
+            # switch accounts/positions to a newly discovered capture.
+            doc = self.repository.document(self.live_sim.source[0])
+        else:
+            doc = self.repository.document(runs[0][0].name) if runs else {}
         if not supplied_clock:
             # Reading/freezing a prefix takes time. Compare its as-of with the
             # actual clock after that read, not the earlier scheduler poll time.
             now = datetime.now(timezone.utc)
+        if self.live_sim:
+            self.live_sim.advance(doc, now)
+            if self.live_sim.finished:
+                self.failure = 'Continuous shadow stopped; retained outcome requires review'
+                self.stop.set()
         with self.mutex:
             self.latest = doc
         busy = self.worker is not None and self.worker.is_alive()
@@ -262,11 +275,12 @@ class AdvisoryService:
             if bars and key != self.last_key and (self.last_start is None or (now-self.last_start).total_seconds() >= REVIEW_INTERVAL):
                 packet = freeze_packet(doc, self.folder/'live-evidence', now)
                 from .research_session_context import load_context
-                context, hashes = load_context(runs[0][0], doc['source']['contract_id'], now)
+                capture_path = next(p for p, _ in self.repository.runs() if p.name == doc['source']['run_id'])
+                context, hashes = load_context(capture_path, doc['source']['contract_id'], now)
                 packet['historical_context'] = context
                 packet['source_hashes'].update(hashes)
                 if self.combined:
-                    packet = self.combined.prepare(packet, doc, runs[0][0], now)
+                    packet = self.combined.prepare(packet, doc, capture_path, now)
                 self.last_start, self.last_key = now, key
                 self.state.update(last_started_at=now.isoformat(), last_evidence_key=key)
                 # Persist dispatch identity before starting; restart cannot repeat it.
@@ -310,6 +324,8 @@ class AdvisoryService:
             self.stop.set()
             if self.worker:
                 self.worker.join()  # Adapter has a bounded, terminating child-process deadline.
+            if self.live_sim:
+                self.live_sim.finish()
             self.state.update(status='stopped', reason=self.failure, updated_at=datetime.now(timezone.utc).isoformat())
             atomic_status(self.state_path, self.state)
             lock.unlink()
@@ -335,6 +351,7 @@ def main():
     actions.add_argument('--start', action='store_true')
     actions.add_argument('--stop', action='store_true')
     parser.add_argument('--combined-shadow', action='store_true')
+    parser.add_argument('--continuous-shadow', action='store_true')
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     if args.stop:
@@ -346,17 +363,22 @@ def main():
         return
     from .research_team_model import LocalTeamModel
     combined = None
-    if args.combined_shadow:
+    live_sim = None
+    if args.combined_shadow or args.continuous_shadow:
         from .combined_shadow import preflight, CombinedShadow
         result = preflight(root)
         if result['status'] != 'ready':
             print('Combined shadow blocked by optional-runtime preflight; evidence retained. No orders.')
             return
         combined = CombinedShadow(root)
+        if args.continuous_shadow:
+            from .combined_live_sim import LiveSimulation
+            live_sim = LiveSimulation(root, combined.run)
+            combined.on_result = live_sim.deliver
     # `python -m` executes this file as __main__. Always construct the canonical
     # service so its limits/exceptions have the same identity as run_cycle imports.
     from .research_live import AdvisoryService as CanonicalService
-    CanonicalService(root, LocalTeamModel(), combined=combined).serve()
+    CanonicalService(root, LocalTeamModel(), combined=combined, live_sim=live_sim).serve()
 
 
 if __name__ == '__main__':

@@ -1,5 +1,16 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Continuous market-only research - October 13, 2026
+
+The opt-in collector rotates physical receipt chunks while preserving one logical
+source, connection, sequence and prefix digest. A frozen manifest reader feeds
+the same workspace, audit/export and native replay paths. Ongoing Nautilus uses
+the existing strategy with persistent per-variant engines owned by the receipt
+reader thread; a bounded model-worker queue delivers frozen decisions. The UI
+reports actual native positions and marked/settled simulated P&L. Rotation does
+not reset account limits. Source faults stop rather than fabricate continuity.
+No broker behavior or Practice arming changed. See `CONTINUOUS-RESEARCH.md`.
+
 ## Combined learned shadow and isolated Practice buildout - October 12, 2026
 
 The opt-in combined observer now freezes 128 completed same-session candles,

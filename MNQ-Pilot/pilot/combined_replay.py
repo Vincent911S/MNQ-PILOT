@@ -10,6 +10,7 @@ from .combined_native import simulate
 from .learned_data import sha256_file, utc, write_json
 from .orderflow_service import WorkspaceRepository, record_availability, MAX_READ, MAX_FILE
 from .research_team_evidence import read_json, revalidate
+from .receipt_stream import receipt_path, receipt_sha256, receipt_limit
 
 # These modules never generate a forward decision. Pin their evaluation revision
 # separately so a simulation/validation bugfix need not invent new old opinions.
@@ -47,7 +48,7 @@ def load_decisions(root, run, capture):
         doc, digest = read_json(path)
         if doc.get('source', {}).get('run_id') != capture.name:
             continue
-        if len(documents) >= 500:
+        if len(documents) >= 1500:
             raise ValueError('Shadow decision bound')
         team_id = doc['team_run']
         if not re.fullmatch(r'team-\d{8}T\d{6}Z-[a-f0-9]{8}', team_id):
@@ -80,13 +81,16 @@ def replay(root, run, capture, *, backend=simulate):
     if run.parent != root/'reports/combined-shadow' or capture.parent != root/'reports/orderflow':
         raise ValueError('Replay outside local research folders')
     out = run/('replay-'+uuid.uuid4().hex); out.mkdir(exist_ok=False)
+    engines = {}
     try:
+        evaluator_hashes = evaluation_code_hashes()
         docs, plan_hash = load_decisions(root, run, capture)
+        decisions = [d for doc, _, _ in docs for d in doc['decisions']]
         final, final_hash = read_json(capture/'FINAL.json')
-        receipt = capture/'receipts.jsonl'
-        receipt_hash = sha256_file(receipt)
+        receipt = receipt_path(capture)
+        receipt_hash = receipt_sha256(capture)
         if (final.get('broker_orders_enabled') is not False or
-                final.get('receipts_sha256') != receipt_hash or receipt.stat().st_size > MAX_FILE):
+                final.get('receipts_sha256') != receipt_hash or receipt.stat().st_size > receipt_limit(capture)):
             raise ValueError('Finalized market-only capture required')
         earliest = min(utc(doc['at']) for doc, _, _ in docs)
         prefixes = {doc['source']['prefix_bytes']: doc['source']['receipt_sha256'] for doc, _, _ in docs}
@@ -94,11 +98,13 @@ def replay(root, run, capture, *, backend=simulate):
             raise ValueError('Conflicting forward prefix hashes')
         seen = set()
         quotes = []
+        quote_count = 0
         class Observer:
             def reset(self):
                 seen.clear()
                 quotes.clear()
             def capture(self, engine, row, source):
+                nonlocal quote_count
                 size = source['prefix_bytes']
                 if size in prefixes:
                     if prefixes[size] != source['receipt_sha256']:
@@ -119,11 +125,19 @@ def replay(root, run, capture, *, backend=simulate):
                 if len(quotes) >= 250000:
                     raise ValueError('Quote bound')
                 quotes.append({'available_at': at.isoformat(), 'bid': row['bid'], 'ask': row['ask']})
+                quote_count += 1
         repo = WorkspaceRepository(root/'reports', receipt_observer=Observer())
-        for _ in range(MAX_FILE//MAX_READ+2):
+        for _ in range(receipt_limit(capture)//MAX_READ+2):
             document = repo.document(capture.name)
             if document['status'] == 'invalid':
                 raise ValueError('Shared receipt replay rejected capture')
+            if backend is simulate and quotes:
+                for variant in VARIANTS:
+                    if variant not in engines:
+                        engines[variant] = simulate(document['source']['contract_id'], quotes, decisions, variant, streaming=True)
+                    else:
+                        engines[variant].push(quotes)
+                quotes.clear()
             if document['source'].get('complete_read'):
                 break
         else:
@@ -132,16 +146,21 @@ def replay(root, run, capture, *, backend=simulate):
                 any(doc['contract_id'] != document['source']['contract_id'] or
                     doc['source']['connection_id'] != document['source']['connection_id'] for doc, _, _ in docs)):
             raise ValueError('Forward/capture identity mismatch')
-        decisions = [d for doc, _, _ in docs for d in doc['decisions']]
         write_json(out/'plan.json', {'method': METHOD, 'orders_enabled':False,
-            'evaluation_code_sha256':evaluation_code_hashes(),
+            'evaluation_code_sha256':evaluator_hashes,
             'combined_plan_sha256':plan_hash, 'final_sha256': final_hash, 'receipt_sha256':receipt_hash,
-            'decision_hashes':{path:digest for _,path,digest in docs}, 'quote_count':len(quotes),
+            'decision_hashes':{path:digest for _,path,digest in docs}, 'quote_count':quote_count,
             'retained_decisions':decisions, 'evaluation':'forward_decisions_later_native_quote_replay'})
-        results = [backend(document['source']['contract_id'], quotes, decisions, v) for v in VARIANTS]
-        if sha256_file(receipt) != receipt_hash or sha256_file(capture/'FINAL.json') != final_hash:
+        if backend is simulate:
+            if len(engines) != len(VARIANTS): raise ValueError('No post-decision quote evidence')
+            results = [engines[v].snapshot() for v in VARIANTS]
+        else:
+            results = [backend(document['source']['contract_id'], quotes, decisions, v) for v in VARIANTS]
+        if receipt_sha256(capture) != receipt_hash or sha256_file(capture/'FINAL.json') != final_hash:
             raise ValueError('Capture changed during native replay')
-        load_decisions(root, run, capture)
+        later, later_plan = load_decisions(root, run, capture)
+        if later_plan != plan_hash or [(p,h) for _,p,h in later] != [(p,h) for _,p,h in docs]:
+            raise ValueError('Forward decision set changed during replay')
         if read_json(out/'plan.json')[0]['evaluation_code_sha256'] != evaluation_code_hashes():
             raise ValueError('Evaluation implementation changed during replay')
         write_json(out/'result.json', {'method':METHOD, 'status':'completed', 'orders_enabled':False,
@@ -160,6 +179,8 @@ def replay(root, run, capture, *, backend=simulate):
         write_json(out/'failure.json', {'status':'failed', 'error_type':type(exc).__name__,
                                       'orders_enabled':False})
         raise
+    finally:
+        for engine in engines.values(): engine.close()
     return out
 
 

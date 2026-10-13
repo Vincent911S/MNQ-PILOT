@@ -112,7 +112,8 @@ def from_capture(folder, output):
     if source.get('trade_silence_observed'):
         raise ValueError('Capture has trade silence; no continuous candle claim')
     market, bars, first = Market(), [], None
-    with (folder/'receipts.jsonl').open('rb') as handle:
+    from .receipt_stream import open_receipt
+    with open_receipt(folder) as handle:
         for raw in handle:
             if len(raw) > MAX_LINE:
                 raise ValueError('Receipt size bound')

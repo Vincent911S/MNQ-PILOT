@@ -1,0 +1,100 @@
+# Continuous market-data and native shadow observation
+
+Approved October 13, 2026. Branch `codex/tradingagents-supervisor`, following
+`4f6174e`. This extends the research collector and simulator; it does not arm
+Practice or change existing strategy thresholds, risk limits or broker behavior.
+
+## Operation
+
+1. Start `MNQ-Pilot/Start-Continuous-Shadow.cmd` in the optional learned environment.
+   It verifies native Nautilus and pinned Kronos/Qwen assets and starts one serial
+   advisory worker with a separate deterministic receipt-driven SIM owner.
+2. Start `MNQ-Pilot/Collect-Continuous-Research.cmd`, close competing Topstep
+   sessions and enter credentials locally. This client permits market/history
+   routes only; no accounts or orders. Initial history and completed-startup
+   candle repair retain the existing availability and provenance requirements.
+3. Open the read-only Research Desk at http://127.0.0.1:18772/ using
+   `MNQ-Pilot/Open-Research-Desk.cmd` if needed. The combined panel shows current
+   native positions, marked trade net including assumed entry/exit fees, settled
+   net and attempts. Stale/stopped values say retained, not updating.
+4. Ctrl+C in the collector requests an operator stop. A clean completed prefix
+   seals normally; interrupted writes/count/hash mismatches remain incomplete.
+   `Stop-Automatic-Research.cmd` stops observation. Neither action sends orders.
+
+Legacy 30-minute collector and post-run replay commands remain available.
+
+## Recording ownership and limits
+
+One socket, connection identity, local sequences, logical run and continuous
+digest survive file rotation. Complete transport-message batches rotate at
+64 MiB or 30 minutes. Published manifests point only to fsynced complete prefixes.
+Closed chunks have immutable lengths/digests; readers reject reordering, truncation,
+changed closed files, changed prior prefixes, symlinks and mixed legacy/rotated
+storage. Physical unpublished tails are preserved, never trimmed into success.
+
+The collector defaults to a maximum 24 hours or the current futures-session
+boundary, 20 million receipts, 8 GiB total and at least 2 GiB free disk reserve.
+There is no automatic deletion or reconnect. Subscription, heartbeat, storage or
+identity faults stop collection and preserve evidence. This is continuous within
+one healthy bounded session, not unattended 24/7 recovery certification.
+Clean rotations do not cause a new warmup, history fetch, connection or account.
+
+The logical reader preserves global byte offsets and prefix hashes across chunks.
+Existing legacy files remain readable. Each projection retains its 8 MiB read
+budget; long native replay streams batches instead of loading a session into RAM.
+Research audit/export/campaign adapters consume the same logical stream and
+verify final count/hash/seal before acceptance. Corpus/dataset budgets, distinct
+session counting, holdouts and 15-session requirements remain unchanged. Multiple
+chunks within one futures session do not add independent sessions.
+
+## Native simulation and causal decisions
+
+The same Nautilus strategy, fees, bracket geometry and virtual-account risk checks
+serve offline and ongoing simulation. Each variant owns one persistent engine.
+The reader thread alone advances it; model workers deliver immutable typed
+decisions through a bounded queue and never access the engine or broker.
+
+All variants start their window from the same first reviewed market quote,
+including rejected initial reviews. A delivered candidate can use only quotes
+at or after its decision time, with subsequent-quote fills and existing expiry.
+An opinion arriving after the SIM clock has already passed is retained as a late
+delivery rejection rather than inserted into past data. Rotation never resets
+positions, ownership, attempts, loss counts or P&L. The standard two-hour entry
+window, three attempts, two-loss stop and all monetary/sizing limits remain.
+Collection and analysis may continue after the simulation becomes entry-limited.
+
+Native open positions continue through future quote batches until target, stop,
+hold/risk exit or a genuine source fault. Quote gaps retain the existing censoring
+rule. No quotes means no invented exit; a stale source, final capture or observer
+stop freezes an explicitly incomplete outcome. Source switching/restarts require
+a separate reviewed experiment, never automatic position reconstruction.
+
+Live snapshots in `live-simulation.json` are provisional and explicitly cannot
+activate Practice. Immutable `live-final-*.json` retains stopped outcomes. Existing
+finalized capture/replay validation, fresh account preview and exact local arming
+remain required. Live late-delivery suppressions can differ from later idealized
+receipt-time replay and must be reviewed, not pooled as identical execution.
+
+## Verification and remaining evidence
+
+Actual native tests cover split-batch/offline fill parity, later decision arrival,
+same-timestamp quotes across batches, account-counter retention, ten-minute hold
+exit and the full receipt-observer/decision-delivery/native-exit path. Synthetic
+rotation tests cover message boundaries, mutation, interruption, disk limits,
+clean Ctrl+C, order-free subscriptions and legacy compatibility. Research tests
+cover rotated audit, revalidation, dataset/candle export and honest session counts.
+Dashboard tests distinguish live/retained/open/closed/archive states.
+
+Live source validation and a real nonempty full-composite round trip are separate
+evidence requirements; automated tests cannot establish them. No previously
+incomplete trade is stitched across the overnight missing-data gap. macOS has
+not been run. All new recordings, model calls and simulated outcomes stay ignored
+by Git; no runtime database migration is required.
+
+Implementation files: `pilot/receipt_stream.py`, `orderflow_collect.py`,
+`orderflow_service.py`, `combined_native.py`, `combined_live_sim.py`,
+`combined_replay.py`, `combined_practice_setup.py`, `combined_shadow.py`,
+`research_live.py`, `research_receipts.py`, `confluence_pipeline.py`,
+`confluence_dataset.py`, `learned_data.py`; `dist/desk.js`; the two continuous
+launchers; new receipt/continuous simulation/research tests and frontend tests.
+See `SESSION-HANDOFF.md` for final test results and actual runtime status.

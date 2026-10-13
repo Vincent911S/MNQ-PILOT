@@ -136,6 +136,11 @@ def status_document(root):
         value,_=read_json(path,32000)
         if value.get('orders_enabled') is not False or value.get('method')!=METHOD:raise ValueError('Invalid shadow state')
         from .combined_discovery import queue_status
+        live_path = path.parent/value.get('run_id','')/'live-simulation.json'
+        if live_path.parent.parent == path.parent and live_path.exists():
+            live,_ = read_json(live_path, 2*1024*1024)
+            if live.get('run_id') == value.get('run_id') and live.get('orders_enabled') is False:
+                value['nautilus'] = live
         return {**value,'research_queue':queue_status(root)}
     except (ValueError,OSError,TypeError):return {'status':'invalid','orders_enabled':False}
 

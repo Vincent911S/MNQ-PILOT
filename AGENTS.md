@@ -1,5 +1,16 @@
 # MNQ PILOT engineering instructions
 
+## Continuous market-only collection and shadow simulation - October 13, 2026
+
+The user approves continuous market-data collection and ongoing native shadow
+simulation so positions can be followed through exit, plus order-flow research
+data. Use the opt-in rotated collector and streaming native observer described
+in `docs/CONTINUOUS-RESEARCH.md`. Preserve one connection/source identity across
+file rotations, complete-message boundaries, immutable hashes and bounded disk
+usage. Do not silently reconnect across gaps, reset simulated account limits,
+delete old recordings or arm Practice. Existing risk/entry-window limits remain;
+live simulation is provisional and cannot itself authorize broker execution.
+
 ## Combined Practice buildout approval - October 12, 2026
 
 The user approves the full isolated Practice execution buildout for Kronos and
