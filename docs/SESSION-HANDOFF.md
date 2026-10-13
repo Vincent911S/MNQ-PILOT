@@ -1,5 +1,26 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Live check preparation and freshness clock correction - October 12, 2026, 15:28 HST
+
+The user said they would start a fresh market-only capture. Before the first
+review, inspection found that automatic scheduling compared the snapshot's as-of
+with a poll clock sampled before the receipt read. This could reject all real
+fresh snapshots as future data. The real-time clock is now sampled after the
+read; explicit test/replay clocks stay unchanged. Added a regression with a
+snapshot produced after poll start. No strategy, risk, order or collector change.
+
+Windows full suite: **1,127 passed / 0 failed / 0 errored / 2 optional skips**
+(1,129 total); advisory suite **16 passed**. Prior frontend **79 passed**, unchanged.
+Service stopped gracefully and restarted with the correction. It reports
+`waiting_for_fresh_data`. No new capture or collector process had appeared as of
+15:28 HST; actual live Qwen review is still pending. Do not reinterpret the older
+post-run review as a live validation. The user must start
+`MNQ-Pilot/Collect-Orderflow-Research.cmd` and enter credentials locally.
+
+Branch `codex/tradingagents-supervisor`, parent `0e4a84f`; this corrective checkpoint
+is published separately without merging. All existing runtime evidence is retained.
+
+
 ## Automatic local advisory team - October 12, 2026, 15:23 HST
 
 Branch `codex/tradingagents-supervisor`, parent `08ef01b`. Resolve the final

@@ -163,11 +163,16 @@ class AdvisoryService:
 
     def tick(self, now=None):
         from .research_team import atomic_status
+        supplied_clock = now is not None
         now = now or datetime.now(timezone.utc)
         runs = [(p, receipt) for p, receipt in self.repository.runs()
                 if p.name.startswith('orderflow-') and not (p/'FINAL.json').exists()
                 and not (p/'STOPPED.json').exists()]
         doc = self.repository.document(runs[0][0].name) if runs else {}
+        if not supplied_clock:
+            # Reading/freezing a prefix takes time. Compare its as-of with the
+            # actual clock after that read, not the earlier scheduler poll time.
+            now = datetime.now(timezone.utc)
         with self.mutex:
             self.latest = doc
         busy = self.worker is not None and self.worker.is_alive()

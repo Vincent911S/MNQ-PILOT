@@ -199,5 +199,20 @@ class LiveResearchTests(unittest.TestCase):
         self.assertEqual(read_json(run/'status.json')[0]['status'], 'cancelled')
         self.assertEqual(model.prompts, [])
 
+    def test_real_poll_uses_clock_after_repository_snapshot(self):
+        after = self.now+timedelta(seconds=1)
+        class Repository:
+            def runs(inner): return [(self.root/self.doc['source']['run_id'], self.root/'receipts.jsonl')]
+            def document(inner, selected): return document(after)
+        service = AdvisoryService(self.root, Model(), Repository())
+        calls = []
+        service.execute = calls.append
+        with patch('pilot.research_live.datetime') as clock:
+            clock.now.side_effect = [self.now, after]
+            service.tick()
+        service.worker.join(2)
+        self.assertEqual(len(calls), 1)
+        self.assertTrue(service.state['source_fresh'])
+
 
 if __name__ == '__main__': unittest.main()

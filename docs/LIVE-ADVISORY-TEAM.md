@@ -108,3 +108,13 @@ Graceful stop removed its own owner lock; restart succeeded. The actual browser
 showed `Automatic reviews waiting_for_fresh_data`. A new market-only capture has
 been requested for full live inference verification; no fresh capture was active
 at publication. Tests do not establish the quality of Qwen's entry commentary.
+
+### Freshness clock correction — October 12, 2026, 15:28 HST
+
+Before real-feed validation, fixed scheduling to sample the live clock after the
+repository produces its snapshot. A pre-read clock could make that snapshot
+appear to be in the future and prevent dispatch. Explicit injected clocks retain
+their deterministic semantics. Regression added; full Windows suite now **1,127
+passed / 0 failed / 0 errored / 2 optional skips** (1,129 total), advisory **16
+passed**. Frontend unchanged from 79 passing tests. Service restarted and waiting;
+no fresh collector was active yet. Trading and collector behavior unchanged.
