@@ -1,5 +1,41 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## October 12 capture verified - October 12, 2026, 14:46 HST
+
+Market-only capture `orderflow-20261013T000039Z-882c4bb2` completed normally at
+its 30-minute duration limit, approximately 14:00-14:30 HST. Dated contract MNQZ26;
+futures session **2026-10-13**. Preserved **601,672 receipts**: 69,872 trades,
+29,013 quotes and 502,787 depth records; 81,635 received volume units conserved.
+Full receipt hash/count, scope and identity audit passed; no trade silence observed.
+Original recording SHA256:
+`0e5db22ca7704bcbd26e4fcbdf0b7d6c6c53ffb3d18dc2197d05dfc47b6ea4f9`.
+
+Depth limitation: final empirical depth is **invalid**, first fault
+`CROSSED_CANDIDATE_BOOK` at 2026-10-13T00:06:54.076305Z (14:06:54 HST), depth
+receipt sequence 107245, overall prefix receipt 132844. Local transport group 6579,
+index 88/270; grouping is not exchange atomicity. Existing fail-closed behavior
+withholds depth features after the fault. No repair, fabricated depth, changed
+policy or production-certification claim. Root cause beyond the observed crossed
+candidate book is not established; retain this as depth-recovery research evidence.
+
+Combined campaign `campaign-20261013T003615Z-e4a0f1b7` explicitly includes all four
+market-only recordings. **4 accepted sources / 0 excluded / 0 invalid sources**;
+source integrity acceptance is separate from feature/depth readiness. Today adds
+30 completed markout labels plus one censored terminal sample. Total:
+**117 labels / 4 eligible distinct futures sessions / 11 more required**.
+Sessions: October 8, 9, 12 and 13. Dataset SHA256:
+`73440cab801c5a27bc47d0590e79d87e4adbb8524cf2fa216c5806b2b13d2583`.
+Verified campaign/plan/audit/report hash bindings; status `insufficient_data`.
+No fitting, selection, holdout consumption, live promotion or broker orders.
+Thirty-minute segments do not establish full-session or synchronized-depth coverage.
+
+Only this handoff changes; code, runtime databases, captures and prior campaigns
+remain untouched. No tests rerun for this evidence-only update; prior verified test
+results remain as documented below. Branch `codex/tradingagents-supervisor`, parent
+`4a16a58`; documentation checkpoint published without merging. Existing capture
+reminder remains active; next task is another distinct futures session. Do not count
+repeat recordings in the current futures session as additional eligible sessions.
+
 ## Local TradingAgents-inspired research team - October 11, 2026, 15:42 HST
 
 Branch `codex/tradingagents-supervisor`, parent `6c09dbd`. This entry is committed
