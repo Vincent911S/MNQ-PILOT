@@ -1317,6 +1317,9 @@
     teamDetail(meta, 'Saved', team.created_at ? timeLabel(team.created_at) : null);
     const packet = team.packet && typeof team.packet === 'object' ? team.packet : null;
     if (packet) {
+      const history = packet.historical_context;
+      if (history && history.summary) teamDetail(meta, 'Earlier-session OHLCV',
+        `${history.status} · ${history.summary.bars} bars · open ${numberLabel(history.summary.open)} · high ${numberLabel(history.summary.high)} · low ${numberLabel(history.summary.low)} · fetched ${timeLabel(history.available_at)} · ${history.missing_minutes} missing minutes`);
       teamDetail(meta, 'Contract', packet.contract_id);
       teamDetail(meta, 'Review', packet.review_at ? timeLabel(packet.review_at) : null);
       const candles = packet.candles || {};
@@ -1381,6 +1384,9 @@
     setText('advisory-movement', live && watch.movement !== 'unavailable' ? `${watch.movement || 'unavailable'} · ${numberLabel(watch.price_change_60s)} pts / 60s` : 'Waiting for fresh market data');
     setText('advisory-atr', live ? `${numberLabel(watch.observed_atr_14)} pts` : '—');
     setText('advisory-depth', live ? watch.depth_status || 'unavailable' : 'unavailable');
+    const history = team && team.packet && team.packet.historical_context;
+    setText('advisory-history', live && history && history.summary && ['available','partial'].includes(history.status)
+      ? `${history.summary.bars} bars · ${history.status}` : 'unavailable');
     const opinion = team && team.status === 'completed' && team.proposal;
     setText('advisory-verdict', live && opinion ? (opinion.stance === 'no_proposal' ? 'WAIT' : opinion.stance.toUpperCase()) : live ? 'REVIEWING' : 'WAITING FOR DATA');
     setText('advisory-service', live ? (automatic.status === 'reviewing' ? 'Qwen reviewing · market monitoring active' : 'Monitoring · next review follows fresh data') : 'Live monitoring unavailable');

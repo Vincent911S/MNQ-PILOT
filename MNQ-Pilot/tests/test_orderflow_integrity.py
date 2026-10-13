@@ -43,6 +43,77 @@ class Clock:
 
 
 class OrderflowIntegrityTests(unittest.TestCase):
+    def test_complete_transport_publication_defers_transient_cross_not_real_cross(self):
+        protocol, clock = self.protocol()
+        def message(values):
+            return protocol.accept({'type':1,'target':'GatewayDepth','arguments':['MNQ',values]})
+        engine = None
+        for row in message([payload(2,100,5,AT),payload(1,100.25,5,AT)]): engine=apply_record(engine,row)
+        values=[payload(2,100.5,5,AT),payload(1,100.25,0,AT),payload(1,100.75,5,AT)]
+        rows=message(values)
+        engine=apply_record(engine,rows[0])
+        self.assertIsNone(engine.depth.view(now=AT).adapter_view.snapshot)
+        self.assertTrue(engine.snapshot(AT)['liquidity']['publication']['pending_update'])
+        self.assertEqual(engine.snapshot(AT)['liquidity']['publication']['receipt_watermark'],2)
+        for row in rows[1:]: engine=apply_record(engine,row)
+        self.assertIsNone(engine.depth_fault)
+        self.assertIsNotNone(engine.depth.view(now=AT).adapter_view.snapshot)
+        # A completed message that remains crossed must still latch invalid.
+        for row in message([payload(2,101,5,AT)]): engine=apply_record(engine,row)
+        self.assertEqual(engine.depth_fault['reason'],'CROSSED_CANDIDATE_BOOK')
+        rows=message([payload(2,101,0,AT),payload(1,101.25,5,AT)])
+        engine=apply_record(engine,rows[0])
+        self.assertEqual(engine.snapshot(AT)['liquidity']['reason'],'CROSSED_CANDIDATE_BOOK')
+
+    def test_pending_depth_uses_only_fresh_committed_publication(self):
+        protocol, clock = self.protocol()
+        def message(values):
+            return protocol.accept({'type':1,'target':'GatewayDepth','arguments':['MNQ',values]})
+        engine = None
+        values = [payload(kind, price, 5, AT) for i in range(5)
+                  for kind, price in ((2,100-i*.25),(1,100.25+i*.25))]
+        for row in message(values): engine = apply_record(engine, row)
+        clock.now = AT+timedelta(seconds=2.1)
+        for row in message([payload(0,0,0,clock.now)]): engine = apply_record(engine,row)
+        engine.apply_trade(TradeEvent('MNQ','c',1,clock.now,clock.now,100,1,1),clock.now)
+        before = engine.snapshot(clock.now)
+        self.assertEqual(before['liquidity']['status'],'ready')
+        rows = message([payload(2,100.5,20,clock.now),payload(2,100.5,0,clock.now)])
+        engine = apply_record(engine,rows[0])
+        pending = engine.snapshot(clock.now)
+        self.assertEqual(pending['liquidity']['status'],'ready')
+        self.assertEqual(pending['liquidity']['levels'],before['liquidity']['levels'])
+        self.assertEqual(pending['features']['l1_volume_imbalance'],before['features']['l1_volume_imbalance'])
+        self.assertEqual(pending['liquidity']['publication']['receipt_watermark'],11)
+        expired = engine.snapshot(AT+timedelta(seconds=11))
+        self.assertEqual(expired['liquidity']['status'],'stale')
+        self.assertEqual(expired['liquidity']['levels'],[])
+        self.assertIsNone(expired['features']['l1_volume_imbalance']['value'])
+        engine = apply_record(engine,rows[1])
+        self.assertEqual(engine.snapshot(clock.now)['liquidity']['status'],'ready')
+        self.assertIsNone(engine.depth_fault)
+
+    def test_depth_wait_availability_is_honored_without_rewriting_receipt(self):
+        protocol, clock = self.protocol()
+        event_at = AT+timedelta(microseconds=2091)
+        row = protocol.accept({'type':1, 'target':'GatewayDepth', 'arguments':['MNQ',
+            payload(2, 100, 5, event_at)]})[0]
+        engine = apply_record(None, row)
+        self.assertEqual(engine.depth.view(now=clock.now).adapter_view.last_envelope.received_at, AT)
+        self.assertNotEqual(engine.depth.view(now=clock.now).evidence.status.value, 'invalid')
+        self.assertEqual(engine.depth.view(now=clock.now).adapter_view.diagnostics.processed_future_observations, 1)
+        with self.assertRaisesRegex(ValueError, 'future input'): engine.snapshot(AT)
+        # Same raw envelope without processing evidence retains the strict rejection.
+        from pilot.projectx_depth import ProjectXDepthAdapter
+        raw = DepthEnvelope('projectx', 'MNQ', 'c', 'c', event_at, AT, 1)
+        strict = ProjectXDepthAdapter('MNQ', 'c', 'c')
+        self.assertIn('FUTURE_EVENT_TIME', strict.apply(row['payload'], raw, 'post_ack').reasons)
+        for delta, processed in ((2, 3), (.1, .01)):
+            raw = DepthEnvelope('projectx', 'MNQ', 'c', 'c', AT+timedelta(seconds=delta), AT, 1)
+            adapter = ProjectXDepthAdapter('MNQ', 'c', 'c')
+            result = adapter.apply(payload(2,100,5,raw.event_time),raw,'post_ack',processed_at=AT+timedelta(seconds=processed))
+            self.assertEqual(result.status.value, 'invalid')
+
     def protocol(self):
         clock = Clock()
         protocol = CaptureProtocol('MNQ', 'c', clock, sleep=clock.sleep)

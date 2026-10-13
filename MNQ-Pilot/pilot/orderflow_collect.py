@@ -26,6 +26,11 @@ from .practice_records import write_once
 ROOT = Path(__file__).resolve().parents[1]
 
 
+class ResearchMarketClient(MarketOnlyClient):
+    """Collector-only history permission; account and order routes stay forbidden."""
+    ROUTES = MarketOnlyClient.ROUTES | {'History/retrieveBars'}
+
+
 class CaptureProtocol:
     """Uses the already-tested quote/trade parser; depth has its own local sequence."""
     def __init__(self, contract_id, connection_id, clock, *, sleep=time.sleep):
@@ -143,6 +148,10 @@ def capture(client, output, *, seconds=1800, max_events=1_000_000, connect=None)
         import websocket
         contract = client.select_mnq()
         write_once(output/'contract.json', {k: contract[k] for k in ('id', 'name', 'tickSize', 'tickValue')})
+        from .research_session_context import capture_context
+        print('Loading bounded earlier-session candle context; no orders.', flush=True)
+        context = capture_context(client, contract, output)
+        print('Earlier-session context:', context['status'], flush=True)
         protocol = CaptureProtocol(contract['id'], connection, clock)
         socket = (connect or websocket.create_connection)(MARKET_URL,
                   header={'Authorization': 'Bearer ' + client.token}, timeout=1, enable_multithread=True)
@@ -231,7 +240,7 @@ def main():
     if not 10 <= args.seconds <= 21600 or not 1 <= args.max_events <= 2_000_000:
         parser.error('Invalid bounded capture settings')
     username, key = collect_credentials()
-    client = MarketOnlyClient(username, key)
+    client = ResearchMarketClient(username, key)
     del username, key
     run = 'orderflow-'+datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')+'-'+uuid.uuid4().hex[:8]
     result = capture(client, ROOT/'reports'/'orderflow'/run, seconds=args.seconds, max_events=args.max_events)

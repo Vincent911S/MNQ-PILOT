@@ -297,7 +297,7 @@ class EmpiricalDepthObserver:
         if now is None:
             if view.last_envelope is None:
                 raise ValueError('now is required before the first observation')
-            now = view.last_envelope.received_at
+            now = self._last_evaluated_at or view.last_envelope.received_at
         current = _utc(now, 'now')
         if view.last_envelope is not None and current < view.last_envelope.received_at:
             raise ValueError('now precedes the last local receipt')
@@ -308,6 +308,7 @@ class EmpiricalDepthObserver:
         payload: Mapping[str, object],
         envelope: DepthEnvelope,
         phase: SubscriptionPhase | str,
+        *, processed_at: datetime | None = None, transport_pending: bool = False,
     ) -> EmpiricalDepthView:
         before = self._adapter.view()
         active_identity = (
@@ -317,9 +318,11 @@ class EmpiricalDepthObserver:
             envelope.connection_id == before.connection_id and
             envelope.epoch_id == before.epoch_id
         )
+        available = _utc(processed_at, 'processed_at') if processed_at is not None else None
         if active_identity:
-            self._expire_sides(envelope.received_at)
-        view = self._adapter.apply(payload, envelope, phase)
+            self._expire_sides(available or envelope.received_at)
+        view = self._adapter.apply(payload, envelope, phase, processed_at=available,
+                                   transport_pending=transport_pending)
         mapped_status, mapped_reasons = self._mapped_status(view)
         if mapped_status in (Status.INVALID, Status.STALE):
             self._latch(mapped_status, *mapped_reasons)
@@ -346,7 +349,7 @@ class EmpiricalDepthObserver:
                 self._latch(Status.INVALID, f'{side}_SIDE_SENTINEL_MUTATION')
         elif (accepted and self._latched_status is None and
               phase_value is SubscriptionPhase.POST_ACK and event_type in (1, 2)):
-            delay = Decimal(str((envelope.received_at - envelope.event_time).total_seconds()))
+            delay = Decimal(str(((available or envelope.received_at) - envelope.event_time).total_seconds()))
             if delay < 0:
                 self._latch(Status.INVALID, 'SIDE_EVENT_AFTER_RECEIPT')
             elif delay >= self._config.side_max_age_seconds:
@@ -354,7 +357,7 @@ class EmpiricalDepthObserver:
                 self._latch(Status.STALE, f'{side}_SIDE_EVENT_TIME_STALE')
             else:
                 if self._first_post_ack_side_observation_at is None:
-                    self._first_post_ack_side_observation_at = envelope.received_at
+                    self._first_post_ack_side_observation_at = available or envelope.received_at
                 if event_type == 1:
                     self._last_ask_event_time = envelope.event_time
                     self._last_ask_received_at = envelope.received_at
@@ -362,7 +365,7 @@ class EmpiricalDepthObserver:
                     self._last_bid_event_time = envelope.event_time
                     self._last_bid_received_at = envelope.received_at
         if isinstance(envelope, DepthEnvelope):
-            evaluated_at = envelope.received_at
+            evaluated_at = available or envelope.received_at
         elif view.last_envelope is not None:
             evaluated_at = view.last_envelope.received_at
         else:
@@ -380,8 +383,7 @@ class EmpiricalDepthObserver:
     def disconnect(self) -> EmpiricalDepthView:
         view = self._adapter.disconnect()
         self._latch(Status.UNAVAILABLE, *view.reasons)
-        now = (view.last_envelope.received_at if view.last_envelope else
-               self._last_evaluated_at or datetime.now(timezone.utc))
+        now = self._last_evaluated_at or (view.last_envelope.received_at if view.last_envelope else datetime.now(timezone.utc))
         return self._evaluate(view, now)
 
     def begin_epoch(

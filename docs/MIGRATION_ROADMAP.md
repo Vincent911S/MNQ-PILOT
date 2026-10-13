@@ -1,5 +1,13 @@
 # MNQ PILOT migration roadmap
 
+## Depth/context repair - October 12, 2026
+
+Repaired research depth timing and complete-message publication, including live
+polls inside a message. Added earlier-session Topstep OHLCV context for the local
+Qwen team. This repairs observational evidence, not strategy acceptance or live
+promotion. Continue distinct-session collection and independent learned-research
+evaluation; sustained collection/reconnect and rotation remain separate work.
+
 ## Advisory usability update - October 12, 2026
 
 Completed the approved continuous local advisory display: minute-cadence serial

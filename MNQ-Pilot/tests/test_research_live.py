@@ -89,11 +89,24 @@ class LiveResearchTests(unittest.TestCase):
         doc = workspace.snapshot(self.now)
         doc['source'].update(self.doc['source'])
         packet = freeze_packet(doc, self.root/'real-shape', self.now)
+        packet['market']['depth_status'] = 'ready'
+        packet['market']['depth_publication'] = {'basis': 'last_complete_local_message',
+            'pending_update': True, 'receipt_watermark': 1000000}
+        packet['historical_context'] = {'status': 'available', 'method': 'mnq-earlier-session-ohlcv-v1',
+            'contract_id': 'CON.F.US.MNQ.Z26', 'summary': {'bars': 1440, 'open': 30000,
+            'high': 31000, 'low': 29000, 'close': 30100, 'change_points': 100, 'volume': 1234567,
+            'start': self.now.isoformat(), 'last_bar': self.now.isoformat(),
+            'basis': 'completed_ohlcv_not_trade_flow'}, 'csv_sha256': 'a'*64,
+            'calendar_digest': 'b'*64, 'available_at': self.now.isoformat(),
+            'requested_start': self.now.isoformat(), 'requested_end': self.now.isoformat()}
         output = {'stance': 'unknown', 'summary': '測'*1500,
                   'evidence_ids': ['market', 'flow', 'quality'],
                   'uncertainties': ['測'*500]*8, 'next_tests': ['測'*500]*8}
         prompt = live_prompt('manager', packet, [{'role': str(i), 'output': output} for i in range(5)])
         self.assertLessEqual(len(prompt.encode('utf-8')), 14000)
+        self.assertIn('READY empirical resting-depth metrics', prompt)
+        packet['market']['depth_status'] = 'invalid'
+        self.assertIn('Resting depth is not ready', live_prompt('flow', packet, []))
         self.assertIn('bounded_excerpt_full_report_retained', prompt)
         self.assertEqual(packet['candles']['count'], 12)
 

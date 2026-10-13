@@ -1,5 +1,77 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Depth-aware Qwen + earlier-session history verified - October 12, 2026, 16:22 HST
+
+Current branch: `codex/tradingagents-supervisor`, this repair follows `1bc34e8`.
+This entry supersedes the unresolved depth/context notes in the previous entry.
+Trading, strategy, risk, Practice and account permissions remain unchanged.
+
+Proven causes and repairs:
+- A depth event led local receipt by 2.091 ms; the collector had already waited,
+  but depth ignored recorded processing availability and latched FUTURE_EVENT_TIME.
+  Research now honors that causal availability within the existing one-second
+  bound, without rewriting event/receipt times. Strict defaults remain intact.
+- One local message contained five intermediate crossed/locked states but a
+  valid completed book. Research publishes only validated complete messages;
+  real completed-book crossing and transport/identity faults still fail closed.
+- Live byte prefixes often ended inside a message. One committed depth copy is
+  now projected with its original side clocks, receipt watermark and pending flag.
+  It expires normally; current stale/invalid states cannot be hidden by the copy.
+- Qwen conflated empirically ready depth with missing provider verification.
+  Prompts now distinguish these and assess each available evidence channel.
+
+Earlier-session history: collector-only `History/retrieveBars` permission,
+one bounded request before streaming, immutable CSV/sidecar, same-contract/session
+and hash/availability validation. No historical trade flow, exact session VWAP
+or depth is inferred, and no trading calculations are seeded from this context.
+
+Real verification:
+- Preserved `orderflow-20261013T012808Z-29dbbed4`: 492,825 receipts (419,970 depth,
+  27,578 quotes, 45,277 trades), 30,042 ready and 38 warming complete messages,
+  no remaining depth fault. SHA-256 unchanged:
+  `17a62ffceb08643d57200e7a9c60b96da844130cfcc6815f799ecb06dccea216`.
+  Final replay evidence: ignored `reports/depth-committed-publication-audit.json`.
+- New market-only capture `orderflow-20261013T021019Z-f78f1027` fetched 250
+  same-session minute bars, 22:00 UTC to 02:10 UTC, zero missing expected minutes.
+  History source hash:
+  `55e5f6233e9ee3f92075617515d04b33b1c6938bc78dd92d00ec6fc2269a610e`.
+- Actual six-role cycle `team-20261013T022035Z-b4dab916` completed using ready
+  empirical depth plus that historical context. Flow cited L1 imbalance -0.11;
+  manager discussed it. All six returned mixed opinions, not blanket unknown.
+  These are transient unvalidated opinions, not performance or entry approval.
+- Browser visibly showed Depth ready, Earlier session 250 bars / available,
+  changing buy/sell pressure and all six reports. Screenshot retained at
+  `MNQ-Pilot/reports/depth-qwen-live-verified.jpg` (ignored).
+
+Validation: Windows full suite 1,137 passed, 0 failed, 0 errored, 2 optional
+Nautilus skips (1,139 total); all 80 JavaScript tests passed. After final prompt
+clarification/compact JSON encoding, all 20 advisory tests passed again, including
+the worst-case multilingual reports + twelve candles + history prompt bound.
+The initial sandbox-only test invocation hit Windows temporary-directory access
+errors; normal-permission verification passed. macOS was not run.
+
+Files: `pilot/projectx_depth.py`, `pilot/empirical_depth.py`,
+`pilot/orderflow_workspace.py`, `pilot/orderflow_collect.py`,
+`pilot/research_session_context.py` (new), `pilot/research_live.py`,
+`pilot/research_team.py`; `dist/desk.js`, `dist/index.html`;
+`tests/test_orderflow_integrity.py`, `tests/test_research_live.py`,
+`tests/test_research_session_context.py` (new); this handoff,
+`CURRENT_ARCHITECTURE.md`, `MIGRATION_ROADMAP.md`, `LIVE-ADVISORY-TEAM.md`.
+
+Operation: read-only viewer at http://127.0.0.1:18772 and local advisory remain
+running. The active collector was not stopped/restarted during this repair and
+retains its bounded 30-minute duration. No orders were enabled, no runtime data
+rewritten/deleted, no campaign rerun or new eligible-session claim. Runtime
+evidence remains ignored by Git; publish only this feature branch, no merge.
+
+Remaining limits: depth is empirically useful, not verified exchange continuity
+or snapshot completeness. Earlier history is a startup OHLCV summary; recent
+capture candles/tape are separate, not a reconstructed continuous session.
+Model prose can still misstate timeframes, classification or implications; do
+not interpret role agreement as independent validation or calibrated confidence.
+Next work remains qualified session collection and independent research evaluation;
+sustained collector rotation/reconnect is separate work. No live promotion.
+
 ## Continuous advisory + compact desk - October 12, 2026, 15:54 HST
 
 Current work stays on `codex/tradingagents-supervisor`, based on `2b6f0a8`.

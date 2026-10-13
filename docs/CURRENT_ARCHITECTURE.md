@@ -1,5 +1,15 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Research depth and session context - October 12, 2026
+
+The order-flow workspace publishes empirical depth at complete local-message
+boundaries, honoring bounded recorded processing availability. A fresh committed
+copy bridges an in-flight message, with its own watermark and unchanged expiry
+and fault checks. Strict adapter callers retain their default behavior.
+`research_session_context` adds a bounded, hash-verified earlier-session OHLCV
+sidecar to market-only capture and Qwen evidence; it does not alter feature or
+trading warm-start. See `LIVE-ADVISORY-TEAM.md` for provenance and limitations.
+
 ## Continuous advisory presentation - October 12, 2026
 
 The isolated research viewer now presents a compact market-watch overview and

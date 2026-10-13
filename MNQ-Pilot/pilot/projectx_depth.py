@@ -61,6 +61,7 @@ class ProjectXDepthDiagnostics:
     best_quantity_matches: int = 0
     receipt_discontinuities: int = 0
     malformed_active_inputs: int = 0
+    processed_future_observations: int = 0
 
 
 @dataclass(frozen=True)
@@ -135,6 +136,7 @@ class ProjectXDepthAdapter:
         self._generation = 0
         self._diagnostics = ProjectXDepthDiagnostics()
         self._last_envelope: DepthEnvelope | None = None
+        self._transport_pending = False
         self._last_receipt_sequence: int | None = None
         self._last_received_at: datetime | None = None
         self._receipt_highwater = 0
@@ -160,7 +162,7 @@ class ProjectXDepthAdapter:
 
     def view(self) -> ProjectXDepthView:
         snapshot = None
-        if self._status is ProjectXDepthStatus.WARMING and (self._bids or self._asks):
+        if self._status is ProjectXDepthStatus.WARMING and not self._transport_pending and (self._bids or self._asks):
             bids = tuple(BookLevel(price, quantity) for price, quantity in
                          sorted(self._bids.items(), reverse=True))
             asks = tuple(BookLevel(price, quantity) for price, quantity in
@@ -257,6 +259,7 @@ class ProjectXDepthAdapter:
         payload: Mapping[str, object],
         envelope: DepthEnvelope,
         phase: SubscriptionPhase | str,
+        *, processed_at: datetime | None = None, transport_pending: bool = False,
     ) -> ProjectXDepthView:
         """Apply one already-sanitized observation in local receipt order."""
         if isinstance(envelope, DepthEnvelope) and not self._active_identity(envelope):
@@ -265,6 +268,16 @@ class ProjectXDepthAdapter:
             return self.view()
         if not isinstance(envelope, DepthEnvelope):
             return self._invalidate("MALFORMED_ACTIVE_STREAM_INPUT", malformed=True)
+        if type(transport_pending) is not bool:
+            raise ValueError('transport_pending must be a boolean')
+        self._transport_pending = transport_pending
+        # Optional recorded processing availability, used only by the research
+        # collector/replay. Original event/receipt clocks remain unchanged. The
+        # default strict path still rejects every event later than receipt.
+        if processed_at is not None:
+            processed_at = _aware_utc(processed_at, 'processed_at')
+            if processed_at < max(envelope.event_time, envelope.received_at):
+                return self._invalidate('DEPTH_NOT_YET_AVAILABLE')
 
         # Receipt order, not provider event time, is the mutation order.
         expected = self._receipt_highwater + 1
@@ -305,7 +318,10 @@ class ProjectXDepthAdapter:
             if event_time != envelope.event_time:
                 raise ValueError
             if event_time > envelope.received_at:
-                return self._invalidate("FUTURE_EVENT_TIME")
+                if processed_at is None or event_time-envelope.received_at > timedelta(seconds=1):
+                    return self._invalidate("FUTURE_EVENT_TIME")
+                self._diagnostics = replace(self._diagnostics,
+                    processed_future_observations=self._diagnostics.processed_future_observations+1)
             # All canonical fields remain structurally checked even where their
             # meaning is deliberately not used.
             self._bounded_number(payload["price"])
@@ -396,7 +412,7 @@ class ProjectXDepthAdapter:
                 self._diagnostics, unknown_events=self._diagnostics.unknown_events + 1
             )
 
-        if self._bids and self._asks and max(self._bids) > min(self._asks):
+        if not self._transport_pending and self._bids and self._asks and max(self._bids) > min(self._asks):
             return self._invalidate("CROSSED_CANDIDATE_BOOK")
 
         self._status = ProjectXDepthStatus.WARMING
@@ -453,6 +469,7 @@ class ProjectXDepthAdapter:
         self._reasons = ("NEW_EPOCH_NO_OBSERVATIONS",)
         self._generation += 1
         self._last_envelope = None
+        self._transport_pending = False
         self._last_receipt_sequence = None
         self._last_received_at = None
         self._last_fresh_post_ack = None

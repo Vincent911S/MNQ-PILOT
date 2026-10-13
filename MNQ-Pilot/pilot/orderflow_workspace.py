@@ -15,11 +15,11 @@ from .domain import stamp, trading_day
 from .market import Market
 from .market_data import TradeEvent
 from .depth_contracts import DepthEnvelope
-from .empirical_depth import EmpiricalDepthObserver
+from .empirical_depth import EmpiricalDepthObserver, EmpiricalDepthConfig
 from .depth_transport import DepthTransport
 
 
-VERSION = 'orderflow-workspace-v2-depth-integrity'
+VERSION = 'orderflow-workspace-v3-processing-availability'
 MAX_LEVELS = 4096
 MAX_WINDOW_TRADES = 50000
 
@@ -60,6 +60,7 @@ class OrderflowWorkspace:
         self.issues = []
         self.invalid = False
         self.depth = None
+        self.completed_depth = None
         self.depth_transport = DepthTransport()
         self.depth_fault = None
         self.depth_transport_fault = None
@@ -173,8 +174,16 @@ class OrderflowWorkspace:
             self.invalidate('DEPTH_TRANSPORT_INTEGRITY_FAILED')
             raise
         if self.depth is None:
-            self.depth = EmpiricalDepthObserver(self.contract_id, self.connection_id, self.epoch_id)
-        result = self.depth.apply(payload, envelope, phase)
+            self.depth = EmpiricalDepthObserver(self.contract_id, self.connection_id, self.epoch_id,
+                config=EmpiricalDepthConfig(policy_version='3-complete-transport-availability'))
+        # A validated local message is the publication boundary, not an exchange
+        # snapshot/sequence claim. No intermediate ladder or metrics are exposed.
+        result = self.depth.apply(payload, envelope, phase, processed_at=now if processed_at else None,
+                                  transport_pending=self.depth_transport.pending is not None)
+        if self.depth_transport.pending is None:
+            # Keep one committed publication, not the in-flight mutable ladder.
+            # Its own side clocks still expire when projected at a later time.
+            self.completed_depth = deepcopy(self.depth)
         if result.evidence.status.value in ('invalid', 'stale') and self.depth_fault is None:
             self.depth_fault = {'reason': ', '.join(result.evidence.reasons),
                                 'receipt_sequence': envelope.receipt_sequence,
@@ -258,6 +267,10 @@ class OrderflowWorkspace:
                      'basis': 'visible_anonymous_liquidity_not_institutional_orders'}
         if self.depth:
             view = deepcopy(self.depth).view(now=now)
+            pending = self.depth_transport.pending is not None
+            committed = pending and self.completed_depth is not None and view.evidence.status.value not in ('invalid', 'stale')
+            if committed:
+                view = deepcopy(self.completed_depth).view(now=now)
             evidence, book = view.evidence, view.adapter_view.snapshot
             liquidity.update(status=evidence.status.value, reason=', '.join(evidence.reasons),
                              provider_verified=False, snapshot_complete=False,
@@ -271,6 +284,9 @@ class OrderflowWorkspace:
                                             value.units, 'empirical_depth; provider_unverified',
                                             value.status.value if eligible else feature_status)
             liquidity['transport'] = self.depth_transport.summary()
+            liquidity['publication'] = {'basis': 'last_complete_local_message',
+                                        'pending_update': pending,
+                                        'receipt_watermark': evidence.receipt_watermark}
             liquidity['first_fault'] = deepcopy(self.depth_fault)
             liquidity['recovery'] = {
                 'required': bool(self.depth_transport_fault) or evidence.status.value in ('invalid', 'stale'),
@@ -281,7 +297,7 @@ class OrderflowWorkspace:
                 'scope': 'market_data_only; no_broker_orders'}
             if self.depth_transport_fault:
                 liquidity.update(status='invalid', reason=self.depth_transport_fault, levels=[])
-            elif self.depth_transport.pending is not None:
+            elif pending and not committed and evidence.status.value not in ('invalid', 'stale'):
                 liquidity.update(status='unavailable', reason='DEPTH_TRANSPORT_GROUP_INCOMPLETE', levels=[])
                 for key in vars(view.book_metrics) if view.book_metrics else ():
                     features[key].update(value=None, status='unavailable')

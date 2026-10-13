@@ -192,3 +192,38 @@ of full-session VWAP. Input limitations do not establish that all directional
 analysis is impossible. No prompt/model retuning or depth-policy change was made
 to hide these findings. Repeated dispatch/display and expiry are verified;
 sustained operation, reconnect and actionable opinion quality remain unverified.
+# Depth availability and earlier-session context - October 12, 2026
+
+Research depth now uses recorded processing availability after the collector's
+bounded clock wait (at most one second of provider lead), preserving original
+event/receipt timestamps. The strict adapter's default remains unchanged. A
+validated complete local transport message is the research publication boundary:
+intermediate crossed ladders are not published; a crossed completed book still
+latches invalid. This is not an exchange snapshot or atomicity guarantee.
+
+When a file poll ends inside a message, the projection retains one copy of the
+last complete depth state, re-evaluated against the current clock. It reports
+the committed receipt watermark and pending-update flag. Side freshness still
+expires; malformed transport and current invalid/stale states override the copy.
+No unavailable values are synthesized. Empirical policy version is now
+`3-complete-transport-availability`; workspace version is
+`orderflow-workspace-v3-processing-availability`. Prior artifacts remain intact.
+
+The research collector alone may call `History/retrieveBars` once before stream
+startup. It requests completed minute candles from the verified futures-session
+start through the current completed-minute boundary, bounded to one day/1,440
+rows. The CSV and immutable context sidecar retain source/calendar hashes,
+availability, contract, missing-minute count and summary. Failure is retained
+and does not prevent market-only collection. Account/order routes remain denied.
+
+Each live Qwen packet validates the same-contract/session sidecar and CSV hash.
+The earlier-session OHLCV summary and recent recorded tape are separate channels;
+history does not seed depth, classified flow, exact session VWAP or trading
+features. It is a startup reference, not a continuously refreshed full-session
+series; the latest twelve completed capture candles provide recent context.
+History/live gaps are not filled or represented as continuous coverage.
+
+Prompts distinguish ready empirical depth from provider-verified completeness,
+and permit supported price/flow opinions even when other channels are missing.
+Qwen can still make semantic errors; reports remain unvalidated commentary.
+No inference output reaches trading, risk or broker execution.

@@ -154,7 +154,7 @@ def run_cycle(root, packet, adapter=None, *, limits=TeamLimits(), guard=None):
     write_json(run/'packet.json', packet)
     write_json(run/'plan.json', {'method': method, 'packet_sha256': sha256_file(run/'packet.json'),
         'model': model, 'limits': asdict(limits), 'code_sha256': {name: sha256_file(Path(__file__).with_name(name))
-            for name in ('research_team.py', 'research_team_evidence.py', 'research_team_model.py', 'research_live.py') if live or name != 'research_live.py'},
+            for name in ('research_team.py', 'research_team_evidence.py', 'research_team_model.py', 'research_live.py', 'research_session_context.py') if live or name not in ('research_live.py', 'research_session_context.py')},
         'controls_trading': False})
     doc['plan_sha256'] = sha256_file(run/'plan.json')
     doc['node_hashes'] = {}
