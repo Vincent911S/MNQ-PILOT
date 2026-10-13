@@ -1,0 +1,203 @@
+import copy
+from datetime import datetime, timezone, timedelta
+import json
+from pathlib import Path
+import tempfile
+import unittest
+import threading
+from unittest.mock import patch
+
+from pilot.research_live import (AdvisoryService, LiveLimits, eligible, freeze_packet,
+                                  live_prompt, automatic_document)
+from pilot.research_team import run_cycle, team_document, _reserve, TeamLimits
+from pilot.research_team_evidence import read_json, revalidate
+from pilot.learned_data import write_json
+
+
+def document(now):
+    return {'status': 'live', 'as_of': now.isoformat(), 'source': {
+        'run_id': 'orderflow-20261013T010000Z-12345678', 'contract_id': 'CON.F.US.MNQ.Z26',
+        'connection_id': 'one', 'last_at': now.isoformat(), 'complete_read': True,
+        'integrity': 'prefix_only', 'prefix_bytes': 300, 'receipt_sha256': 'a'*64},
+        'candles': [{'timestamp': (now-timedelta(minutes=1)).isoformat(), 'complete': True,
+                     'open': 100, 'high': 101, 'low': 99, 'close': 100, 'volume': 5}],
+        'features': {'delta': {'status': 'ready', 'value': 5}, 'depth': {'status': 'invalid', 'value': 22}},
+        'liquidity': {'status': 'invalid', 'reason': 'CROSSED_CANDIDATE_BOOK'}, 'coverage': {}}
+
+
+class Model:
+    identity = {'model': 'test_double', 'digest': 'a'*64}
+    def __init__(self): self.prompts = []
+    def generate(self, prompt, **kwargs):
+        self.prompts.append(prompt)
+        return {'stance': 'unknown', 'summary': 'Wait for independent confirmation.',
+                'evidence_ids': ['market'], 'uncertainties': ['Missing news'],
+                'next_tests': ['Observe another completed candle']}
+
+
+class LiveResearchTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.now = datetime.now(timezone.utc)
+        self.doc = document(self.now)
+
+    def packet(self):
+        return freeze_packet(self.doc, self.root/'evidence', self.now)
+
+    def test_rejects_archived_stale_future_partial_and_other_scopes(self):
+        self.assertTrue(eligible(self.doc, self.now))
+        for field, value in [('status', 'archived'), ('as_of', (self.now+timedelta(seconds=1)).isoformat())]:
+            bad = copy.deepcopy(self.doc); bad[field] = value
+            self.assertFalse(eligible(bad, self.now))
+        for field, value in [('complete_read', False), ('integrity', 'verified'),
+                             ('run_id', 'practice-run-20261013T010000Z-12345678'),
+                             ('last_at', (self.now-timedelta(seconds=16)).isoformat())]:
+            bad = copy.deepcopy(self.doc); bad['source'][field] = value
+            self.assertFalse(eligible(bad, self.now))
+
+    def test_snapshot_is_immutable_and_invalid_depth_not_zero(self):
+        packet = self.packet()
+        self.assertIsNone(packet['market']['features']['depth']['value'])
+        self.assertEqual(packet['market']['features']['delta']['value'], 5)
+        self.doc['features']['delta']['value'] = 999
+        self.assertEqual(packet['market']['features']['delta']['value'], 5)
+        revalidate(packet)
+        Path(next(iter(packet['source_hashes']))).write_text('{}')
+        with self.assertRaises(ValueError): revalidate(packet)
+
+    def test_requires_completed_candle(self):
+        self.doc['candles'][0]['complete'] = False
+        with self.assertRaises(ValueError): self.packet()
+
+    def test_independent_analysts_and_actual_debate_context(self):
+        packet = self.packet()
+        prior = [{'role': 'market', 'output': {'summary': 'sentinel_prior_report'}}]
+        self.assertNotIn('sentinel_prior_report', live_prompt('flow', packet, prior))
+        self.assertIn('sentinel_prior_report', live_prompt('bear', packet, prior))
+        self.assertIn('sentinel_prior_report', live_prompt('manager', packet, prior))
+
+    def test_shared_feature_snapshot_and_large_reports_fit_context(self):
+        from pilot.orderflow_workspace import OrderflowWorkspace
+        from pilot.market_data import TradeEvent
+        workspace = OrderflowWorkspace('CON.F.US.MNQ.Z26', 'fixture')
+        for i in range(241):
+            at = self.now-timedelta(seconds=(240-i)*5)
+            workspace.apply_trade(TradeEvent(workspace.contract_id, 'fixture', i+1, at, at,
+                                            20000+(i%9)*.25, 1, 1), at)
+        doc = workspace.snapshot(self.now)
+        doc['source'].update(self.doc['source'])
+        packet = freeze_packet(doc, self.root/'real-shape', self.now)
+        output = {'stance': 'unknown', 'summary': '測'*1500,
+                  'evidence_ids': ['market', 'flow', 'quality'],
+                  'uncertainties': ['測'*500]*8, 'next_tests': ['測'*500]*8}
+        prompt = live_prompt('manager', packet, [{'role': str(i), 'output': output} for i in range(5)])
+        self.assertLessEqual(len(prompt.encode('utf-8')), 14000)
+        self.assertIn('bounded_excerpt_full_report_retained', prompt)
+        self.assertEqual(packet['candles']['count'], 12)
+
+    def test_live_requires_explicit_profile_and_guard(self):
+        with self.assertRaises(ValueError): run_cycle(self.root, self.packet(), Model())
+        with self.assertRaises(ValueError): run_cycle(self.root, self.packet(), Model(), limits=LiveLimits())
+
+    def test_six_reports_persist_and_expire(self):
+        packet = self.packet(); model = Model()
+        run = run_cycle(self.root, packet, model, limits=LiveLimits(), guard=lambda p: None)
+        self.assertEqual(read_json(run/'status.json')[0]['status'], 'completed')
+        self.assertEqual(len(model.prompts), 6)
+        # Without active source heartbeat, saved opinions are never represented as live.
+        self.assertEqual(team_document(self.root)['status'], 'stale')
+        state = {'status': 'cooldown', 'source_fresh': True, 'controls_trading': False, 'updated_at': self.now.isoformat(),
+                 'source': [self.doc['source'][k] for k in ('run_id', 'contract_id', 'connection_id')]}
+        write_json(self.root/'reports/research-team/automatic-state.json', state)
+        self.assertEqual(team_document(self.root, self.now)['status'], 'completed')
+        self.assertIsNone(team_document(self.root, self.now+timedelta(seconds=181))['proposal'])
+
+    def test_guard_failure_retains_raw_response_and_stops_later_roles(self):
+        calls = []
+        def guard(packet):
+            calls.append(1)
+            if len(calls) == 2: raise ValueError('expired')
+        run = run_cycle(self.root, self.packet(), Model(), limits=LiveLimits(), guard=guard)
+        self.assertTrue((run/'market-response.json').exists())
+        self.assertFalse((run/'flow-response.json').exists())
+        self.assertEqual(read_json(run/'status.json')[0]['status'], 'failed')
+        self.assertFalse((run.parent/'dispatch-lock.json').exists())
+
+    def test_manual_and_auto_share_dispatch_lock(self):
+        folder = self.root/'reports/research-team'; folder.mkdir(parents=True)
+        write_json(folder/'dispatch-lock.json', {'run_id': 'existing'})
+        model = Model()
+        run = run_cycle(self.root, self.packet(), model, limits=LiveLimits(), guard=lambda p: None)
+        self.assertEqual(read_json(run/'status.json')[0]['status'], 'blocked')
+        self.assertEqual(model.prompts, [])
+        self.assertTrue((folder/'dispatch-lock.json').exists())
+
+    def test_separate_budgets_preserve_manual_reservations(self):
+        folder = self.root/'budget'; folder.mkdir()
+        for i in range(12): _reserve(folder, Path('manual'), 'market', 'x', TeamLimits(), self.now)
+        _reserve(folder, Path('live'), 'market', 'x', LiveLimits(), self.now)
+        self.assertEqual(len(list((folder/'dispatches').glob('*.json'))), 12)
+        with self.assertRaises(ValueError): _reserve(folder, Path('manual'), 'market', 'x', TeamLimits(), self.now)
+
+    def test_guard_checks_source_identity_freshness_and_stop(self):
+        service = AdvisoryService(self.root, Model())
+        service.latest = self.doc
+        packet = self.packet(); service.guard(packet)
+        service.latest['source']['connection_id'] = 'two'
+        with self.assertRaises(ValueError): service.guard(packet)
+        service.latest = document(self.now); service.stop.set()
+        with self.assertRaises(ValueError): service.guard(packet)
+
+    def test_restart_preserves_cooldown_and_source_dispatch(self):
+        service = AdvisoryService(self.root, Model())
+        state = {'last_started_at': self.now.isoformat(), 'last_evidence_key': ['preserved']}
+        write_json(service.state_path, state)
+        resumed = AdvisoryService(self.root, Model())
+        self.assertEqual(resumed.last_start, self.now)
+        self.assertEqual(resumed.last_key, ['preserved'])
+
+    def test_budget_validation_and_heartbeat_expiry(self):
+        with self.assertRaises(ValueError): LiveLimits(calls_per_day=145)
+        with self.assertRaises(ValueError): LiveLimits(call_seconds=True)
+        self.assertEqual(automatic_document(self.root)['status'], 'disabled')
+
+    def test_single_worker_coalesces_new_data_and_respects_cooldown(self):
+        class Repository:
+            def runs(inner): return [(self.root/self.doc['source']['run_id'], self.root/'receipts.jsonl')]
+            def document(inner, selected): return copy.deepcopy(self.doc)
+        service = AdvisoryService(self.root, Model(), Repository())
+        release = threading.Event(); entered = threading.Event(); calls = []
+        def execute(packet):
+            calls.append(packet); entered.set(); release.wait(5)
+        service.execute = execute
+        try:
+            service.tick(self.now)
+            self.assertTrue(entered.wait(2))
+            original = service.worker
+            self.doc['candles'][-1]['close'] = 101
+            service.tick(self.now+timedelta(seconds=1))
+            self.assertIs(service.worker, original)
+            self.assertEqual(len(calls), 1)
+            release.set(); original.join(2)
+            service.tick(self.now+timedelta(seconds=2))
+            self.assertEqual(len(calls), 1)
+            later = self.now+timedelta(seconds=301)
+            self.doc = document(later)
+            service.tick(later); service.worker.join(2)
+            self.assertEqual(len(calls), 2)
+        finally:
+            release.set()
+            if service.worker: service.worker.join(6)
+
+    def test_invalidated_source_cancels_without_retrying_same_packet(self):
+        from pilot.research_live import AdvisoryUnavailable
+        model = Model()
+        def guard(packet): raise AdvisoryUnavailable('Advisory source changed')
+        run = run_cycle(self.root, self.packet(), model, limits=LiveLimits(), guard=guard)
+        self.assertEqual(read_json(run/'status.json')[0]['status'], 'cancelled')
+        self.assertEqual(model.prompts, [])
+
+
+if __name__ == '__main__': unittest.main()

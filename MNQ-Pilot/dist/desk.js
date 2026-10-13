@@ -1207,7 +1207,7 @@
     const team = model.researchTeam;
     if (!team) return {status: 'unavailable', scope: 'post_run_research', controls_trading: false};
     return {
-      status: team.status, scope: 'post_run_research', run_id: team.run_id,
+      status: team.status, scope: team.scope, run_id: team.run_id,
       created_at: team.created_at, controls_trading: false,
       reports: asArray(team.nodes).map(node => ({id: node.id, status: node.status})),
       proposal_stance: team.proposal && team.proposal.stance || 'no_proposal',
@@ -1242,7 +1242,8 @@
     teamDetail(body, 'Evidence IDs', asArray(evidence).join(' · ') || 'None recorded');
     teamDetail(body, 'Uncertainties', asArray(uncertainty).join(' · ') || 'None recorded');
     teamDetail(body, 'Next tests', asArray(output && output.next_tests).join(' · ') || 'None recorded');
-    teamDetail(body, 'Authority', 'Post-run hypothesis only · no trading control');
+    teamDetail(body, 'Started', node.started_at ? timeLabel(node.started_at) : null);
+    teamDetail(body, 'Authority', 'Advisory/research only · no trading control');
   }
 
   function renderResearchTeam() {
@@ -1260,6 +1261,11 @@
     }
     setText('desk-team-scope', 'Current saved post-run research only. The chain shows saved evidence and reports, not information available to a past frame or a trading signal. Hypotheses have no trade authority.');
     if (!team) { renderCompactEmpty(panel, 'Research team endpoint unavailable.'); return; }
+    setText('desk-team-kind', team.scope === 'live_advisory' ? 'LIVE ADVISORY · QWEN ROLE TEAM' : 'SAVED POST-RUN RESEARCH · OBSERVATION ONLY');
+    setText('desk-team-chain', team.scope === 'live_advisory' ? 'Market + flow + quality → Bull case → Bear challenge → Team synthesis' : 'Candle evidence → Kronos → Nautilus → Analysts → Bull / bear → Manager');
+    if (team.scope === 'live_advisory') setText('desk-team-scope', 'Live advisory team · independent observations, bull/bear debate and manager synthesis. Opinions expire after three minutes. No trading control.');
+    if (team.automatic) teamDetail(meta, 'Automatic reviews', `${team.automatic.status} · newest fresh snapshot · five-minute cadence`);
+    if (team.packet && team.packet.expires_at) teamDetail(meta, 'Evidence expires', timeLabel(team.packet.expires_at));
     if (team.reason) teamDetail(meta, 'Availability', team.reason);
     teamDetail(meta, 'Run', team.run_id);
     teamDetail(meta, 'Saved', team.created_at ? timeLabel(team.created_at) : null);
@@ -1289,7 +1295,8 @@
       const button = document.createElement('button'); button.type = 'button'; button.className = 'desk-team-node';
       const title = document.createElement('strong'); title.textContent = node.title || node.id || 'Research node';
       const status = document.createElement('span'); status.className = 'desk-mini-status'; compactStatus(status, node.status || 'missing');
-      const summary = document.createElement('small'); summary.textContent = node.summary || 'No report recorded.';
+      const summary = document.createElement('small'); summary.textContent = node.summary || (node.status === 'running' ? 'Reviewing evidence now…' : 'Waiting for this role’s turn');
+      button.dataset.state = node.status;
       button.append(title, status, summary);
       button.addEventListener('click', () => renderTeamReport(node)); panel.append(button);
     });
@@ -1400,7 +1407,7 @@
   async function refreshResearchTeam(force = false) {
     if (!masterVisible() || !teamIsCurrent()) { renderResearchTeam(); return; }
     const now = Date.now();
-    if (model.teamLoading || (!force && now - model.lastTeamFetch < 15000)) return;
+    if (model.teamLoading || (!force && now - model.lastTeamFetch < 2500)) return;
     model.teamLoading = true;
     const version = ++model.teamVersion;
     try {
@@ -1408,7 +1415,7 @@
       if (!response.ok) throw new Error('research_team_endpoint_unavailable');
       const data = await response.json();
       if (version !== model.teamVersion || !teamIsCurrent()) return;
-      if (Number(data.schema_version) !== 1 || data.scope !== 'post_run_research' || data.controls_trading !== false)
+      if (Number(data.schema_version) !== 1 || !['post_run_research', 'live_advisory'].includes(data.scope) || data.controls_trading !== false)
         throw new Error('invalid_research_team_response');
       model.researchTeam = data;
     } catch (_) {

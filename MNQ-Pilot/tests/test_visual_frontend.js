@@ -310,3 +310,15 @@ test('ambient particles circulate without inventing agent activity or accumulati
   assert.equal(page.arcs.length,page.field._state.neurons.length);
   page.field.destroy();
 });
+
+test('live advisory shows actual role activity and remains detached from archives',async()=>{
+  const team={schema_version:1,status:'running',scope:'live_advisory',controls_trading:false,
+    automatic:{status:'reviewing'},nodes:[{id:'flow',title:'Order flow',status:'running'}],
+    packet:{expires_at:'2026-10-13T01:03:00Z'},budgets:{},proposal:null};
+  const page=await boot({supervision:disabled,team});
+  assert.match(page.getElement('desk-team-scope').textContent,/Live advisory/);
+  assert.match(renderedText(page.getElement('desk-team-nodes')),/Reviewing evidence now/);
+  assert.match(renderedText(page.getElement('desk-team-meta')),/reviewing/);
+  const archive=await boot({supervision:disabled,team,mode:'archive'});
+  assert.doesNotMatch(renderedText(archive.getElement('desk-team-nodes')),/Reviewing evidence now/);
+});

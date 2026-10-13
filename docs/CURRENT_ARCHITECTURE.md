@@ -1,5 +1,19 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Live advisory extension - October 12, 2026 HST
+
+An opt-in `research_live.AdvisoryService` reads existing market-only receipt
+prefixes through the shared `WorkspaceRepository`. Its single reader continuously
+refreshes evidence while a separate worker runs six bounded serial Qwen roles.
+The initial analysts are independent of earlier reports; bull, bear and manager
+receive the actual earlier outputs. Immutable snapshots retain source prefix,
+contract/connection, feature quality, code/model pins and causal review time.
+The shared research-team dispatch lock serializes manual and automatic inference.
+Live reports expire, detach from archives and never reach strategy/risk/execution.
+The normal app does not start inference. A separate local viewer and explicit
+start/stop launchers provide operation. [Details](LIVE-ADVISORY-TEAM.md).
+
+
 ## Cohesive local analyst team - October 11, 2026 HST
 
 `research_team_evidence` joins matching, hash-verified candle/Kronos/Nautilus

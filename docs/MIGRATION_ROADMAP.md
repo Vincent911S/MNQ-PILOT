@@ -1,5 +1,17 @@
 # MNQ PILOT migration roadmap
 
+## Live advisory continuation - October 12, 2026 HST
+
+The approved observational Qwen team now supports automatic reviews of fresh
+market-only evidence and dashboard role activity. Offline verification is complete;
+real fresh-feed review/latency and sustained resource behavior remain acceptance
+tasks. No live strategy promotion or broker changes. Next data-infrastructure work
+is an explicit longer-running collector with rotation/disk limits, reconnect
+provenance and token/session handling. The current 30-minute collector remains
+bounded. Continue the distinct-session campaign; no new eligible sessions are
+created by running an analyst cycle. [Report](LIVE-ADVISORY-TEAM.md).
+
+
 ## Local research team continuation - October 11, 2026 HST
 
 The approved TradingAgents-inspired supervisor connects retained Kronos and

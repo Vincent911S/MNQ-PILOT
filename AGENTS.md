@@ -1,5 +1,18 @@
 # MNQ PILOT engineering instructions
 
+## Approved live advisory team - October 12, 2026
+
+The user authorizes automatic local Qwen market-direction/entry-condition
+commentary from fresh market-only data, role debate and actual dashboard activity.
+Astra High was confirmed for concurrency/integrity design. This extends the prior
+post-run-only restriction only for an isolated, observational live advisory mode.
+No broker tools, trading changes, strategy promotion or model weight updates.
+One shared serial dispatch lock, separate capped automatic budget, frozen prefix
+evidence, freshness/cancellation and retained outcomes are required. Independent
+role prompts share one model; agreement is not independent expert confirmation.
+See docs/LIVE-ADVISORY-TEAM.md. Continuous collection needs recording rotation
+and remains a follow-up; do not silently remove existing capture limits.
+
 ## Approved local research supervisor - October 11, 2026
 
 The user approves a TradingAgents-inspired analyst/debate/manager supervisor

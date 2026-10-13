@@ -1,0 +1,110 @@
+# Local live advisory team — October 12, 2026
+
+## Scope and behavior
+
+User-approved automatic observational commentary extends the earlier post-run-only
+research scope. Astra High was confirmed. Trading, strategies, risk, Practice gates,
+broker execution, saved captures and existing runtime databases remain unchanged.
+No model weights are updated. This is an original TradingAgents-inspired workflow,
+not the upstream trading graph or a validated learned execution policy.
+
+Six Qwen roles use one immutable observation: market structure, order flow,
+evidence quality, bull case, bear challenge, manager synthesis. The first three
+do not see each other's answers. Debate roles see actual prior reports, allowing
+challenge and reconciliation. The manager discusses direction, entry conditions,
+confirmation/invalidation and reasons to wait. These are unvalidated opinions.
+All roles use the same Qwen model, not six independently trained experts.
+Prompts include up to 12 completed candles plus shared features; debate receives
+bounded UTF-8 excerpts, with the full original reports retained for inspection.
+Unavailable news, gamma, depth or fresh Kronos forecasts remain unavailable.
+Kronos/Nautilus post-run work stays separate and is not fabricated as live work.
+
+## Scheduling and integrity
+
+- Opt-in separate process; the trading/collector path never waits for inference.
+- Reads only unfinished `orderflow-*` captures; no broker login or account tools.
+- Shared receipt reader/feature implementation, complete bounded byte prefix,
+  fresh trade/source clock, completed candle required. This is not a claim that
+  one candle establishes adequate strategy readiness or full-session coverage.
+- Snapshot contains prefix hash/byte boundary, contract/connection identity,
+  feature status/units/basis and coverage. Unavailable values are null, not zero.
+  The immutable snapshot is hash-checked before each role. Active source prefixes
+  are not final archive audits; final capture integrity remains a separate check.
+- Latest evidence wins; no backlog of queued stale snapshots. One cycle at a time,
+  at most once every five minutes. Persist dispatch time/key before worker starts.
+- Each cycle expires after 180 seconds. Source changes, stale input or stop requests
+  cancel remaining roles, preserve responses and allow a later fresh observation.
+  They do not retry the same snapshot. Unknown inference completion retains the
+  shared lock and requires review; other inference/validation failures halt
+  automatic dispatch pending inspection.
+- Automatic v1 budget: 144 calls (24 complete six-role cycles) per UTC day,
+  2,200,000 conservative input-byte/output-token reservations, 768 output tokens
+  per call, 60 seconds per call, 180 seconds per cycle. Manual 12-call/180,000
+  budget is unchanged in its original ledger. No clearing spent reservations.
+- A durable owner lock prevents duplicate automatic services. After a crash,
+  inspect the recorded owner and any uncertain inference before resolving locks;
+  never delete them merely to restart. Normal stop releases its own owner lock.
+- Dashboard polls approximately every three seconds and shows actual role state,
+  evidence time, expiry, reports, debate and manager output. Expired/disconnected
+  conclusions are withdrawn, while reports remain inspectable. Archives detach.
+
+## Operation
+
+From `MNQ-Pilot/`:
+
+1. `Open-Research-Desk.cmd` opens the isolated read-only viewer at
+   `http://127.0.0.1:18772/`. All POST requests are rejected; its database is separate.
+2. `Start-Automatic-Research.cmd` explicitly enables local inference and waits for
+   fresh market-only receipts. `Stop-Automatic-Research.cmd` requests a graceful
+   stop; a current call may take up to its bounded timeout to finish. Ctrl+C also
+   stops a foreground service. Stop files target a specific owner, not future runs.
+3. Start the existing `Collect-Orderflow-Research.cmd`, entering credentials locally
+   and avoiding competing Topstep sessions. No orders are enabled. The collector
+   still stops after 30 minutes or its event bound; starting the advisory service
+   alone does not create a provider connection or start a recording.
+
+The macOS start script requires the existing separately installed/pinned local
+model and macOS environment. macOS operation is not tested.
+
+## Continuous-feed follow-up
+
+ProjectX documents a SignalR market stream, separate from authenticated REST limits
+(historical bars: 50 requests/30 seconds; other endpoints: 200/minute):
+[streaming](https://gateway.docs.projectx.com/docs/realtime/),
+[rate limits](https://gateway.docs.projectx.com/docs/getting-started/rate-limits/).
+This does not establish unlimited streaming capacity or uninterrupted availability.
+
+The current capture duration/event limit is local. Removing it alone is unsafe for
+availability: chart readers have a 512 MiB file bound, and storage/retention,
+session/token rollover, disconnect identity and recovery need handling. A single
+shared session feed with bounded rotating recordings is the intended follow-up.
+This change does not silently extend captures or enable automatic reconnect.
+
+## Verification and limitations
+
+Windows full suite: **1,126 passed, 0 failed, 0 errored, 2 skipped** (optional
+native Nautilus tests; 1,128 total). Frontend: **79 passed, 0 failed**.
+New live-advisory suite: **15 passed**. macOS untested.
+
+Offline tests cover source age/scope, missing data, immutable evidence, serial
+dispatch, stale cancellation, coalescing, persistent cooldown, preserved manual
+budgets, role isolation/debate, report binding, expiry and dashboard archive
+separation. Real fresh-feed Qwen review and sustained performance remain pending
+until a new authenticated market-only capture runs. Existing saved reviews remain
+post-run evidence; they are not relabeled live. No profitability, calibrated entry
+timing or improved strategy claim.
+
+Changed implementation files: `pilot/research_team.py`, `pilot/research_live.py`,
+`pilot/research_viewer.py`, `dist/desk.js`, `dist/index.html`, `dist/style.css`,
+`tests/test_research_live.py`, `tests/test_visual_frontend.js`,
+`Start-Automatic-Research.cmd`, `Start-Automatic-Research.command`,
+`Stop-Automatic-Research.cmd`, `Open-Research-Desk.cmd`.
+Documentation: this report, root `AGENTS.md`, `SESSION-HANDOFF.md`,
+`CURRENT_ARCHITECTURE.md`, `MIGRATION_ROADMAP.md`.
+
+Local operation: dedicated pinned Ollama adapter initialization succeeded; the
+background service waited without making a model call against stale archives.
+Graceful stop removed its own owner lock; restart succeeded. The actual browser
+showed `Automatic reviews waiting_for_fresh_data`. A new market-only capture has
+been requested for full live inference verification; no fresh capture was active
+at publication. Tests do not establish the quality of Qwen's entry commentary.

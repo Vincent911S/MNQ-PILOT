@@ -98,7 +98,7 @@ def prompt_for(role, packet, prior):
 
 
 def _reserve(root, run, role, prompt, limits, now):
-    budget = root/'dispatches'
+    budget = root/getattr(limits, 'ledger', 'dispatches')
     budget.mkdir(exist_ok=True)
     files = list(budget.glob('*.json'))
     if len(files) >= 2000:
@@ -115,9 +115,17 @@ def _reserve(root, run, role, prompt, limits, now):
         'reservation_basis': 'UTF8_input_bytes_plus_max_output_tokens', 'at': now.isoformat()})
 
 
-def run_cycle(root, packet, adapter=None, *, limits=TeamLimits()):
+def run_cycle(root, packet, adapter=None, *, limits=TeamLimits(), guard=None):
     """One explicit bounded cycle, with durable dispatch reservations and no retry."""
-    previous = team_document(root)
+    live = packet.get('scope') == 'live_advisory'
+    if live:
+        from .research_live import LIVE_METHOD, LIVE_ROLES, LiveLimits, live_prompt
+        if not isinstance(limits, LiveLimits) or guard is None:
+            raise ValueError('Live advisory requires its own budget and freshness guard')
+    elif packet.get('scope') != 'post_run_research' or not isinstance(limits, TeamLimits):
+        raise ValueError('Invalid research profile')
+    method, roles = (LIVE_METHOD, LIVE_ROLES) if live else (METHOD, ROLES)
+    previous = team_document(root) if not live else {}
     if (previous.get('status') == 'completed'
             and utc(previous['completed_at']) <= utc(packet['review_at'])):
         packet = {**packet, 'prior_review': {'run_id': previous['run_id'],
@@ -130,15 +138,15 @@ def run_cycle(root, packet, adapter=None, *, limits=TeamLimits()):
     run = root/('team-'+now.strftime('%Y%m%dT%H%M%SZ')+'-'+uuid.uuid4().hex[:8])
     run.mkdir()
     model = dict(adapter.identity) if adapter else None
-    doc = {'schema_version': 1, 'method': METHOD, 'run_id': run.name, 'status': 'prepared',
-        'scope': 'post_run_research', 'controls_trading': False, 'created_at': now.isoformat(),
+    doc = {'schema_version': 1, 'method': method, 'run_id': run.name, 'status': 'prepared',
+        'scope': packet['scope'], 'controls_trading': False, 'created_at': now.isoformat(),
         'packet': public_packet(packet), 'model': model, 'proposal': None,
-        'nodes': [{'id': role, 'title': title, 'status': 'pending'} for role, title in ROLES],
+        'nodes': [{'id': role, 'title': title, 'status': 'pending'} for role, title in roles],
         'budgets': {'calls_used': 0, 'max_calls': 6, **asdict(limits)}}
     write_json(run/'packet.json', packet)
-    write_json(run/'plan.json', {'method': METHOD, 'packet_sha256': sha256_file(run/'packet.json'),
+    write_json(run/'plan.json', {'method': method, 'packet_sha256': sha256_file(run/'packet.json'),
         'model': model, 'limits': asdict(limits), 'code_sha256': {name: sha256_file(Path(__file__).with_name(name))
-            for name in ('research_team.py', 'research_team_evidence.py', 'research_team_model.py')},
+            for name in ('research_team.py', 'research_team_evidence.py', 'research_team_model.py', 'research_live.py') if live or name != 'research_live.py'},
         'controls_trading': False})
     doc['plan_sha256'] = sha256_file(run/'plan.json')
     doc['node_hashes'] = {}
@@ -156,21 +164,26 @@ def run_cycle(root, packet, adapter=None, *, limits=TeamLimits()):
         prior = []
         revalidate(packet)
         for node in doc['nodes']:
+            if guard:
+                guard(packet)
             revalidate(packet)
             remaining = limits.cycle_seconds-(time.monotonic()-started)
             if remaining <= 0:
                 raise ValueError('Research cycle deadline exhausted')
             role_packet = packet if node['id'] == 'manager' else {k: v for k, v in packet.items() if k != 'prior_review'}
-            prompt = prompt_for(node['id'], role_packet, prior)
+            prompt = live_prompt(node['id'], role_packet, prior) if live else prompt_for(node['id'], role_packet, prior)
             if len(prompt.encode()) > 14_000:
                 raise ValueError('Research prompt byte bound exceeded')
             _reserve(root, run, node['id'], prompt, limits, datetime.now(timezone.utc))
             doc['budgets']['calls_used'] += 1
             doc['status'], node['status'] = 'running', 'running'
+            node['started_at'] = datetime.now(timezone.utc).isoformat()
             atomic_status(run/'status.json', doc)
             raw = adapter.generate(prompt, schema=SCHEMA, deadline_seconds=min(remaining, limits.call_seconds),
                                    max_response_bytes=16_384, num_predict=limits.output_tokens_per_call)
             write_json(run/(node['id']+'-response.json'), raw)
+            if guard:
+                guard(packet)
             output = checked_output(raw, packet['evidence_ids'])
             node.update(status='completed', summary=output['summary'], output=output,
                         evidence_ids=output['evidence_ids'], uncertainties=output['uncertainties'],
@@ -180,6 +193,8 @@ def run_cycle(root, packet, adapter=None, *, limits=TeamLimits()):
             prior.append({'role': node['id'], 'output': output})
             atomic_status(run/'status.json', doc)
         revalidate(packet)
+        if guard:
+            guard(packet)
         saved_plan, _ = read_json(run/'plan.json')
         if any(sha256_file(Path(__file__).with_name(name)) != value for name, value in saved_plan['code_sha256'].items()):
             raise ValueError('Research implementation changed during inference')
@@ -191,6 +206,10 @@ def run_cycle(root, packet, adapter=None, *, limits=TeamLimits()):
     except Exception as exc:
         doc.update(status='blocked' if isinstance(exc, FileExistsError) else 'failed',
                    reason='Research stopped: '+type(exc).__name__)
+        if live:
+            from .research_live import AdvisoryUnavailable
+            if isinstance(exc, AdvisoryUnavailable):
+                doc.update(status='cancelled', reason=str(exc))
     finally:
         for node in doc['nodes']:
             if node['status'] == 'running':
@@ -208,6 +227,8 @@ def team_document(root, now=None):
     empty = {'schema_version': 1, 'status': 'not_started', 'scope': 'post_run_research',
              'controls_trading': False, 'packet': None, 'nodes': [], 'proposal': None,
              'model': None, 'budgets': {}, 'history': []}
+    from .research_live import automatic_document
+    empty['automatic'] = automatic_document(root, now)
     if not folder.exists():
         return empty
     try:
@@ -222,14 +243,18 @@ def team_document(root, now=None):
         doc, _ = read_json(run/'status.json', 256_000)
         plan, plan_hash = read_json(run/'plan.json', 65536)
         packet, packet_hash = read_json(run/'packet.json', 128_000)
-        if (doc.get('schema_version') != 1 or doc.get('method') != METHOD
+        from .research_live import LIVE_METHOD, LIVE_ROLES, automatic_document
+        roles = LIVE_ROLES if doc.get('method') == LIVE_METHOD else ROLES
+        scope = 'live_advisory' if doc.get('method') == LIVE_METHOD else 'post_run_research'
+        if (doc.get('schema_version') != 1 or doc.get('method') not in (METHOD, LIVE_METHOD)
+                or doc.get('scope') != scope or packet.get('scope') != scope or plan.get('method') != doc.get('method')
                 or doc.get('controls_trading') is not False or doc.get('plan_sha256') != plan_hash
                 or plan.get('packet_sha256') != packet_hash or doc.get('packet') != public_packet(packet)
                 or doc.get('model') != plan.get('model') or doc.get('run_id') != run.name
-                or [n.get('id') for n in doc.get('nodes', [])] != [role for role, _ in ROLES]):
+                or [n.get('id') for n in doc.get('nodes', [])] != [role for role, _ in roles]):
             raise ValueError('Team evidence binding mismatch')
         for node in doc['nodes']:
-            if node['id'] not in dict(ROLES):
+            if node['id'] not in dict(roles):
                 raise ValueError('Unknown research role')
             if node['status'] == 'completed':
                 saved, node_hash = read_json(run/(node['id']+'.json'), 16384)
@@ -241,6 +266,18 @@ def team_document(root, now=None):
             raise ValueError('Incomplete team cannot have a final proposal')
         if doc['status'] == 'running' and (now-utc(doc['created_at'])).total_seconds() > 600:
             doc.update(status='interrupted', reason='Saved run exceeded its bounded cycle; not current agent activity')
+        if scope == 'live_advisory' and now > utc(packet['expires_at']):
+            doc.update(status='stale', proposal=None, reason='Advisory evidence expired; reports retained for inspection')
+        doc['automatic'] = automatic_document(root, now)
+        if scope == 'live_advisory' and (doc['automatic'].get('status') not in ('reviewing', 'cooldown')
+                or doc['automatic'].get('source_fresh') is not True
+                or doc['automatic'].get('source') != [packet['market']['source'].get(k)
+                    for k in ('run_id', 'contract_id', 'connection_id')]):
+            doc.update(status='stale', proposal=None, reason='No matching active source; reports retained for inspection')
+        if doc['status'] in ('stale', 'interrupted'):
+            for node in doc['nodes']:
+                if node['status'] == 'running':
+                    node['status'] = doc['status']
         doc['history'] = []
         for prior in runs[:20]:
             try:

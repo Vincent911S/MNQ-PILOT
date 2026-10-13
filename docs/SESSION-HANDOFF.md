@@ -1,5 +1,42 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Automatic local advisory team - October 12, 2026, 15:23 HST
+
+Branch `codex/tradingagents-supervisor`, parent `08ef01b`. Resolve the final
+checkpoint with `git log -1 -- docs/SESSION-HANDOFF.md`. Feature publication only;
+no merge. User confirmed Astra High and approved automatic live observational
+market-direction/entry-condition commentary while leaving trading unchanged.
+
+Implemented six Qwen roles: market, flow, quality, bull, bear and manager. The
+first three assess independently; debate consumes retained bounded report
+excerpts. One reader plus one serial worker, frozen receipt-prefix snapshots,
+shared inference lock, durable cooldown/deduplication and separate automatic
+budget. Five-minute cadence; 24 complete cycles/day maximum; three-minute report
+expiry. Known stale/source changes cancel remaining work; uncertain inference
+retains lock and requires review. No broker access, live promotion or weight
+updates. Invalid depth remains unavailable. [Detailed report](LIVE-ADVISORY-TEAM.md).
+
+Read-only research desk at http://127.0.0.1:18772/ now has committed reusable
+launchers. The opt-in advisory service is running in the background, waiting for
+fresh market-only data. Its graceful-stop/restart and displayed waiting status
+were verified. Use `Stop-Automatic-Research.cmd` to stop this service safely.
+It does not start the collector or log in to Topstep. A new capture was requested
+for actual live Qwen validation; none was active at this checkpoint. Saved
+post-run review `team-20261013T005931Z-4f779c43` is not relabeled live.
+
+Windows: **1,126 passed / 0 failed / 0 errored / 2 optional skips** (1,128 total).
+Frontend: **79 passed / 0 failed**. New advisory tests: **15 passed**.
+Final verification details are recorded in LIVE-ADVISORY-TEAM.md. macOS remains
+untested. Full real-feed review/latency and sustained operation remain pending;
+do not claim live acceptance merely from offline tests. Continuous collection is
+also follow-up work: the 30-minute collector remains unchanged, and longer use
+needs bounded recording rotation, disk limits and reconnect/session provenance.
+
+Campaign remains 4 eligible distinct sessions / 117 labels / 11 more needed.
+No rerun, training, holdout consumption or new eligible-session claim. Runtime
+captures/databases/backups and prior manual-call reservations are preserved.
+
+
 ## October 12 capture verified - October 12, 2026, 14:46 HST
 
 Market-only capture `orderflow-20261013T000039Z-882c4bb2` completed normally at
