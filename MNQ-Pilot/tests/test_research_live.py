@@ -214,5 +214,24 @@ class LiveResearchTests(unittest.TestCase):
         self.assertEqual(len(calls), 1)
         self.assertTrue(service.state['source_fresh'])
 
+    def test_module_launcher_uses_canonical_service_types(self):
+        import runpy
+        import warnings
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore', RuntimeWarning)
+            namespace = runpy.run_module('pilot.research_live', run_name='launcher_test', alter_sys=True)
+        main = namespace['main']
+        # A noncanonical class must never be constructed by the CLI entry point.
+        def wrong_service(*args, **kwargs):
+            raise AssertionError('Noncanonical service from launcher module')
+        main.__globals__['AdvisoryService'] = wrong_service
+        with patch('sys.argv', ['research_live', '--start']), \
+                patch('pilot.research_live.AdvisoryService') as service, \
+                patch('pilot.research_team_model.LocalTeamModel') as model:
+            main()
+        service.assert_called_once()
+        self.assertIs(service.call_args.args[1], model.return_value)
+        service.return_value.serve.assert_called_once()
+
 
 if __name__ == '__main__': unittest.main()

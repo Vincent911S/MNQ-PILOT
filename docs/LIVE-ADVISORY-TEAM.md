@@ -118,3 +118,45 @@ their deterministic semantics. Regression added; full Windows suite now **1,127
 passed / 0 failed / 0 errored / 2 optional skips** (1,129 total), advisory **16
 passed**. Frontend unchanged from 79 passing tests. Service restarted and waiting;
 no fresh collector was active yet. Trading and collector behavior unchanged.
+
+### First actual live review — October 12, 2026 HST
+
+User-started capture `orderflow-20261013T012808Z-29dbbed4` supplied fresh MNQZ26
+receipts. First attempt at 01:29 UTC failed before model dispatch because the
+module launcher created `__main__.LiveLimits`, distinct from the canonical type
+checked by `run_cycle`. CLI now constructs the canonical service; an actual
+module-loading regression covers it. Failed snapshot and diagnosis retained,
+original cooldown honored, no inference reservations cleared.
+
+Cycle `team-20261013T013403Z-469beef2`: frozen as-of 01:34:03.701160 UTC, six
+completed candles, six actual local Qwen calls, completed 01:34:34.739264 UTC.
+Browser verified RUNNING/pending transitions and all six completed reports plus
+manager `no_proposal`. Role cards moved directly below neural field; technical
+metadata collapsed. Collector/advisory worker stayed active during viewer refresh.
+
+The input itself flags depth `FUTURE_EVENT_TIME`; depth-derived features stay
+unavailable. The manager counsels waiting. Output quality is not accepted as a
+trading signal: the bull case refers to historical observed VWAP 30,721.14 without
+clearly dating it, while the latest completed candle's observed VWAP was about
+30,696.77. Preserve this ambiguity for prompt/evidence-quality follow-up; no
+automatic policy change. One completed cycle does not verify sustained cadence,
+full-session coverage, reconnect recovery or independently useful expert debate.
+
+Windows suite **1,128 passed / 0 failed / 0 errored / 2 optional skips** (1,130 total);
+advisory **17 passed**; frontend **79 passed**, plus 9 static checks after relocation.
+Exact files in this corrective checkpoint: `pilot/research_live.py`,
+`tests/test_research_live.py`, `dist/index.html`, this report and SESSION-HANDOFF.md.
+
+Second automatic cycle `team-20261013T013903Z-a51833b6` started at 01:39:03.993498
+UTC, five minutes after the first, and completed at 01:39:31.742818 UTC. Eleven
+completed candles; six more actual Qwen calls; manager `no_proposal`. Browser
+verified refreshed RUNNING states and completed feedback. Twelve automatic
+reservations retained across the two completed cycles. First-cycle expiry also
+visibly withdrew its proposal and changed the dashboard to STALE.
+
+The second manager mislabeled partial-capture observed VWAP as "session VWAP";
+its retained report is a quality defect for follow-up, not an accepted observation
+of full-session VWAP. Input limitations do not establish that all directional
+analysis is impossible. No prompt/model retuning or depth-policy change was made
+to hide these findings. Repeated dispatch/display and expiry are verified;
+sustained operation, reconnect and actionable opinion quality remain unverified.

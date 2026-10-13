@@ -254,7 +254,10 @@ def main():
         print('Stop requested; any current call finishes within its bounded timeout. No trading action.')
         return
     from .research_team_model import LocalTeamModel
-    AdvisoryService(root, LocalTeamModel()).serve()
+    # `python -m` executes this file as __main__. Always construct the canonical
+    # service so its limits/exceptions have the same identity as run_cycle imports.
+    from .research_live import AdvisoryService as CanonicalService
+    CanonicalService(root, LocalTeamModel()).serve()
 
 
 if __name__ == '__main__':

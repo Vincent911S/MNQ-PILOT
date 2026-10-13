@@ -1,5 +1,53 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Actual live Qwen reviews verified - October 12, 2026, 15:40 HST
+
+Capture `orderflow-20261013T012808Z-29dbbed4` is actively receiving MNQZ26 data.
+First successful advisory cycle `team-20261013T013403Z-469beef2` used the frozen
+01:34:03.701160 UTC prefix, six completed candles and the shared feature view.
+All six real pinned Qwen calls completed at 01:34:34.739264 UTC (~31 seconds).
+The browser visibly transitioned through Market structure RUNNING and then all
+six COMPLETED reports, including bull/bear debate and manager `no_proposal`.
+The dashboard withdrew the manager proposal and marked the first report STALE
+at its three-minute expiry. Without intervention, cycle
+`team-20261013T013903Z-a51833b6` started 01:39:03.993498 UTC and completed at
+01:39:31.742818 UTC using 11 completed candles. All six reports and its manager
+`no_proposal` visibly refreshed. Total: **12 actual calls / 2 completed cycles**,
+with the five-minute cadence observed. This verifies repeated live data -> local
+inference -> dashboard cycles and expiry, not sustained/reconnect certification,
+strategy value, calibrated entry timing or trading approval.
+
+The initial 01:29 attempt failed before any inference: `python -m` loaded a second
+`LiveLimits` class under `__main__`, failing the canonical instance guard. The CLI
+now constructs the canonical service. Regression reproduces module entry, not
+just imported class tests. Original snapshot, cooldown and failure report remain
+under ignored `reports/research-team/`; no budget reset or failed-evidence deletion.
+The successful retry used a new snapshot after the original five-minute cooldown.
+
+Feedback is now directly below the neural field, ahead of the forward heatmap;
+evidence/model metadata is collapsed. Browser ordering and all six report texts
+verified. Collecting and inference continued while only the isolated viewer
+restarted. The original top-level neural map still represents its own recorded
+operational components; six advisory role cards show this Qwen team's work.
+
+Data/model limitations: depth is explicitly invalid with `FUTURE_EVENT_TIME`;
+depth features remain unavailable. The model describes observed downside pressure
+and advises waiting, but this is unvalidated commentary. The bull report cites
+an older candle's observed VWAP as a potential level without clearly dating it;
+do not treat it as current/session VWAP. The second manager also incorrectly
+calls partial-capture observed VWAP "session VWAP" despite prompt restrictions.
+This is retained model-quality evidence, not validated market terminology. Preserve this quality issue for the next
+advisory-quality review. No automatic retuning or promotion. Collector remains
+bounded and untouched. This additional recording is in the same futures session;
+no new eligible-session count or campaign evaluation is claimed.
+
+Windows: **1,128 passed / 0 failed / 0 errored / 2 optional skips** (1,130 total).
+Advisory: **17 passed**. Frontend: **79 passed**; 9 static frontend checks passed
+after the layout change. macOS remains untested. Branch
+`codex/tradingagents-supervisor`, parent `bacbf58`; corrective feature publication
+only, no merge. All strategy/risk/order behavior remains unchanged.
+
+
 ## Live check preparation and freshness clock correction - October 12, 2026, 15:28 HST
 
 The user said they would start a fresh market-only capture. Before the first
