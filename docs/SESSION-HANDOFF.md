@@ -1,5 +1,59 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Combined learned Practice buildout - October 12, 2026, 17:49 HST
+
+Branch: `codex/tradingagents-supervisor`, implementation follows `b0b284a`.
+The user approved full isolated Practice buildout with Kronos/Qwen inputs routed
+to deterministic decision/risk/execution agents. Implementation is complete and
+disarmed. Do not confuse this with completed shadow acceptance or account arming.
+
+Read `COMBINED-SHADOW.md` and `COMBINED-SHADOW-IMPLEMENTATION.md` for exact scope,
+files, evidence and operating steps. New local launchers provide shadow startup,
+disarmed manifest preparation, five-minute read-only preview and separately
+gated execution. Existing candidate/overnight permissions cannot arm this policy.
+No new Practice run, broker order, risk-limit change or funded/live activation.
+
+Final Windows core tests: **1,188 passed / 0 failed / 0 errored / 5 skipped**
+(1,193 total). Optional combined tests: **48 passed**, including actual Nautilus
+native scenarios; existing native suite 9 passed. JavaScript 81 passed.
+Overlapping environment runs are not additional independent tests. macOS untested;
+GitHub Actions remains manual-only. All runtime evidence stays ignored by Git.
+
+Market-only capture currently running:
+`orderflow-20261013T033427Z-4d680f1e`, MNQZ6, connection
+`6bcbc207dc604899be009d485158ff41`. Initial history has 334 completed same-session
+bars with no missing minutes. Completed-startup-candle bridge is available at
+03:35:02.445576 UTC and supplies the full 03:34 minute in a separate hashed
+sidecar. Original history, partial live candle and raw receipts are preserved.
+
+Current matching-code experiment: `combined-20261013T034608Z-4d5db9c7`.
+Actual six-role reviews completed at 03:47:10, 03:48:01 and 03:49:01 UTC. Kronos
+used 128 contiguous candles including the repaired minute; the Master Desk
+visibly shows matching forecasts, role reports and rejection reasons. The first
+review's full composite was rejected for mixed Qwen direction; later moves were
+below the fixed cost threshold. Do not force trades to obtain acceptance.
+
+Live-check repairs: bounded Windows status replacement retry (not order/inference
+retry), sanitized failure diagnostics, compact model response generation without
+increasing the 768-token budget. Earlier failed/cancelled reviews and experiments
+remain. They cannot be laundered into matching-code shadow acceptance.
+Independent review also fixed exact replay-decision binding and current-source
+fault checks immediately before dispatch. See report for tests and limitations.
+
+Next: inspect capture finalization and run native quote replay using the current
+frozen decisions. Require a nonempty, flat, uncensored full-composite result before
+requesting fresh combined account preview/local arming. More observations may be
+necessary; zero candidates is not a software reason to relax the policy. Maintain
+the separate 15-session research/holdout requirements; no campaign rerun or new
+eligible-session assertion was made during this buildout. Continuous recorder
+rotation/reconnect and automatic strategy synthesis/promotion remain follow-ups.
+
+The local viewer is at http://127.0.0.1:18772/. The research observer runs via
+the optional environment; log files end in `combined-advisory-v7-out.log` and
+`combined-advisory-v7-error.log`. Preserve the running collector. To start the
+future combined Practice preview, first stop the separate advisory/collector
+after they finish; the new runner must own its one shared market connection.
+
 ## Depth-aware Qwen + earlier-session history verified - October 12, 2026, 16:22 HST
 
 Current branch: `codex/tradingagents-supervisor`, this repair follows `1bc34e8`.

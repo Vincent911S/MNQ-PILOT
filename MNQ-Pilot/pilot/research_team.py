@@ -70,7 +70,16 @@ def atomic_status(path, value):
     temp = path.with_name(path.name+'.'+uuid.uuid4().hex+'.tmp')
     try:
         write_json(temp, value)
-        os.replace(temp, path)
+        # Windows readers (including the dashboard) briefly deny delete-sharing.
+        # Retry only publishing these same status bytes, never a model/broker call.
+        for attempt in range(6):
+            try:
+                os.replace(temp, path)
+                break
+            except PermissionError as exc:
+                if os.name != 'nt' or getattr(exc, 'winerror', None) not in (5, 32, 33) or attempt == 5:
+                    raise
+                time.sleep(.025 * 2**attempt)
     finally:
         if temp.exists():
             temp.unlink()
@@ -127,7 +136,7 @@ def run_cycle(root, packet, adapter=None, *, limits=TeamLimits(), guard=None):
     """One explicit bounded cycle, with durable dispatch reservations and no retry."""
     live = packet.get('scope') == 'live_advisory'
     if live:
-        from .research_live import LIVE_METHOD, LIVE_ROLES, LiveLimits, live_prompt
+        from .research_live import LIVE_METHOD, LIVE_ROLES, LiveLimits, live_prompt, live_output_schema
         if not isinstance(limits, LiveLimits) or guard is None:
             raise ValueError('Live advisory requires its own budget and freshness guard')
     elif packet.get('scope') != 'post_run_research' or not isinstance(limits, TeamLimits):
@@ -187,12 +196,17 @@ def run_cycle(root, packet, adapter=None, *, limits=TeamLimits(), guard=None):
             doc['status'], node['status'] = 'running', 'running'
             node['started_at'] = datetime.now(timezone.utc).isoformat()
             atomic_status(run/'status.json', doc)
-            raw = adapter.generate(prompt, schema=SCHEMA, deadline_seconds=min(remaining, limits.call_seconds),
+            raw = adapter.generate(prompt, schema=live_output_schema(SCHEMA) if live else SCHEMA,
+                                   deadline_seconds=min(remaining, limits.call_seconds),
                                    max_response_bytes=16_384, num_predict=limits.output_tokens_per_call)
             write_json(run/(node['id']+'-response.json'), raw)
             if guard:
                 guard(packet)
             output = checked_output(raw, packet['evidence_ids'])
+            if live and (len(output['summary']) > 400 or len(output['evidence_ids']) > 4 or
+                         any(len(output[k]) > 2 or any(len(v)>100 for v in output[k])
+                             for k in ('uncertainties','next_tests'))):
+                raise ValueError('Live response exceeds compact output schema')
             node.update(status='completed', summary=output['summary'], output=output,
                         evidence_ids=output['evidence_ids'], uncertainties=output['uncertainties'],
                         completed_at=datetime.now(timezone.utc).isoformat())
@@ -214,6 +228,20 @@ def run_cycle(root, packet, adapter=None, *, limits=TeamLimits(), guard=None):
     except Exception as exc:
         doc.update(status='blocked' if isinstance(exc, FileExistsError) else 'failed',
                    reason='Research stopped: '+type(exc).__name__)
+        # Known local validation codes only. Never persist arbitrary provider text.
+        known_failures = {
+            'Model output was truncated before completion':'MODEL_OUTPUT_TRUNCATED',
+            'Local model context/output budget exceeded':'MODEL_CONTEXT_BOUND',
+            'Research prompt byte bound exceeded':'PROMPT_BYTE_BOUND',
+            'Research cycle deadline exhausted':'CYCLE_DEADLINE',
+            'Oversized model output':'MODEL_OUTPUT_SIZE_BOUND',
+            'Invalid research stance/summary':'INVALID_MODEL_STANCE_OR_SUMMARY',
+            'Research output cites unavailable evidence':'INVALID_MODEL_EVIDENCE_REFERENCE',
+            'Invalid bounded research output list':'INVALID_MODEL_LIST',
+            'Research output contains unknown/missing fields':'INVALID_MODEL_SCHEMA',
+        }
+        doc['failure_code'] = ('INVALID_MODEL_JSON' if isinstance(exc,json.JSONDecodeError)
+                               else known_failures.get(str(exc),type(exc).__name__))
         if live:
             from .research_live import AdvisoryUnavailable
             if isinstance(exc, AdvisoryUnavailable):
@@ -237,6 +265,8 @@ def team_document(root, now=None):
              'model': None, 'budgets': {}, 'history': []}
     from .research_live import automatic_document
     empty['automatic'] = automatic_document(root, now)
+    from .combined_shadow import status_document
+    empty['combined_shadow'] = status_document(root)
     if not folder.exists():
         return empty
     try:
@@ -277,6 +307,7 @@ def team_document(root, now=None):
         if scope == 'live_advisory' and now > utc(packet['expires_at']):
             doc.update(status='stale', proposal=None, reason='Advisory evidence expired; reports retained for inspection')
         doc['automatic'] = automatic_document(root, now)
+        doc['combined_shadow'] = status_document(root)
         if scope == 'live_advisory' and (doc['automatic'].get('status') not in ('reviewing', 'cooldown')
                 or doc['automatic'].get('source_fresh') is not True
                 or doc['automatic'].get('source') != [packet['market']['source'].get(k)

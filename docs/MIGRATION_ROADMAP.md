@@ -1,5 +1,24 @@
 # MNQ PILOT migration roadmap
 
+## Combined research-to-Practice continuation - October 12, 2026
+
+The approved Kronos/Qwen composite and separate disarmed Practice buildout are
+implemented. Typed model evidence reaches the deterministic decision layer,
+unchanged account risk and existing order manager; no LLM has broker access.
+Nautilus evaluates three frozen variants from forward-recorded decisions.
+Completed-startup-candle repair removes the partial-minute seam without rewriting
+capture evidence. The Master Desk shows matching forecast/decision/native status.
+
+Actual Kronos inference and native simulation run on Windows; the first fresh
+combined market-only capture is being verified. Next gates: finalized native
+replay of real forward decisions, review of an uncensored nonempty composite,
+fresh combined account preview and exact local Practice approval. Do not force
+a candidate, relax limits or treat a zero-trade sample as execution acceptance.
+The distinct-session research minimum, unseen evaluation and explicit promotion
+remain separate requirements. Internet discovery is a bounded proposal queue;
+automatic strategy synthesis/training and continuous capture rotation remain
+follow-up work. [Design and operating procedure](COMBINED-SHADOW.md).
+
 ## Depth/context repair - October 12, 2026
 
 Repaired research depth timing and complete-message publication, including live

@@ -44,11 +44,11 @@ def baseline_fingerprint(preflight):
     return digest({key: preflight[key] for key in ('account', 'contract', 'session_orders', 'session_trades')})
 
 
-def validate_start_approval(manifest_path, manifest):
+def validate_start_approval(manifest_path, manifest, policy_type=PracticePolicy):
     """Revalidate after interactive/network waits; never carry stale consent forward."""
     if json.loads(manifest_path.read_text()) != manifest:
         raise PracticeFault('Local approval changed; restart and review required')
-    policy = PracticePolicy(**manifest['policy'])
+    policy = policy_type(**manifest['policy'])
     if not policy.approved or not policy.prior_review_complete:
         raise PracticeFault('Review and exact test approval required before execution')
     if manifest['source_sha256'] != source_hashes():
@@ -250,6 +250,12 @@ class CandidateRun:
         self.candidate_state[candidate_id] = {'status': 'blocked', 'last_reason': reason}
         self.event('entry_blocked', candidate_id=candidate_id, reason=reason)
 
+    def plan_entry(self, signal, at):
+        return entry_plan(self.policy, signal, self.feed.snapshot(), self.path, at)
+
+    def poll_decisions(self, at):
+        """Legacy candidates are synchronous; optional isolated runners override."""
+
     def evaluate_signals(self, signals, t):
         if getattr(self.market, 'closed_batch', False):
             for spec in self.specs:
@@ -271,7 +277,7 @@ class CandidateRun:
                 session_check(t)
                 if not self.cfg.entry_allowed(t):
                     raise PracticeFault('Configured entry window or blackout')
-                eligible[cid] = entry_plan(self.policy, signal, self.feed.snapshot(), self.path, t)
+                eligible[cid] = self.plan_entry(signal, t)
                 by_id[cid] = signal
             except ValueError as error:
                 self.blocked(cid, gate_reason(error))
@@ -306,7 +312,7 @@ class CandidateRun:
         if abs(snapshot['account']['balance'] - self.account['balance']) > .01:
             raise PracticeFault('Unexplained balance change before entry')
         try:
-            plan = entry_plan(self.policy, signal, self.feed.snapshot(), self.path, self.clock())
+            plan = self.plan_entry(signal, self.clock())
         except ValueError as error:
             # Normal pre-intent quote/age drift rejects this signal only. After
             # ownership/intent is set, all uncertainty still halts as before.
@@ -324,7 +330,7 @@ class CandidateRun:
             session_check(self.clock())
             if not self.cfg.entry_allowed(self.clock()):
                 raise PracticeFault('Entry window changed')
-            if entry_plan(self.policy, signal, self.feed.snapshot(), self.path, self.clock()) != plan:
+            if self.plan_entry(signal, self.clock()) != plan:
                 raise PracticeFault('Risk plan changed')
         self.api.before_entry = before_entry
         # Active identity is durable before dispatch; uncertain outcomes
@@ -597,6 +603,7 @@ class CandidateRun:
                 if self.readbacks.pending and self.monotonic() - self.readbacks.requested_at > 10:
                     raise PracticeFault('Account readback deadline exceeded')
                 self.drain_events()
+                self.poll_decisions(self.clock())
                 if self.stop_requested:
                     cleanup_deadline = cleanup_deadline or self.monotonic() + 120
                     if (not self.readbacks.pending and not self.active and not self.orders and
@@ -664,21 +671,29 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--prepare', action='store_true')
     parser.add_argument('--team', action='store_true', help='Separate approved three-candidate experiment')
+    parser.add_argument('--learned', action='store_true', help='Separate Kronos/flow/Qwen Practice experiment')
     parser.add_argument('--overnight', action='store_true', help='Approved bounded six-attempt/six-hour Practice profile; requires --team')
     parser.add_argument('--execute', action='store_true')
     parser.add_argument('--preview-seconds', type=int, default=60)
     args = parser.parse_args(argv)
+    if args.learned and (args.team or args.overnight):
+        parser.error('Learned Practice uses its own standard envelope')
+    policy_type = PracticePolicy
+    if args.learned:
+        from .combined_practice_policy import CombinedPracticePolicy
+        policy_type = CombinedPracticePolicy
     if args.overnight and not args.team:
         parser.error('Overnight profile requires --team')
     if not 60 <= args.preview_seconds <= 1200 or (args.execute and args.preview_seconds != 60):
         parser.error('Preview duration must be 60–1200 seconds and cannot override execution limits')
     REPORTS.mkdir(parents=True, exist_ok=True)
-    manifest_path = REPORTS/('candidate-overnight-manifest.json' if args.overnight else
+    manifest_path = REPORTS/('candidate-combined-manifest.json' if args.learned else
+                           'candidate-overnight-manifest.json' if args.overnight else
                            'candidate-team-manifest.json' if args.team else 'candidate-manifest.json')
     if args.prepare:
         previous = json.loads((ROOT/'reports'/'practice-certification'/'smoke-manifest.json').read_text())
-        policy = PracticePolicy(previous['account_id'], previous['account_name'], previous['contract_id'],
-                                experiment='three-candidate' if args.team else 'single-band',
+        policy = policy_type(previous['account_id'], previous['account_name'], previous['contract_id'],
+                                experiment='combined-learned-v1' if args.learned else 'three-candidate' if args.team else 'single-band',
                                 test_profile='overnight-v1' if args.overnight else 'standard',
                                 max_entries=6 if args.overnight else 3, duration_minutes=360 if args.overnight else 120)
         write_once(manifest_path, {'policy': asdict(policy), 'source_sha256': source_hashes(),
@@ -687,16 +702,26 @@ def main(argv=None):
         return 0
     journal = feed = api = None
     try:
+        def validate_approval(full_review=False):
+            validate_start_approval(manifest_path, manifest, policy_type)
+            if args.learned:
+                from .combined_practice_setup import validate_activation
+                validate_activation(ROOT, manifest, full=full_review)
         manifest = json.loads(manifest_path.read_text())
-        policy = PracticePolicy(**manifest['policy'])
+        policy = policy_type(**manifest['policy'])
         if (policy.experiment == 'three-candidate') != args.team:
             raise PracticeFault('Launcher and approved candidate scope differ')
         if (policy.test_profile == 'overnight-v1') != args.overnight:
             raise PracticeFault('Launcher and approved test profile differ')
         if args.execute:
-            validate_start_approval(manifest_path, manifest)
+            validate_approval(full_review=True)
         else:
             policy = replace(policy, approved=False)
+        if args.learned:
+            from .combined_practice_setup import runtime_preflight
+            runtime_preflight(ROOT)
+            if (ROOT/'reports/research-team/automatic-owner.json').exists():
+                raise PracticeFault('Stop automatic advisory before starting shared-feed Practice')
         retained_runs(REPORTS, policy.account_id)
         journal = RunJournal(REPORTS, policy, 'execute' if args.execute else 'preview')
         plan = {'policy': asdict(policy), 'version': VERSION,
@@ -710,7 +735,7 @@ def main(argv=None):
         api = CandidateClient(username, key, policy)
         del username, key
         if args.execute:
-            validate_start_approval(manifest_path, manifest)
+            validate_approval()
         preflight = collect_preflight(api, policy.account_id)
         policy.account([preflight['account']])
         fingerprint = baseline_fingerprint(preflight)
@@ -729,19 +754,23 @@ def main(argv=None):
                          if r['run_id'] != journal.path.name]
         path = account_path(previous_runs, balance, now())
         specs, _ = load_candidates(ROOT/'config'/'forward-shortlist.json')
-        if any(s not in specs for s in policy.specs):
+        if not args.learned and any(s not in specs for s in policy.specs):
             raise PracticeFault('Candidate set differs from the frozen shortlist')
         spec = policy.specs[0]
         cfg = paper_config(Config(**json.loads((ROOT/'config'/'forward-settings.json').read_text())), 'all', 'scalp')
         cfg.validate()
         if args.execute:
-            validate_start_approval(manifest_path, manifest)
+            validate_approval()
             scope = 'TEAM' if args.team else 'CANDIDATE'
             phrase = f'APPROVE {scope} {policy.account_id} FIVE TO TEN MNQ'
             if args.overnight:
                 phrase = f'APPROVE OVERNIGHT TEAM {policy.account_id} SIX ATTEMPTS SIX HOURS'
+            if args.learned:
+                phrase = f'APPROVE COMBINED {policy.account_id} FIVE TO TEN MNQ'
             print('Practice:', policy.account_id, policy.account_name)
-            if args.team:
+            if args.learned:
+                print('Kronos + observed flow + Qwen, BOTH directions. Native shadow reviewed; no profitability certification.')
+            elif args.team:
                 print('MNQZ6: Band 2.5R SHORT, EMA30 BOTH, Channel10 SHORT; one account entry owner.')
                 print('Opposing eligible signals skip; agreeing signals prioritize Band > EMA > Channel.')
                 print('Historical bootstrap requests 90 minutes; no historical/catch-up entries.')
@@ -758,18 +787,28 @@ def main(argv=None):
             if input('Type ' + phrase + ': ').strip() != phrase:
                 raise PracticeFault('Local confirmation not supplied')
             # Interactive delay cannot carry stale preflight permission forward.
-            validate_start_approval(manifest_path, manifest)
+            validate_approval()
             fresh = collect_preflight(api, policy.account_id)
             if baseline_fingerprint(fresh) != fingerprint or any(i != 'SESSION_ACTIVITY_REQUIRES_RISK_BASELINE_RECONCILIATION' for i in fresh['issues']):
                 raise PracticeFault('Account changed after consent')
-            validate_start_approval(manifest_path, manifest)
-        feed = CandidateFeed(api, policy.contract_id)
+            validate_approval()
+        run_type = CandidateRun
+        run_options = {}
+        if args.learned:
+            from .combined_practice_feed import SharedCaptureFeed
+            from .combined_practice_run import CombinedPracticeRun
+            feed = SharedCaptureFeed(api, preflight['contract'], ROOT,
+                seconds=(policy.duration_minutes*60+180 if args.execute else args.preview_seconds+180))
+            run_type = CombinedPracticeRun
+            run_options = {'root':ROOT}
+        else:
+            feed = CandidateFeed(api, policy.contract_id)
         feed.start()
-        run = CandidateRun(api, policy, journal, feed, cfg, spec, path, balance,
-                           execute=args.execute, preview_seconds=args.preview_seconds)
+        run = run_type(api, policy, journal, feed, cfg, spec, path, balance,
+                           execute=args.execute, preview_seconds=args.preview_seconds, **run_options)
         print('Practice', 'EXECUTION' if args.execute else 'READ-ONLY PREVIEW', 'started. Evidence:', journal.path, flush=True)
         if args.execute:
-            run.validate_approval = lambda: validate_start_approval(manifest_path, manifest)
+            run.validate_approval = validate_approval
         result = run.run()
         write_once(journal.path/'REVIEW.json', review_runs(retained_runs(REPORTS, policy.account_id)))
         print('Result:', result['status'], '; evidence retained:', journal.path)

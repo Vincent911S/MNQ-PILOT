@@ -1262,6 +1262,51 @@
     row.append(name, detail); parent.append(row);
   }
 
+  function renderCombinedShadow(team) {
+    const panel = byId('desk-combined-shadow');
+    if (!panel) return;
+    panel.replaceChildren();
+    if (!teamIsCurrent() || !team) return;
+    const shadow = team.combined_shadow;
+    if (!shadow || typeof shadow !== 'object') return;
+    const state = statusOf(shadow);
+    const age = Date.now() - Date.parse(shadow.at || '');
+    const stale = state === 'decisions_recorded' && !(age >= 0 && age < 5 * 60 * 1000);
+    teamDetail(panel, 'Combined shadow', state === 'ready'
+      ? 'Native preflight ready only · no shadow decision recorded · orders disabled'
+      : `${statusLabel(state)} · ${stale ? 'stale retained research' : 'retained research'} · orders disabled`);
+    if (shadow.orders_enabled !== false) {
+      teamDetail(panel, 'Integrity', 'Order-disabled evidence could not be verified; no decision displayed.');
+      return;
+    }
+    if (state !== 'decisions_recorded') {
+      teamDetail(panel, 'Path', 'Kronos forecast → Qwen evidence → Decision → Risk → Nautilus SIM → Execution disabled');
+      if (shadow.reason) teamDetail(panel, 'Availability', shadow.reason);
+      return;
+    }
+    const forecast = shadow.kronos || {};
+    const forecastMove = Number(forecast.mean_predicted_close) - Number(forecast.last_close);
+    const move = Number.isFinite(forecastMove) && hasValue(forecast.mean_predicted_close) && hasValue(forecast.last_close)
+      ? ` · mean move ${numberLabel(forecastMove)} pts / ${numberLabel(forecast.horizon_minutes, 0)} min` : '';
+    teamDetail(panel, 'Kronos forecast', `${statusLabel(forecast)}${move} · ${asArray(forecast.paths).length} paths · available ${forecast.available_at ? timeLabel(forecast.available_at) : 'unknown'}`);
+    const sameReview = shadow.team_run && team.run_id && shadow.team_run === team.run_id;
+    teamDetail(panel, 'Qwen evidence', sameReview
+      ? `${statusLabel(team.status)} · manager ${team.proposal && team.proposal.stance || 'no proposal'} · one shared model, not independent approval`
+      : 'Matching Qwen cycle not shown here; retained decision does not prove a current review');
+    const decisions = asArray(shadow.decisions);
+    decisions.forEach(decision => {
+      const name = String(decision.variant || 'variant').replaceAll('_', ' ');
+      const verdict = decision.status === 'candidate' ? 'recorded shadow candidate' : 'rejected';
+      teamDetail(panel, `Decision · ${name}`, `${verdict} · ${decision.reason || 'reason unavailable'} · no current executable signal`);
+    });
+    if (!decisions.length) teamDetail(panel, 'Decision', 'No variant decisions recorded');
+    const recordedAt = shadow.at ? timeLabel(shadow.at) : 'unknown time';
+    teamDetail(panel, 'Risk → Execution', `Recorded ${recordedAt} · existing limits retained · broker orders disabled`);
+    teamDetail(panel, 'Nautilus SIM', shadow.nautilus && shadow.nautilus.status === 'awaiting_future_quote_replay'
+      ? 'Awaiting future quote replay · no simulated fill result yet'
+      : `${statusLabel(shadow.nautilus)} · simulation only`);
+  }
+
   function renderTeamReport(node) {
     const inspector = byId('desk-team-inspector');
     const body = byId('desk-team-inspector-body'); body.replaceChildren();
@@ -1295,6 +1340,7 @@
     byId('desk-team-inspector').hidden = true;
     const team = current ? model.researchTeam : null;
     renderLiveOverview(team);
+    renderCombinedShadow(team);
     compactStatus(byId('desk-team-status'), team && team.status || (current ? 'unavailable' : 'detached'));
     if (team && team.scope === 'live_advisory' && team.automatic) {
       const service = team.automatic;

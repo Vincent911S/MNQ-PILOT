@@ -71,6 +71,26 @@ class LiveResearchTests(unittest.TestCase):
         self.doc['candles'][0]['complete'] = False
         with self.assertRaises(ValueError): self.packet()
 
+    def test_live_generation_schema_is_compact_without_increasing_tokens(self):
+        model=Model();schemas=[];original=model.generate
+        def generate(*args,**kwargs):
+            schemas.append(kwargs['schema'])
+            self.assertEqual(kwargs['num_predict'],768)
+            return original(*args,**kwargs)
+        model.generate=generate
+        run=run_cycle(self.root,self.packet(),model,limits=LiveLimits(),guard=lambda packet:None)
+        self.assertEqual(read_json(run/'status.json')[0]['status'],'completed')
+        self.assertEqual(schemas[0]['properties']['summary']['maxLength'],400)
+        self.assertEqual(schemas[0]['properties']['uncertainties']['maxItems'],2)
+
+    def test_oversized_live_response_cannot_become_manager_proposal(self):
+        model=Model();original=model.generate
+        model.generate=lambda *args,**kwargs:{**original(*args,**kwargs),'summary':'x'*401}
+        run=run_cycle(self.root,self.packet(),model,limits=LiveLimits(),guard=lambda packet:None)
+        status=read_json(run/'status.json')[0]
+        self.assertEqual(status['status'],'failed');self.assertIsNone(status['proposal'])
+        self.assertTrue((run/'market-response.json').exists())
+
     def test_independent_analysts_and_actual_debate_context(self):
         packet = self.packet()
         prior = [{'role': 'market', 'output': {'summary': 'sentinel_prior_report'}}]

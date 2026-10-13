@@ -173,6 +173,35 @@ test('research team remains a current post-run view and detaches from archive fr
   assert.doesNotMatch(historical.getElement('desk-output').textContent,/saved-1/);
 });
 
+test('combined shadow preflight and retained decisions never appear as executable orders',async()=>{
+  const base={schema_version:1,status:'completed',scope:'live_advisory',controls_trading:false,
+    run_id:'qwen-cycle-1',nodes:[],proposal:{stance:'bullish'},automatic:{},packet:null};
+  const ready=await boot({supervision:disabled,team:{...base,combined_shadow:{status:'ready',orders_enabled:false}}});
+  const readyText=renderedText(ready.getElement('desk-combined-shadow'));
+  assert.match(readyText,/Native preflight ready only/);
+  assert.match(readyText,/orders disabled/);
+  assert.doesNotMatch(readyText,/shadow candidate/);
+  const shadow={status:'decisions_recorded',orders_enabled:false,at:'2026-10-11T01:00:00Z',
+    team_run:'qwen-cycle-1',kronos:{status:'completed',last_close:25000,mean_predicted_close:25003,
+      horizon_minutes:5,paths:[[1],[2],[3],[4]],available_at:'2026-10-11T00:59:00Z'},
+    nautilus:{status:'awaiting_future_quote_replay'},decisions:[
+      {variant:'kronos',status:'candidate',reason:'SHADOW_ONLY'},
+      {variant:'kronos_flow',status:'rejected',reason:'FLOW_DEPTH_UNAVAILABLE'}]};
+  const page=await boot({supervision:disabled,team:{...base,combined_shadow:shadow}});
+  const text=renderedText(page.getElement('desk-combined-shadow'));
+  assert.match(text,/stale retained research · orders disabled/);
+  assert.match(text,/mean move 3/);
+  assert.match(text,/manager bullish · one shared model, not independent approval/);
+  assert.match(text,/recorded shadow candidate · SHADOW_ONLY · no current executable signal/);
+  assert.match(text,/rejected · FLOW_DEPTH_UNAVAILABLE/);
+  assert.match(text,/Awaiting future quote replay · no simulated fill result yet/);
+  assert.match(text,/Risk → Execution.*broker orders disabled/);
+  const archive=await boot({supervision:disabled,team:{...base,combined_shadow:shadow},mode:'archive'});
+  assert.equal(renderedText(archive.getElement('desk-combined-shadow')),'');
+  const mismatched=await boot({supervision:disabled,team:{...base,run_id:'other-cycle',combined_shadow:shadow}});
+  assert.match(renderedText(mismatched.getElement('desk-combined-shadow')),/Matching Qwen cycle not shown here/);
+});
+
 test('research team missing model and endpoint failure are accurately labeled',async()=>{
   const blocked={schema_version:1,status:'blocked',scope:'post_run_research',controls_trading:false,
     packet:null,nodes:[{id:'forecast',title:'Kronos analyst',status:'missing',summary:'No forecast evidence'},

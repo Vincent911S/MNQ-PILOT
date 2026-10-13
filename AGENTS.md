@@ -1,5 +1,29 @@
 # MNQ PILOT engineering instructions
 
+## Combined Practice buildout approval - October 12, 2026
+
+The user approves the full isolated Practice execution buildout for Kronos and
+the Qwen analyst team. Their typed inputs feed a deterministic decision agent,
+then unchanged account risk checks and the existing broker execution manager.
+LLMs have no broker tools. Keep combined shadow evidence and explicit local
+account/contract arming gates; existing manifests cannot arm the new strategy.
+Preserve account history, limits, one owner and uncertain-outcome stops. The user
+also approves a single completed-history fetch after the startup candle closes
+to repair its partial live counterpart, with immutable availability provenance.
+The user independently disabled Smart App Control; the agent did not change OS
+security settings. Native import must still be checked, never assumed.
+
+## Combined learned shadow approval - October 12, 2026
+
+The user approves integrating Kronos, Qwen and Nautilus toward Practice trading,
+testing the combined strategy in shadow first and retaining existing risk limits.
+Implement the frozen research protocol in `docs/COMBINED-SHADOW.md`, including
+bounded public strategy discovery and retained candidate/ablation evidence.
+Internet claims and model outputs cannot automatically change active policies,
+risk, weights or broker behavior. Keep orders disabled; native simulation and
+independent shadow evaluation precede exact local Practice arming. Do not bypass
+Windows application-control protections to make optional research dependencies run.
+
 ## Continuous advisory display approval - October 12, 2026
 
 The user approves continuous local Qwen monitoring and a compact market/agent

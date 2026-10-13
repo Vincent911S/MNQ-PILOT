@@ -134,6 +134,16 @@ class ResearchTeamTests(unittest.TestCase):
         self.assertIn('prior_unvalidated_research_proposal', second.calls[-1])
         self.assertEqual(team_document(self.root)['status'], 'completed')
 
+    def test_failure_codes_explain_local_bounds_without_leaking_exception_text(self):
+        for message,code in [('Model output was truncated before completion','MODEL_OUTPUT_TRUNCATED'),
+                             ('private provider diagnostic must not be copied','ValueError')]:
+            fake=FakeModel()
+            fake.generate=lambda *a,**k: (_ for _ in ()).throw(ValueError(message))
+            run=run_cycle(self.root,self.packet,fake)
+            status,_=read_json(run/'status.json')
+            self.assertEqual(status['failure_code'],code)
+            self.assertNotIn(message,(run/'status.json').read_text())
+
     def test_unknown_action_fields_and_false_citations_rejected(self):
         output = FakeModel().generate('')
         for change in ({'place_order': True}, {'evidence_ids': ['invented']}, {'uncertainties': []}):

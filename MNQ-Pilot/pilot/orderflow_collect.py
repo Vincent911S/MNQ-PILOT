@@ -126,7 +126,7 @@ class CaptureProtocol:
         return result
 
 
-def capture(client, output, *, seconds=1800, max_events=1_000_000, connect=None):
+def capture(client, output, *, seconds=1800, max_events=1_000_000, connect=None, stop_event=None, observer=None):
     if type(seconds) is not int or not 10 <= seconds <= 21600:
         raise ValueError('Capture duration must be 10..21600 seconds')
     if type(max_events) is not int or not 1 <= max_events <= 2_000_000:
@@ -144,6 +144,7 @@ def capture(client, output, *, seconds=1800, max_events=1_000_000, connect=None)
     reason = 'setup_failed'
     digest = hashlib.sha256()
     protocol = None
+    bridge = None
     try:
         import websocket
         contract = client.select_mnq()
@@ -152,7 +153,11 @@ def capture(client, output, *, seconds=1800, max_events=1_000_000, connect=None)
         print('Loading bounded earlier-session candle context; no orders.', flush=True)
         context = capture_context(client, contract, output)
         print('Earlier-session context:', context['status'], flush=True)
+        from .research_history_bridge import BridgeWorker
+        bridge = BridgeWorker(client, contract, connection, output)
         protocol = CaptureProtocol(contract['id'], connection, clock)
+        if observer is not None:
+            observer.bind(protocol)
         socket = (connect or websocket.create_connection)(MARKET_URL,
                   header={'Authorization': 'Bearer ' + client.token}, timeout=1, enable_multithread=True)
         socket.send('{"protocol":"json","version":1}\x1e')
@@ -163,6 +168,8 @@ def capture(client, output, *, seconds=1800, max_events=1_000_000, connect=None)
         with (output/'receipts.jsonl').open('xb') as handle:
             print('Order-flow capture started. Market data only; no orders.', flush=True)
             while time.monotonic()-start < seconds:
+                if stop_event is not None and stop_event.is_set():
+                    reason = 'owner_stop'; break
                 if count >= max_events:
                     reason = 'event_limit'; break
                 if time.monotonic()-start >= 15 and not protocol.ready:
@@ -197,12 +204,15 @@ def capture(client, output, *, seconds=1800, max_events=1_000_000, connect=None)
                                                     'arguments': [contract['id']]})+'\x1e')
                         continue
                     rows = protocol.accept(message)
+                    bridge.observe(rows)
                     if count+len(rows) > max_events:
                         reason = 'event_limit_before_atomic_batch'
                         break
                     for row in rows:
                         raw_row = (json.dumps(row, allow_nan=False, separators=(',', ':'))+'\n').encode()
                         handle.write(raw_row); digest.update(raw_row); count += 1
+                    if observer is not None:
+                        observer.capture(rows)
                     if time.monotonic()-flush >= 1:
                         handle.flush(); os.fsync(handle.fileno()); flush = time.monotonic()
                 if reason == 'event_limit_before_atomic_batch':
@@ -214,6 +224,8 @@ def capture(client, output, *, seconds=1800, max_events=1_000_000, connect=None)
         # Never retain provider exception text or credentials.
         reason = 'capture_fault_' + type(error).__name__
     finally:
+        if bridge:
+            bridge.close()
         if socket:
             try:
                 socket.close()

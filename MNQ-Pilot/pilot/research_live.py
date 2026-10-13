@@ -28,6 +28,19 @@ class AdvisoryUnavailable(ValueError):
     """Known invalidated observation; next fresh snapshot may be reviewed."""
 
 
+def live_output_schema(schema):
+    """Constrain verbose JSON at generation; retain the existing 768-token budget."""
+    value = copy.deepcopy(schema)
+    props = value['properties']
+    props['summary'].update(minLength=1, maxLength=400)
+    for key in ('uncertainties','next_tests'):
+        props[key].update(minItems=1,maxItems=2)
+        props[key]['items'].update(minLength=1,maxLength=100)
+    props['evidence_ids'].update(minItems=1,maxItems=4)
+    props['evidence_ids']['items'].update(minLength=1,maxLength=40)
+    return value
+
+
 @dataclass(frozen=True)
 class LiveLimits:
     calls_per_day: int = 8640
@@ -91,8 +104,10 @@ def live_prompt(role, packet, prior):
         'If historical_context is available/partial, use its earlier-session OHLCV summary '
         'for broader price structure and distinguish it from the recent tape. Missing historical '
         'minutes remain gaps; never infer historical depth, classified flow or exact session VWAP from OHLCV. '
-        'Cite only IDs in evidence_ids. Return the exact JSON schema; summary under 100 words; '
-        '1-3 short uncertainties and next_tests. Use unknown or no_proposal when appropriate.\n'+
+        'Cite 1-4 IDs from evidence_ids. Return only the JSON schema. Summary: at most '
+        '50 words and 400 characters. Give 1-2 uncertainties and 1-2 next_tests, each '
+        'under 100 characters. Be concise; do not list every metric or repeat numbers. '
+        'Use unknown or no_proposal when appropriate.\n'+
         json.dumps({'evidence': public_packet(packet), 'earlier_reports': earlier},
                    allow_nan=False, ensure_ascii=False, separators=(',', ':'))+'\n/no_think')
 
@@ -176,9 +191,10 @@ def freeze_packet(doc, folder, now):
 
 class AdvisoryService:
     """One receipt reader and one serial inference worker; newest snapshot wins."""
-    def __init__(self, root, adapter, repository=None):
+    def __init__(self, root, adapter, repository=None, *, combined=None):
         from .orderflow_service import WorkspaceRepository
         self.root, self.adapter = Path(root), adapter
+        self.combined = combined
         self.folder = self.root/'reports'/'research-team'
         self.folder.mkdir(parents=True, exist_ok=True)
         self.repository = repository or WorkspaceRepository(self.root/'reports')
@@ -192,20 +208,30 @@ class AdvisoryService:
         self.last_start = utc(self.state['last_started_at']) if self.state.get('last_started_at') else None
         self.last_key = self.state.get('last_evidence_key')
 
-    def guard(self, packet):
-        now = datetime.now(timezone.utc)
+    def guard(self, packet, *, now=None):
+        now = now or datetime.now(timezone.utc)
         with self.mutex:
             latest = copy.deepcopy(self.latest)
         if self.stop.is_set() or not eligible(latest, now) or now >= utc(packet['expires_at']):
             raise AdvisoryUnavailable('Advisory stopped or evidence expired')
         if source_key(latest) != source_key({'source': packet['market']['source']}):
             raise AdvisoryUnavailable('Advisory source changed')
+        if self.combined:
+            liquidity = latest.get('liquidity', {})
+            if (latest.get('coverage', {}).get('contiguous') is not True or
+                    liquidity.get('status') != 'ready' or liquidity.get('first_fault') or
+                    liquidity.get('recovery', {}).get('required') is True):
+                raise AdvisoryUnavailable('Combined market continuity or depth no longer ready')
 
     def execute(self, packet):
         from .research_team import run_cycle
         try:
+            if self.combined:
+                packet = self.combined.forecast(packet)
             run = run_cycle(self.root, packet, self.adapter, limits=LiveLimits(), guard=self.guard)
             result = read_json(run/'status.json')[0]
+            if self.combined:
+                self.combined.finish(packet, run)
             if result['status'] not in ('completed', 'cancelled'):
                 self.failure = 'Review stopped; inspect retained evidence before restarting'
         except Exception as exc:
@@ -239,6 +265,8 @@ class AdvisoryService:
                 context, hashes = load_context(runs[0][0], doc['source']['contract_id'], now)
                 packet['historical_context'] = context
                 packet['source_hashes'].update(hashes)
+                if self.combined:
+                    packet = self.combined.prepare(packet, doc, runs[0][0], now)
                 self.last_start, self.last_key = now, key
                 self.state.update(last_started_at=now.isoformat(), last_evidence_key=key)
                 # Persist dispatch identity before starting; restart cannot repeat it.
@@ -271,6 +299,13 @@ class AdvisoryService:
             pass
         except Exception as exc:
             self.failure = 'Automatic advisory stopped: '+type(exc).__name__
+            # Retain location/error codes, never exception text, locals or credentials.
+            import traceback
+            write_json(self.folder/('service-failure-'+uuid.uuid4().hex+'.json'), {
+                'at':datetime.now(timezone.utc).isoformat(), 'type':type(exc).__name__,
+                'winerror':getattr(exc,'winerror',None), 'errno':getattr(exc,'errno',None),
+                'frames':[{'file':Path(f.filename).name,'function':f.name,'line':f.lineno}
+                          for f in traceback.extract_tb(exc.__traceback__)], 'controls_trading':False})
         finally:
             self.stop.set()
             if self.worker:
@@ -299,6 +334,7 @@ def main():
     actions = parser.add_mutually_exclusive_group(required=True)
     actions.add_argument('--start', action='store_true')
     actions.add_argument('--stop', action='store_true')
+    parser.add_argument('--combined-shadow', action='store_true')
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     if args.stop:
@@ -309,10 +345,18 @@ def main():
         print('Stop requested; any current call finishes within its bounded timeout. No trading action.')
         return
     from .research_team_model import LocalTeamModel
+    combined = None
+    if args.combined_shadow:
+        from .combined_shadow import preflight, CombinedShadow
+        result = preflight(root)
+        if result['status'] != 'ready':
+            print('Combined shadow blocked by optional-runtime preflight; evidence retained. No orders.')
+            return
+        combined = CombinedShadow(root)
     # `python -m` executes this file as __main__. Always construct the canonical
     # service so its limits/exceptions have the same identity as run_cycle imports.
     from .research_live import AdvisoryService as CanonicalService
-    CanonicalService(root, LocalTeamModel()).serve()
+    CanonicalService(root, LocalTeamModel(), combined=combined).serve()
 
 
 if __name__ == '__main__':

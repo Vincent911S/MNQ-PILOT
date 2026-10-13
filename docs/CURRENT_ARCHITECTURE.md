@@ -1,5 +1,33 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Combined learned shadow and isolated Practice buildout - October 12, 2026
+
+The opt-in combined observer now freezes 128 completed same-session candles,
+runs four local Kronos paths, gives the matching evidence to the six-role Qwen
+team and records three deterministic policy variants. Native Nautilus quote
+replay consumes those frozen forward decisions after capture finalization. It
+does not re-infer historical opinions or masquerade as a directional analyst.
+Public research discovery supplies an unreviewed hypothesis queue, never code,
+automatic risk changes or candidate promotion. See [protocol](COMBINED-SHADOW.md).
+
+One completed historical request repairs the collector's partial startup minute
+in a separate immutable sidecar. Its actual availability gates later use; original
+history and live receipts remain intact. Shared Market ATR may use this qualified
+context only within the new combined experiment, not existing strategies.
+
+The new disarmed `CombinedPracticeRun` routes typed proposals through the existing
+deterministic account/risk/order manager. A single shared market feed serves
+recording and management; research runs on a separate bounded serial worker.
+Current source faults, stale/changed evidence and mismatched account/contract
+permissions block entries. Old manifests cannot arm the new experiment. Existing
+candidate dispatch gains default no-op/preserved entry-planning extension points;
+legacy signals, risk limits and order behavior remain unchanged.
+
+Implementation and offline/native component tests are complete. Real combined
+capture verification is underway; native nonempty shadow replay, fresh read-only
+account preview and exact local arming are still required before Practice orders.
+No funded/live activation, trained profitable policy or unattended certification.
+
 ## Research depth and session context - October 12, 2026
 
 The order-flow workspace publishes empirical depth at complete local-message
