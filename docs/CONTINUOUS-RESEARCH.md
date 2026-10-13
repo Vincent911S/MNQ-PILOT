@@ -23,6 +23,24 @@ Practice or change existing strategy thresholds, risk limits or broker behavior.
 
 Legacy 30-minute collector and post-run replay commands remain available.
 
+### Startup history publication repair (October 13)
+
+Bridge v2 replaces the single request with at most four fixed-range requests,
+scheduled 2, 10, 30 and 60 seconds after the startup minute closes. Only empty
+or validated-but-incomplete responses qualify for another attempt. Invalid data,
+transport/authentication failures, cancellation and session changes stop repair.
+Each attempt has its own CSV and sanitized metadata; failed evidence is retained.
+The canonical successful sidecar is created only after full interval validation.
+Readers verify attempt hashes and use the final actual availability time, never
+the historical candle's close time. Existing v1 sidecars remain readable.
+
+The active October 13 collector predates this fix and has no history-request
+control channel. It was left recording; its original failed bridge is unchanged.
+The shadow observer was stopped before code changes, preserving its zero-entry
+accounts and original risk window. Loading new code needs a future controlled
+launch, not a competing login, hot injection or silent risk-clock reset. Live
+provider recovery has not yet been demonstrated with v2.
+
 ## Recording ownership and limits
 
 One socket, connection identity, local sequences, logical run and continuous

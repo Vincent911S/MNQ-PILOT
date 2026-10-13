@@ -1,5 +1,46 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Startup history repair v2 - October 13, 2026, 09:31 HST
+
+Branch `codex/tradingagents-supervisor`; follows `9211ba0`. The user authorized
+fixing the missing startup candle while keeping collection and existing risk
+limits. Root failure is confirmed: one completed-history request at close +2s
+returned no usable bar, with no publication retry. Provider publication lag is
+the leading hypothesis, not yet demonstrated by a successful later response.
+
+`pilot/research_history_bridge.py` now makes at most four fixed-interval requests
+at close +2/+10/+30/+60s. Only empty/valid incomplete results retry. Every attempt
+retains its own CSV/metadata and digest, followed by a new canonical successful
+sidecar only when all expected completed minutes validate. Consumers verify
+attempt hashes and actual final availability; v1 evidence remains compatible.
+No repair is backdated into prior Qwen/Kronos decisions. No risk/strategy/broker
+code changed. Tests added in `tests/test_combined_shadow.py`; related architecture,
+roadmap, continuous research instructions and AGENTS updated.
+
+Final Windows suite: **1,219 passed / 0 failed / 0 errored / 12 skipped** (1,231
+total). Optional actual-native combined suite: **67 passed / 0 failed / 0 errored /
+0 skipped**. Logs: `reports/startup-bridge-v2-full.log` and `startup-bridge-v2-native.log`.
+An earlier incorrectly named module invocation failed import discovery; the final
+discovery run above passed. UI source unchanged; prior 82 JS passes apply.
+macOS untested. Runtime evidence remains ignored; no database/schema changes.
+
+**Runtime/activation boundary:** collector `orderflow-20261013T191622Z-add3ab81`
+was left running uninterrupted and has rotated successfully to a second chunk.
+Its original failed bridge remains unchanged; this already-loaded process cannot
+run v2 without restarting. Do not inject code, extract its token, or start another
+authenticated connection that could disconnect it. Observer was gracefully stopped
+at 19:24:53 UTC before edits; `combined-20261013T191557Z-908457d5` has a retained
+stopped outcome with zero fills/attempts on all variants. Its original entry-window
+clock and evidence remain. No automatic new SIM account/reset/restart occurred.
+
+Next: obtain user agreement to a controlled collector transition (or allow the
+current recording to finish), then locally authenticate the repaired launch and
+verify actual bridge recovery and resumed forecasting. Preserve source/run
+separation, prior account evidence and existing risk windows; do not silently give
+a replacement simulation a fresh budget to manufacture trades. Until then this
+is an offline-verified fix, **not a repaired live run or completed shadow acceptance**.
+
+
 ## Continuous collection and persistent native shadow - October 13, 2026, 09:22 HST
 
 Branch `codex/tradingagents-supervisor`; follows published `4f6174e`. User approved

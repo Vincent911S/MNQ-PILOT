@@ -1,5 +1,16 @@
 # MNQ PILOT engineering instructions
 
+## Startup history publication repair - October 13, 2026
+
+The user approves fixing the startup candle gap while preserving collection and
+existing risk limits. Completed-history bridge v2 may make up to four requests
+for the same closed interval at 2/10/30/60 seconds after its close, retrying only
+empty or valid incomplete responses. Preserve each attempt and true availability;
+never backdate repaired data, alter source receipts, reset SIM risk clocks or
+blindly reconnect the running collector. This supersedes the earlier single-fetch
+restriction only for this bounded repair. Existing running processes require a
+controlled future launch to load it; do not start a competing authenticated feed.
+
 ## Continuous market-only collection and shadow simulation - October 13, 2026
 
 The user approves continuous market-data collection and ongoing native shadow

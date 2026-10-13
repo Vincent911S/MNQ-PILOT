@@ -1,5 +1,11 @@
 # MNQ PILOT: current architecture and migration assessment
 
+October 13 startup bridge update: v2 uses four bounded same-interval publication
+attempts with immutable per-attempt artifacts, hash validation and actual arrival
+provenance. v1 remains readable. Only missing valid history is retryable; malformed
+data and transport failures stop. See `CONTINUOUS-RESEARCH.md`. Existing collector
+processes are not hot-patched; risk, strategy and broker behavior are unchanged.
+
 ## Continuous market-only research - October 13, 2026
 
 The opt-in collector rotates physical receipt chunks while preserving one logical

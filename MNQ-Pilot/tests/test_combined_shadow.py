@@ -6,7 +6,7 @@ from pathlib import Path
 import tempfile
 import threading
 import unittest
-from unittest.mock import patch
+from unittest.mock import patch, Mock
 
 from pilot.combined_policy import ShadowPolicy, VirtualAccount, decide, VARIANTS, risk_limits
 from pilot.combined_forecast import validate_context, forecast, prepare_context
@@ -181,7 +181,7 @@ class BridgeTests(unittest.TestCase):
         with patch('pilot.historical.datetime') as clock:
             clock.now.return_value = NOW+timedelta(seconds=3)
             return capture_bridge(client, {'id': CONTRACT}, 'one', self.root, self.first,
-                                  cancel or threading.Event(), clock=lambda: NOW+timedelta(seconds=3))
+                                  cancel or Mock(is_set=lambda: False, wait=lambda _: False), clock=lambda: NOW+timedelta(seconds=3))
 
     def test_bridge_available_only_after_download_hash_bound_and_no_overwrite(self):
         c = self.client(); result = self.capture(c)
@@ -189,13 +189,83 @@ class BridgeTests(unittest.TestCase):
         self.assertFalse(c.calls[0][1]['includePartialBar'])
         self.assertEqual(load_bridge(self.root, self.source, NOW)[0], [])
         rows, hashes = load_bridge(self.root, self.source, NOW+timedelta(seconds=4))
-        self.assertEqual(len(rows), 1); self.assertEqual(len(hashes), 2)
+        self.assertEqual(len(rows), 1); self.assertEqual(len(hashes), 4)
         with self.assertRaises(FileExistsError): self.capture(c)
         with (self.root/'session-bridge/history.csv').open('a') as handle: handle.write('changed')
         with self.assertRaises(ValueError): load_bridge(self.root, self.source, NOW+timedelta(seconds=4))
 
     def test_missing_bridge_is_not_success(self):
-        self.assertEqual(self.capture(self.client(True))['status'], 'unavailable')
+        c = self.client(True)
+        result = self.capture(c)
+        self.assertEqual(result['status'], 'unavailable')
+        self.assertEqual(len(c.calls), 4)
+        self.assertEqual(len(result['attempts']), 4)
+        self.assertFalse((self.root/'session-bridge/history.csv').exists())
+
+    def test_publication_lag_retries_exact_range_retains_failure_and_arrival(self):
+        c = self.client(); original = c.call
+        def delayed(route, payload):
+            response = original(route, payload)
+            return {'bars': []} if len(c.calls) < 3 else response
+        c.call = delayed
+        result = self.capture(c)
+        self.assertEqual(result['status'], 'available')
+        self.assertEqual(len(c.calls), 3)
+        self.assertTrue(all(call == c.calls[0] for call in c.calls))
+        rows, hashes = load_bridge(self.root, self.source, NOW+timedelta(seconds=4))
+        self.assertEqual(len(hashes), 8)
+        self.assertEqual(rows[0]['available_at'], result['available_at'])
+        self.assertEqual(load_bridge(self.root, self.source, NOW)[0], [])
+        failed = self.root/'session-bridge/attempt-01/context.json'
+        self.assertEqual(json.loads(failed.read_text())['reason'], 'EmptyDatasetError')
+        with failed.open('a') as f: f.write(' ')
+        with self.assertRaises(ValueError): load_bridge(self.root, self.source, NOW+timedelta(seconds=4))
+
+    def test_malformed_history_is_not_retried(self):
+        c = self.client()
+        c.call = Mock(return_value={'bars': [{'t': self.start.isoformat(), 'o': 100, 'h': 90, 'l': 99, 'c': 100, 'v': 2}]})
+        result = self.capture(c)
+        self.assertEqual(result['status'], 'unavailable'); self.assertEqual(c.call.call_count, 1)
+        self.assertEqual(len(result['attempts']), 1)
+        self.assertEqual(json.loads((self.root/'session-bridge/attempt-01/context.json').read_text())['status'], 'failed')
+
+    def test_transport_failure_is_not_retried_or_logged_with_secrets(self):
+        c = self.client(); c.call = Mock(side_effect=RuntimeError('private secret'))
+        result = self.capture(c)
+        self.assertEqual(result['status'], 'unavailable'); self.assertEqual(c.call.call_count, 1)
+        for path in (self.root/'session-bridge').rglob('*.json'):
+            self.assertNotIn('private secret', path.read_text())
+
+    def test_valid_incomplete_range_retries_without_moving_boundaries(self):
+        start = self.start-timedelta(minutes=1)
+        (self.root/'session-context.json').write_text(json.dumps({'contract_id': CONTRACT,
+            'status': 'available', 'requested_end': start.isoformat()}))
+        c = self.client(); original = c.call
+        def partial(route, payload):
+            response = original(route, payload)
+            if len(c.calls) > 1:
+                response['bars'].insert(0, {**response['bars'][0], 't': start.isoformat()})
+            return response
+        c.call = partial
+        result = self.capture(c)
+        self.assertEqual(result['status'], 'available'); self.assertEqual(len(c.calls), 2)
+        self.assertEqual(c.calls[0], c.calls[1])
+        self.assertEqual(len(load_bridge(self.root, self.source, NOW+timedelta(seconds=4))[0]), 2)
+
+    def test_cancel_during_retry_preserves_first_attempt(self):
+        c = self.client(True)
+        cancel = Mock(is_set=lambda: False, wait=Mock(side_effect=[False, True]))
+        result = self.capture(c, cancel)
+        self.assertEqual(result['status'], 'cancelled'); self.assertEqual(len(c.calls), 1)
+        self.assertEqual(len(result['attempts']), 1)
+
+    def test_legacy_single_fetch_bridge_remains_readable(self):
+        result = self.capture(self.client())
+        result['method'] = 'completed-startup-candle-bridge-v1'
+        result.pop('attempts')
+        (self.root/'session-bridge/context.json').write_text(json.dumps(result))
+        rows, hashes = load_bridge(self.root, self.source, NOW+timedelta(seconds=4))
+        self.assertEqual(len(rows), 1); self.assertEqual(len(hashes), 2)
 
     def test_cancel_does_not_make_request(self):
         c = self.client(); cancel = threading.Event(); cancel.set()

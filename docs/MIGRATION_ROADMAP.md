@@ -1,5 +1,10 @@
 # MNQ PILOT migration roadmap
 
+October 13 follow-up: bounded startup-history publication repair is implemented
+and tested offline. The current collector remains on its original code/connection;
+live repair verification requires a controlled future launch. Do not label the
+combined strategy accepted or reset its risk window to make a test trade.
+
 ## Continuous research observation - October 13, 2026
 
 The user authorized collection beyond 30 minutes and ongoing native shadow
