@@ -85,6 +85,15 @@ def replay(root, run, capture, *, backend=simulate):
     try:
         evaluator_hashes = evaluation_code_hashes()
         docs, plan_hash = load_decisions(root, run, capture)
+        plan, checked_hash = read_json(run/'plan.json')
+        if checked_hash != plan_hash: raise ValueError('Plan changed before replay')
+        continuation = plan.get('empty_run_continuation')
+        risk_start = None
+        if continuation:
+            from .combined_continuation import empty_continuation
+            expected = empty_continuation(root, continuation['previous_run'], now=utc(docs[0][0]['at']))
+            if expected != continuation: raise ValueError('Continuation evidence changed')
+            risk_start = continuation['risk_window_start']
         decisions = [d for doc, _, _ in docs for d in doc['decisions']]
         final, final_hash = read_json(capture/'FINAL.json')
         receipt = receipt_path(capture)
@@ -134,7 +143,8 @@ def replay(root, run, capture, *, backend=simulate):
             if backend is simulate and quotes:
                 for variant in VARIANTS:
                     if variant not in engines:
-                        engines[variant] = simulate(document['source']['contract_id'], quotes, decisions, variant, streaming=True)
+                        engines[variant] = simulate(document['source']['contract_id'], quotes, decisions, variant,
+                                                    streaming=True, risk_window_start=risk_start)
                     else:
                         engines[variant].push(quotes)
                 quotes.clear()

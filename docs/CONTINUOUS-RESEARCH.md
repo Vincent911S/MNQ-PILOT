@@ -43,6 +43,15 @@ provider recovery has not yet been demonstrated with v2.
 
 ## Recording ownership and limits
 
+After the user approved a controlled restart, the old capture sealed normally and
+the new v2 capture recovered its startup minute. For this explicit restart only,
+`research_live --start --continuous-shadow --continue-empty-shadow <prior-run>`
+can inherit a verified stopped zero-entry shadow's original entry-window clock.
+It rejects traded, open, uncertain, changed-policy, changed-evidence and other-session
+accounts. The new experiment hashes its predecessor evidence; native live and
+offline replay use the same inherited deadline. This is not general account or
+position recovery. It does not grant new attempts, losses, risk or trading time.
+
 One socket, connection identity, local sequences, logical run and continuous
 digest survive file rotation. Complete transport-message batches rotate at
 64 MiB or 30 minutes. Published manifests point only to fsynced complete prefixes.

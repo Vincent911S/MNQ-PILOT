@@ -39,8 +39,9 @@ class CombinedShadow:
     No native orders are submitted here. Frozen forward decisions are evaluated
     on subsequent retained quotes by the separate native replay command.
     """
-    def __init__(self,root, *, on_result=None):
+    def __init__(self,root, *, on_result=None, continuation=None):
         self.on_result = on_result
+        self.continuation = continuation
         self.source_identity = None
         self.root=Path(root);self.folder=self.root/'reports'/'combined-shadow'
         self.folder.mkdir(parents=True,exist_ok=True)
@@ -48,7 +49,8 @@ class CombinedShadow:
         self.run.mkdir()
         write_json(self.run/'plan.json',{'method':METHOD,'orders_enabled':False,'variants':VARIANTS,
             'risk_limits':risk_limits(),'code':{p.name:sha256_file(p) for p in sorted(Path(__file__).parent.glob('*.py'))},
-            'evaluation':'forward_decisions_then_later_quote_replay_not_live_broker_fills'})
+            'evaluation':'forward_decisions_then_later_quote_replay_not_live_broker_fills',
+            'empty_run_continuation':continuation})
 
     def prepare(self,packet,document,capture,now):
         identity = tuple(document['source'][k] for k in ('run_id','contract_id','connection_id'))
@@ -59,6 +61,10 @@ class CombinedShadow:
         folder=self.run/identity;folder.mkdir()
         packet['combined_id']=identity
         packet['source_hashes'][str((self.run/'plan.json').resolve())]=sha256_file(self.run/'plan.json')
+        if self.continuation:
+            if packet['contract_id'] != self.continuation['contract_id']:
+                raise ValueError('Continuation contract changed')
+            packet['source_hashes'].update(self.continuation['source_hashes'])
         try:
             context,hashes=prepare_context(document,capture,now)
             source={'context':context,'contract_id':packet['contract_id'],

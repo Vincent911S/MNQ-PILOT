@@ -1,5 +1,56 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Approved controlled restart verified - October 13, 2026, 09:38 HST
+
+Branch `codex/tradingagents-supervisor`; follows `9250b4d`. User explicitly approved
+the controlled collector restart. Prior capture `orderflow-20261013T191622Z-add3ab81`
+sealed on operator Ctrl+C at 19:31:19 UTC: **174,159 receipts**, acknowledged
+subscriptions, matching retained final hash, `receipts_sealed: true`. No force kill,
+deletion or overwrite. Prior shadow `combined-20261013T191557Z-908457d5` was stopped
+flat with zero attempts, losses, orders and P&L for all three variants.
+
+New market-only capture: `orderflow-20261013T193137Z-3a59850d`, MNQZ6, connection
+`32d3fc7366d044f0843753797dcd8806`. It downloaded 1,291 earlier-session candles.
+Bridge v2 successfully recovered the complete 19:31 UTC startup minute on its
+first request, available **19:32:02.531040 UTC**. The new live run therefore
+verifies a usable repaired seam; delayed retries themselves are covered by tests,
+not demonstrated by this first-attempt success. Original failed bridge preserved.
+
+Observer PID 15108, logs `reports/startup-restart-observer-{out,error}.log`.
+Experiment `combined-20261013T193612Z-b1df69bb` resumed actual Kronos, Qwen and
+native simulation. Kronos completed four paths at 19:36:34 UTC; the first combined
+decision at 19:37:00 UTC rejected all variants for `FORECAST_BELOW_COST_THRESHOLD`,
+not a context gap. No forced entry; no broker orders. All variants were flat,
+uncensored and updating when inspected. Real nonempty composite lifecycle and
+separate Practice acceptance remain pending.
+
+To honor unchanged budgets during this explicit restart, added a narrow
+`--continue-empty-shadow <prior-run>` option. It accepts only compatible same-session,
+uncensored stopped zero-entry accounts with retained hash-bound decisions; it rejects
+traded/open/uncertain accounts. All variants inherit the original conservative clock
+**19:17:32.114616 UTC** (deadline 21:17:32 UTC), not a fresh two hours. Native offline
+replay also uses that anchor. This is not general position recovery. Do not restart
+again automatically or use it to erase activity. Existing monetary/count limits,
+strategy thresholds, broker behavior and arming gates are unchanged.
+
+Files: `pilot/combined_continuation.py`, `combined_native.py`, `combined_replay.py`,
+`combined_shadow.py`, `research_live.py`, `tests/test_combined_continuation.py`,
+`tests/test_combined_continuous.py`, and continuous-research/handoff documentation.
+Final Windows: **1,222 passed / 0 failed / 0 errored / 13 skipped**, 1,235 total.
+Optional native combined: **71 passed / 0 failed / 0 errored / 0 skipped**. Logs
+`reports/startup-restart-{full,native}.log`. UI unchanged; prior 82 JS passes apply.
+macOS untested. No runtime evidence staged. Leave collector and observer running;
+next action is inspect fresh cycles and any valid forward SIM entry/exit evidence.
+
+Follow-up at 09:38 HST: a second Kronos four-path forecast completed at 19:37:34
+UTC. It produced a Kronos-only candidate; native SIM rejected it because price
+had moved from the frozen forecast reference. Flow/composite variants rejected
+for `FLOW_DEPTH_DISAGREEMENT`. These are policy filters, not startup gaps; no
+thresholds were relaxed. Dashboard visibly shows completed forecasts and updating
+SIM variants. Old capture's full logical receipt SHA was independently recomputed
+and matches FINAL. The new collector and observer remain running.
+
+
 ## Startup history repair v2 - October 13, 2026, 09:31 HST
 
 Branch `codex/tradingagents-supervisor`; follows `9211ba0`. The user authorized

@@ -352,6 +352,7 @@ def main():
     actions.add_argument('--stop', action='store_true')
     parser.add_argument('--combined-shadow', action='store_true')
     parser.add_argument('--continuous-shadow', action='store_true')
+    parser.add_argument('--continue-empty-shadow', help='Explicitly preserve a stopped zero-entry experiment risk window')
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     if args.stop:
@@ -370,10 +371,22 @@ def main():
         if result['status'] != 'ready':
             print('Combined shadow blocked by optional-runtime preflight; evidence retained. No orders.')
             return
-        combined = CombinedShadow(root)
+        continuation = None
+        if args.continue_empty_shadow:
+            if not args.continuous_shadow:
+                parser.error('--continue-empty-shadow requires --continuous-shadow')
+            from .combined_continuation import empty_continuation
+            continuation = empty_continuation(root, args.continue_empty_shadow)
+        combined = CombinedShadow(root, continuation=continuation)
         if args.continuous_shadow:
             from .combined_live_sim import LiveSimulation
-            live_sim = LiveSimulation(root, combined.run)
+            if continuation:
+                from functools import partial
+                from .combined_native import simulate
+                live_sim = LiveSimulation(root, combined.run,
+                    factory=partial(simulate, risk_window_start=continuation['risk_window_start']))
+            else:
+                live_sim = LiveSimulation(root, combined.run)
             combined.on_result = live_sim.deliver
     # `python -m` executes this file as __main__. Always construct the canonical
     # service so its limits/exceptions have the same identity as run_cycle imports.

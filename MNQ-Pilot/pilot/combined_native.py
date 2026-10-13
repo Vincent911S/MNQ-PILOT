@@ -17,7 +17,7 @@ def native_preflight():
     return BacktestEngine
 
 
-def simulate(contract, quotes, decisions, variant, *, streaming=False):
+def simulate(contract, quotes, decisions, variant, *, streaming=False, risk_window_start=None):
     """Completed retained quote sample; decisions only become available after inference."""
     if variant not in VARIANTS or not quotes or len(quotes) > 250000:
         raise ValueError('Variant and nonempty quote evidence required')
@@ -33,6 +33,11 @@ def simulate(contract, quotes, decisions, variant, *, streaming=False):
         raise ValueError('Distinct-price quote availability tie requires separate validation')
     session = trading_day(utc(quotes[0]['available_at']))
     started_at = utc(quotes[0]['available_at'])
+    if risk_window_start is not None:
+        prior = utc(risk_window_start)
+        if prior > started_at or trading_day(prior) != session:
+            raise ValueError('Invalid inherited risk window')
+        started_at = prior
     if any(trading_day(utc(q['available_at'])) != session for q in quotes):
         raise ValueError('Quote session boundary')
     backend = native_preflight()
@@ -134,7 +139,7 @@ def simulate(contract, quotes, decisions, variant, *, streaming=False):
         strategy=ShadowStrategy();engine.add_strategy(strategy)
         def snapshot():
             return {'engine':'NautilusTrader','version':NAUTILUS_VERSION,'variant':variant,
-            'net_usd':strategy.account.net,
+            'net_usd':strategy.account.net, 'risk_window_start':started_at.isoformat(),
             'open_quantity':strategy.open_qty, 'last_quote':stream.last_quote,
             'marked_trade_net_usd':(strategy.cash+strategy.open_qty*(stream.last_quote['bid'] if strategy.open_qty>0 else stream.last_quote['ask'])*2-abs(strategy.open_qty)*.61) if strategy.open_qty and stream.last_quote else None,'attempts':strategy.account.entries,'losses':strategy.account.losses,
             'fills':strategy.fills,'events':strategy.events,'orders_enabled':False,

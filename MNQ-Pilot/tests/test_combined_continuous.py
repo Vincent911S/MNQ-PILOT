@@ -21,6 +21,14 @@ def quotes(prices):
 
 @unittest.skipUnless(os.environ.get('MNQ_NAUTILUS_SMOKE')=='1','Explicit optional native runtime only')
 class StreamingNativeTests(unittest.TestCase):
+    def test_restart_cannot_extend_prior_entry_window(self):
+        prior = (NOW-timedelta(hours=2)).isoformat()
+        result = simulate(CONTRACT,quotes([100]*4+[116]*5),[candidate()],'kronos',risk_window_start=prior)
+        self.assertEqual(result['attempts'],0)
+        self.assertEqual(result['risk_window_start'],prior)
+        with self.assertRaises(ValueError):
+            simulate(CONTRACT,quotes([100]),[candidate()],'kronos',risk_window_start=(NOW+timedelta(seconds=1)).isoformat())
+
     def test_receipt_observer_delivery_and_exit_end_to_end(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory);run=root/'combined-test';run.mkdir()
