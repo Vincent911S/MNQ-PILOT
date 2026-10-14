@@ -1,5 +1,22 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## New shadow window live-verified - October 14, 2026, 00:15 HST
+
+User authenticated capture `orderflow-20261014T101325Z-329caff0`; recording growth
+and earlier-session context verified. Startup bridge available at 10:14:02.452820
+UTC. Existing waiting observer attached without reconnecting the feed. First full
+Qwen cycle `team-20261014T101407Z-f0bb9c08` completed all six roles, and combined
+experiment `combined-20261014T100522Z-4e3abdc9` recorded decisions at 10:14:37 UTC.
+All three variants rejected the initial forecast as below the cost threshold.
+
+Native accounts are running, uncensored and flat with zero attempts/losses/P&L.
+Verified new risk-window anchor **10:14:37.514648 UTC**, or **00:14:37 HST**;
+two-hour entry deadline **02:14:37 HST October 14**. Existing sizing, loss,
+attempt, protection, source-fault and session rules remain. No broker orders.
+Original recordings/failures are preserved. This confirms startup and first
+review, not a completed trade lifecycle or certified unattended operation.
+No code changes or new tests in this verification; implementation `3200d83`.
+
 ## Explicit new shadow window - October 14, 2026, 00:06 HST
 
 User approves one new shadow entry window tonight with existing sizing/loss limits,
