@@ -1,5 +1,42 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Explicit new shadow window - October 14, 2026, 00:06 HST
+
+User approves one new shadow entry window tonight with existing sizing/loss limits,
+prior data preserved and no broker orders. Prior same-session variants were all
+zero attempts, fills, orders, positions, losses and net P&L. The preceding recovery
+experiment `combined-20261014T083604Z-ffd68508` stopped at 09:52:50 UTC with
+QUOTE_SIDE_TIMING_INVALID and censored flags; that outcome remains unchanged.
+This is a newly authorized experiment, not a relabeling of the faulted account.
+
+Live simulations now receive an explicit observation-start boundary retained in
+their plan. Pre-boundary receipts still warm features but cannot become new live
+quotes or historical stale-side faults. Fresh quotes retain every timing check.
+Inherited windows still retain their deadline when the continuation flag is used.
+No strategy thresholds, sizing, loss limits, broker behavior or historical receipt
+timestamps were changed. Regression tests cover exclusion and post-boundary faults.
+
+Windows full suite **1,226 passed / 0 failed / 0 errored / 13 skipped**, 1,239 total.
+Explicit native suite **73 passed / 0 failed / 0 errored / 0 skipped**; logs
+`reports/new-shadow-window-{full,native}.log`. macOS untested. Changed code:
+`combined_live_sim.py`, `combined_shadow.py`, `research_live.py`,
+`tests/test_combined_continuous.py`; AGENTS/continuous/handoff docs updated.
+
+New observer PID 25452, experiment `combined-20261014T100522Z-4e3abdc9`, boundary
+10:05:22.181931 UTC. No continuation supplied, per explicit new-window approval.
+It is WAITING_FOR_FRESH_DATA, not yet taking simulated entries. The two-hour
+account window starts at its first reviewed quote. Limits remain 5-10 MNQ,
+$250 planned risk, $1,000 daily loss, three attempts, two losses, $1,500 objective,
+$200 reserve, 10-minute hold and 15-second entry expiry. No broker authority.
+
+Collector `orderflow-20261014T083506Z-1b839e5e` last wrote at 10:02:12 UTC and
+its process is gone without FINAL; preserve it. Cause of this latest exit is
+unconfirmed (asked user). Reopened continuous market-only launcher for local login;
+no replacement capture exists yet. Logs `reports/new-window-observer-{out,error}.log`.
+Next: inspect fresh recording, startup bridge, completed Qwen/Kronos cycles and
+native account anchor after user authentication. Do not claim live entries active
+until verified; do not automatically reset another window or restart after faults.
+
 ## Operator closure confirmed; recovery launched - October 13, 2026, 22:36 HST
 
 User confirmed they closed the previous collector console when leaving. This

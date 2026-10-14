@@ -14,8 +14,9 @@ from .research_team_evidence import read_json
 
 
 class LiveSimulation:
-    def __init__(self, root, run, *, factory=simulate):
+    def __init__(self, root, run, *, factory=simulate, observe_from=None):
         self.root, self.run, self.factory = Path(root), Path(run), factory
+        self.observe_from = utc(observe_from) if observe_from is not None else None
         self.inbox = queue.Queue(maxsize=32)
         self.streams = {}
         self.quotes = []
@@ -46,6 +47,10 @@ class LiveSimulation:
 
     def capture(self, engine, row, source):
         if self.finished or self.failure:
+            return
+        # Historical receipts still warm the shared feature workspace, but cannot
+        # become live quotes or faults in an explicitly new observation segment.
+        if self.observe_from is not None and record_availability(row) < self.observe_from:
             return
         identity = (source['run_id'], engine.contract_id, engine.connection_id)
         if self.source is None:

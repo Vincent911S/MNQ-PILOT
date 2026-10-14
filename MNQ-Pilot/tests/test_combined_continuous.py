@@ -123,6 +123,23 @@ class LiveSimulationTests(unittest.TestCase):
         self.assertFalse(state['orders_enabled']);self.assertFalse(state['practice_activation_allowed'])
         self.live.finish();self.assertEqual(len(list(self.run.glob('live-final-*'))),1)
 
+    def test_new_observation_boundary_excludes_old_quotes_but_keeps_freshness_guard(self):
+        from types import SimpleNamespace
+        live=LiveSimulation(self.root,self.run,observe_from=NOW.isoformat())
+        engine=SimpleNamespace(contract_id=CONTRACT,connection_id='one')
+        source={'run_id':'capture'}
+        def quote(at, side_age=0):
+            return {'kind':'quote','bid':100,'ask':100.25,'timestamp':at.isoformat(),
+                'received_at':at.isoformat(),'processed_at':at.isoformat(),
+                **{key:(at-timedelta(seconds=side_age)).isoformat() for key in
+                   ('bid_timestamp','ask_timestamp','bid_received_at','ask_received_at')}}
+        live.capture(engine,quote(NOW-timedelta(seconds=10),3),source)
+        self.assertIsNone(live.failure);self.assertIsNone(live.source);self.assertEqual(live.quotes,[])
+        live.capture(engine,quote(NOW),source)
+        self.assertEqual(len(live.quotes),1)
+        live.capture(engine,quote(NOW+timedelta(seconds=1),3),source)
+        self.assertEqual(live.failure,'QUOTE_SIDE_TIMING_INVALID')
+
     def test_changed_delivered_evidence_stops_without_execution(self):
         path=self.run/'decision.json';result={'status':'fixture'};write_json(path,result)
         self.live.deliver(result,path);path.write_text('{}')

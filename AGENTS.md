@@ -1,5 +1,14 @@
 # MNQ PILOT engineering instructions
 
+## New shadow entry window - October 14, 2026
+
+The user explicitly approves a new bounded shadow-only entry window tonight,
+with existing sizing/loss/attempt limits and all prior data preserved. Verify
+prior same-session accounts have no spent attempts/losses or unresolved positions
+before starting an independent experiment; this is not automatic fault recovery.
+Do not erase failed/censored outcomes. Keep the 120-minute duration and all
+existing protection rules. No broker orders or recurring window resets approved.
+
 ## Explicit empty stale-source recovery - October 13, 2026
 
 The user approves investigating the stopped feed and restoring collection/shadow

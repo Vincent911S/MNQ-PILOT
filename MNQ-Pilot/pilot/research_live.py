@@ -403,16 +403,17 @@ def main():
             from .combined_continuation import empty_continuation
             continuation = empty_continuation(root, args.continue_empty_shadow,
                                               allow_source_stale=args.recover_empty_stale_source)
-        combined = CombinedShadow(root, continuation=continuation)
+        observe_from = datetime.now(timezone.utc).isoformat() if args.continuous_shadow else None
+        combined = CombinedShadow(root, continuation=continuation, observe_from=observe_from)
         if args.continuous_shadow:
             from .combined_live_sim import LiveSimulation
             if continuation:
                 from functools import partial
                 from .combined_native import simulate
-                live_sim = LiveSimulation(root, combined.run,
+                live_sim = LiveSimulation(root, combined.run, observe_from=observe_from,
                     factory=partial(simulate, risk_window_start=continuation['risk_window_start']))
             else:
-                live_sim = LiveSimulation(root, combined.run)
+                live_sim = LiveSimulation(root, combined.run, observe_from=observe_from)
             combined.on_result = live_sim.deliver
     # `python -m` executes this file as __main__. Always construct the canonical
     # service so its limits/exceptions have the same identity as run_cycle imports.

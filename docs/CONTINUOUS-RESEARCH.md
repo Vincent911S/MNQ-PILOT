@@ -84,6 +84,14 @@ chunks within one futures session do not add independent sessions.
 
 ## Native simulation and causal decisions
 
+Continuous launches now record a `live_observe_from` timestamp in the frozen
+experiment plan. Earlier receipts may warm the shared market workspace but are
+excluded from the new native quote stream, without rewriting timestamps or
+discarding stored evidence. Fresh quotes retain strict side-age checks. The
+default native entry-window anchor remains the first reviewed quote; explicit
+empty continuations still inherit their old deadline. October 14's user-approved
+new window is a separate experiment, not a continuation or automatic reset.
+
 The same Nautilus strategy, fees, bracket geometry and virtual-account risk checks
 serve offline and ongoing simulation. Each variant owns one persistent engine.
 The reader thread alone advances it; model workers deliver immutable typed

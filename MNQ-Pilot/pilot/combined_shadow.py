@@ -39,7 +39,7 @@ class CombinedShadow:
     No native orders are submitted here. Frozen forward decisions are evaluated
     on subsequent retained quotes by the separate native replay command.
     """
-    def __init__(self,root, *, on_result=None, continuation=None):
+    def __init__(self,root, *, on_result=None, continuation=None, observe_from=None):
         self.on_result = on_result
         self.continuation = continuation
         self.source_identity = None
@@ -50,7 +50,8 @@ class CombinedShadow:
         write_json(self.run/'plan.json',{'method':METHOD,'orders_enabled':False,'variants':VARIANTS,
             'risk_limits':risk_limits(),'code':{p.name:sha256_file(p) for p in sorted(Path(__file__).parent.glob('*.py'))},
             'evaluation':'forward_decisions_then_later_quote_replay_not_live_broker_fills',
-            'empty_run_continuation':continuation})
+            'empty_run_continuation':continuation,
+            'live_observe_from':observe_from})
 
     def prepare(self,packet,document,capture,now):
         identity = tuple(document['source'][k] for k in ('run_id','contract_id','connection_id'))
