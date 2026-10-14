@@ -1,5 +1,24 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Operator closure confirmed; recovery launched - October 13, 2026, 22:36 HST
+
+User confirmed they closed the previous collector console when leaving. This
+explains the abrupt process termination and subsequent SOURCE_STALE stop; no
+provider disconnection defect is established. Keep the original unsealed capture
+and its unpublished tail untouched. For future clean stops use Ctrl+C and wait
+for the final capture report before closing the window.
+
+User authenticated a new continuous market-only capture:
+`orderflow-20261014T083506Z-1b839e5e`, MNQZ6, earlier-session context available.
+Fresh recording growth verified. Started observer PID 39928 using the explicit
+empty stale-source recovery flag and predecessor `combined-20261014T012543Z-d613cbef`.
+New experiment `combined-20261014T083604Z-ffd68508` hashes predecessor evidence
+and retains window anchor 01:26:19.768569 UTC (already expired). No extra entry
+time/attempts, simulated account losses or broker permissions were granted.
+Automatic reviews report fresh source/reviewing. Logs:
+`reports/stale-recovery-observer-{out,error}.log`. Collector and observer use
+implementation `b0702ae`; this follow-up changes documentation only.
+
 ## Stale-source investigation and bounded recovery - October 13, 2026, 22:22 HST
 
 Branch `codex/tradingagents-supervisor`, follows `655e8a5`. Collector
