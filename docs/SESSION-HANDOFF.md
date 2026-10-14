@@ -1,5 +1,49 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Shadow stop investigated; next-session restart - October 13, 2026, 15:26 HST
+
+Implementation remains `bad7b01`, branch `codex/tradingagents-supervisor`.
+User requested investigation and restart while keeping the collector and risk limits.
+No application code or thresholds changed in this investigation.
+
+Prior shadow `combined-20261013T193612Z-b1df69bb` stopped at 20:16:03 UTC
+(10:16 HST) with `QUOTE_SIDE_TIMING_INVALID`. Retained quote at
+20:16:00.792411 had ask event time 20:15:58.660000: age **2.132411 seconds**,
+beyond the existing 2-second side-age limit. The bid side was newer. Next fresh
+two-sided quote arrived at 20:16:00.947454, 0.155043 seconds later. No timestamps
+were rewritten. This is the current conservative stop policy, not a startup
+history regression or demonstrated broker defect. Exact cause of delivery/update
+latency is unproven. Separately, a 2.046523-second quote interval at
+20:12:46.187262 -> 20:12:48.233785 had already censored the native simulations.
+All three variants had zero attempts, fills, losses, P&L, open orders and positions.
+Do not erase censoring or continue this faulted account via the empty-run override.
+
+Collector independently disconnected later at 21:20:12 UTC with
+`WebSocketConnectionClosedException`; 715,118 receipts remain, unsealed.
+No repair/sealing/eligibility assertion was made for that source. Original data,
+model cycles, final states and failed evidence are preserved.
+
+User started new capture `orderflow-20261014T012407Z-4c30073d`, MNQZ6,
+connection `9f2aa8fa1d5d4b65b749583c8895ac3d`. Its completed startup bridge is
+available on attempt 1. Confirmed futures trading day is **2026-10-14**, versus
+2026-10-13 for the stopped experiment. A separate normal new-session observer was
+started (no within-session risk reset or cross-gap position reconstruction):
+`combined-20261014T012543Z-d613cbef`, process 7540; logs
+`reports/session-shadow-20261014T012540Z-{out,error}.log`. Collector left untouched.
+Existing two-hour window, count/loss/monetary/freshness rules remain; broker orders
+disabled. This strict implementation can stop again on another stale-side event;
+automatic pause/recovery is not implemented or claimed here.
+
+Verification is read-only receipt tracing, session/flat-state checks and live
+startup observation. No new tests run because application code is unchanged;
+prior verified suite is 1,222 passed / 0 failed / 0 errored / 13 skipped, optional
+native 71 passed. No macOS claim. No campaign rerun or eligible-session increment.
+
+Live follow-up: first Kronos/Qwen review completed at 01:26:19 UTC. All variants
+rejected for `FORECAST_BELOW_COST_THRESHOLD`; native status is running with fresh
+source prefixes, zero fills and unchanged limits. No observer error logged.
+
+
 ## Approved controlled restart verified - October 13, 2026, 09:38 HST
 
 Branch `codex/tradingagents-supervisor`; follows `9250b4d`. User explicitly approved
