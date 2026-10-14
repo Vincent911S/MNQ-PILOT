@@ -134,6 +134,39 @@ class LiveResearchTests(unittest.TestCase):
         with self.assertRaises(ValueError): run_cycle(self.root, self.packet(), Model())
         with self.assertRaises(ValueError): run_cycle(self.root, self.packet(), Model(), limits=LiveLimits())
 
+    def test_prompt_tables_preserve_every_value_and_original_packet(self):
+        from pilot.research_live import compact_live_evidence
+        packet = self.packet()
+        packet['market']['candles'] *= 12
+        packet['market']['features']['delta']['value'] = 0.12345678901234567
+        original = copy.deepcopy(packet)
+        compact = compact_live_evidence(packet)
+        candles = compact['market']['candles']
+        self.assertEqual([dict(zip(candles['columns'], row)) for row in candles['rows']],
+                         packet['market']['candles'])
+        features = compact['market']['features']
+        self.assertEqual({name: dict(zip(features['columns'], row))
+                          for name, row in features['rows'].items()}, packet['market']['features'])
+        self.assertEqual(packet, original)
+        packet['market']['candles'][0] = {'timestamp': 'different-schema'}
+        self.assertEqual(compact_live_evidence(packet)['market']['candles'], packet['market']['candles'])
+
+    def test_live_prompt_retained_and_oversize_evidence_never_dispatched(self):
+        import hashlib
+        model = Model()
+        run = run_cycle(self.root, self.packet(), model, limits=LiveLimits(), guard=lambda p: None)
+        saved = read_json(run/'manager-prompt.json')[0]
+        self.assertEqual(saved['prompt'], model.prompts[-1])
+        self.assertEqual(saved['utf8_bytes'], len(saved['prompt'].encode('utf-8')))
+        self.assertEqual(saved['sha256'], hashlib.sha256(saved['prompt'].encode()).hexdigest())
+        packet = self.packet()
+        packet['limitations'] = ['測'*15000]
+        model = Model()
+        run = run_cycle(self.root, packet, model, limits=LiveLimits(), guard=lambda p: None)
+        self.assertEqual(read_json(run/'status.json')[0]['failure_code'], 'PROMPT_BYTE_BOUND')
+        self.assertTrue((run/'market-prompt.json').exists())
+        self.assertEqual(model.prompts, [])
+
     def test_six_reports_persist_and_expire(self):
         packet = self.packet(); model = Model()
         run = run_cycle(self.root, packet, model, limits=LiveLimits(), guard=lambda p: None)

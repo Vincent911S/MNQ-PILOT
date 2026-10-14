@@ -189,6 +189,11 @@ def run_cycle(root, packet, adapter=None, *, limits=TeamLimits(), guard=None):
                 raise ValueError('Research cycle deadline exhausted')
             role_packet = packet if node['id'] == 'manager' else {k: v for k, v in packet.items() if k != 'prior_review'}
             prompt = live_prompt(node['id'], role_packet, prior) if live else prompt_for(node['id'], role_packet, prior)
+            # Retain the exact model input, including failed over-budget inputs.
+            # Full source packets and role reports remain separate immutable artifacts.
+            write_json(run/(node['id']+'-prompt.json'), {'prompt': prompt,
+                'utf8_bytes': len(prompt.encode('utf-8')),
+                'sha256': hashlib.sha256(prompt.encode('utf-8')).hexdigest()})
             if len(prompt.encode()) > 14_000:
                 raise ValueError('Research prompt byte bound exceeded')
             _reserve(root, run, node['id'], prompt, limits, datetime.now(timezone.utc))

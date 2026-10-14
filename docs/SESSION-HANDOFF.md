@@ -1,5 +1,40 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Manager prompt-size repair - October 13, 2026, 15:59 HST
+
+Branch `codex/tradingagents-supervisor`, follows `c04ec83`. User approved bounding
+the manager input or evaluating a larger context. Retained failed cycle
+`team-20261014T013705Z-ba57e7db` proves `PROMPT_BYTE_BOUND`: 14,041 UTF-8 bytes
+against a 14,000-byte application cap, before the manager call. Five analysts
+completed; the manager did not. This is not evidence of model context exhaustion.
+
+Live prompt-only candle/feature tables remove repeated field names losslessly.
+Original packets, full reports, timestamps, values, readiness and source hashes
+are preserved. Exact prompts now have retained byte counts and SHA-256 digests,
+including over-bound failures. Guard/output/context/daily budgets are unchanged;
+no new model was downloaded. Existing Qwen 3.5 9B successfully processed the same
+historical packet at 12,566 bytes with valid schema. Diagnostic is retained at
+`reports/prompt-bound-model-diagnostic.json`, explicitly not forward evidence.
+
+Files changed: `pilot/research_live.py`, `pilot/research_team.py`,
+`tests/test_research_live.py`, this handoff and `docs/LIVE-ADVISORY-TEAM.md`.
+Windows full suite: **1,224 passed / 0 failed / 0 errored / 13 skipped** (1,237
+total); focused live suite 24 passed. Logs `reports/prompt-bound-{full,focused}.log`.
+Initial sandbox-only tests encountered Windows temp access errors; final suite
+used normal host permissions, without suppressing cleanup failures. macOS untested.
+No strategy/risk/order rules, databases, model weights or recordings were changed.
+
+Separate runtime blocker: the source stopped advancing around 15:54 HST and
+`combined-20261014T012543Z-d613cbef` stopped at 01:54:21 UTC with `SOURCE_STALE`.
+Automatic owner was already absent before code edits; the attempted graceful stop
+therefore found no owner. All three variants retained zero attempts/P&L/positions.
+No observer/collector restart, risk reset, account arming or broker order occurred.
+Capture remains unsealed; preserve it. Prompt repair is tested, but live recovery
+is NOT established. Investigate source termination before a controlled resumption;
+the faulted run cannot use the existing OBSERVER_STOPPED-only empty continuation.
+Do not erase failure state or manufacture a fresh within-session account budget.
+
+
 ## Shadow stop investigated; next-session restart - October 13, 2026, 15:26 HST
 
 Implementation remains `bad7b01`, branch `codex/tradingagents-supervisor`.

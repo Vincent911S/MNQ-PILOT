@@ -1,5 +1,22 @@
 # Local live advisory team — October 12, 2026
 
+## Lossless prompt compaction — October 13, 2026
+
+The combined manager input reached 14,041 UTF-8 bytes, exceeding the application's
+14,000-byte guard before inference. This was not demonstrated model context
+exhaustion. Live prompt candles and features now use explicit column/row tables
+when their schemas match. Every value, timestamp, readiness flag, unit and source
+hash is preserved; heterogeneous schemas remain unchanged. Retained packets and
+full analyst reports are not rewritten. Each exact prompt is saved with its byte
+count and SHA-256, including inputs rejected before dispatch. Oversized evidence
+still fails closed; no blind truncation or budget increase is introduced.
+
+The actual failed packet now produces a 12,566-byte manager input and completed
+successfully on the existing pinned local Qwen 3.5 9B model. That diagnostic used
+historical evidence and is not a new forward decision. Context remains 16,384
+tokens, live output 768 tokens, with unchanged serial dispatch and daily limits.
+No model replacement, strategy/risk change or broker activation was performed.
+
 ## Continuous v2 display (current)
 
 The user approved continuous observation and 60-second classified buy/sell

@@ -57,6 +57,26 @@ class LiveLimits:
                 raise ValueError('Invalid live research budget')
 
 
+def compact_live_evidence(packet):
+    """Lossless prompt-only tables; retained packets and numerical precision stay intact."""
+    evidence = copy.deepcopy(public_packet(packet))
+    market = evidence.get('market', {})
+    candles = market.get('candles')
+    if (isinstance(candles, list) and candles and
+            all(isinstance(row, dict) and set(row) == set(candles[0]) for row in candles)):
+        columns = sorted(candles[0])
+        market['candles'] = {'encoding': 'columns_rows_v1', 'columns': columns,
+                             'rows': [[row[key] for key in columns] for row in candles]}
+    features = market.get('features')
+    if isinstance(features, dict) and features:
+        values = list(features.values())
+        if all(isinstance(row, dict) and set(row) == set(values[0]) for row in values):
+            columns = sorted(values[0])
+            market['features'] = {'encoding': 'named_columns_rows_v1', 'columns': columns,
+                'rows': {name: [row[key] for key in columns] for name, row in features.items()}}
+    return evidence
+
+
 def live_prompt(role, packet, prior):
     instructions = {
         'market': 'Assess current directional structure and conditional entry timing from completed candles and ready features.',
@@ -107,8 +127,9 @@ def live_prompt(role, packet, prior):
         'Cite 1-4 IDs from evidence_ids. Return only the JSON schema. Summary: at most '
         '50 words and 400 characters. Give 1-2 uncertainties and 1-2 next_tests, each '
         'under 100 characters. Be concise; do not list every metric or repeat numbers. '
-        'Use unknown or no_proposal when appropriate.\n'+
-        json.dumps({'evidence': public_packet(packet), 'earlier_reports': earlier},
+        'Use unknown or no_proposal when appropriate. Tables use explicit columns: each row value '
+        'maps to the same-position column, with no omitted values.\n'+
+        json.dumps({'evidence': compact_live_evidence(packet), 'earlier_reports': earlier},
                    allow_nan=False, ensure_ascii=False, separators=(',', ':'))+'\n/no_think')
 
 
