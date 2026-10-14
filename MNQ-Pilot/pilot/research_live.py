@@ -374,7 +374,11 @@ def main():
     parser.add_argument('--combined-shadow', action='store_true')
     parser.add_argument('--continuous-shadow', action='store_true')
     parser.add_argument('--continue-empty-shadow', help='Explicitly preserve a stopped zero-entry experiment risk window')
+    parser.add_argument('--recover-empty-stale-source', action='store_true',
+                        help='Explicitly allow a flat zero-entry SOURCE_STALE predecessor; no gap reconstruction')
     args = parser.parse_args()
+    if args.recover_empty_stale_source and not (args.continuous_shadow and args.continue_empty_shadow and args.start):
+        parser.error('--recover-empty-stale-source requires --start --continuous-shadow --continue-empty-shadow')
     root = Path(__file__).resolve().parents[1]
     if args.stop:
         from .research_team import atomic_status
@@ -397,7 +401,8 @@ def main():
             if not args.continuous_shadow:
                 parser.error('--continue-empty-shadow requires --continuous-shadow')
             from .combined_continuation import empty_continuation
-            continuation = empty_continuation(root, args.continue_empty_shadow)
+            continuation = empty_continuation(root, args.continue_empty_shadow,
+                                              allow_source_stale=args.recover_empty_stale_source)
         combined = CombinedShadow(root, continuation=continuation)
         if args.continuous_shadow:
             from .combined_live_sim import LiveSimulation

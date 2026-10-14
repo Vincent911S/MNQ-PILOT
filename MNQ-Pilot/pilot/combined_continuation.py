@@ -9,7 +9,7 @@ from .learned_data import utc
 from .research_team_evidence import read_json
 
 
-def empty_continuation(root, name, now=None):
+def empty_continuation(root, name, now=None, *, allow_source_stale=False):
     now = now or datetime.now(timezone.utc)
     if not re.fullmatch(r'combined-\d{8}T\d{6}Z-[a-f0-9]{8}', name):
         raise ValueError('Invalid prior experiment name')
@@ -22,7 +22,8 @@ def empty_continuation(root, name, now=None):
     if (plan.get('method') != METHOD or plan.get('orders_enabled') is not False or
             plan.get('risk_limits') != risk_limits() or final.get('method') != METHOD or
             final.get('run_id') != name or final.get('status') != 'stopped' or
-            final.get('reason') != 'OBSERVER_STOPPED' or final.get('orders_enabled') is not False or
+            final.get('reason') not in (('OBSERVER_STOPPED', 'SOURCE_STALE') if allow_source_stale
+                                       else ('OBSERVER_STOPPED',)) or final.get('orders_enabled') is not False or
             final.get('practice_activation_allowed') is not False or
             utc(final['at']) > now or trading_day(utc(final['at'])) != trading_day(now)):
         raise ValueError('Prior experiment is not a compatible stopped shadow')
@@ -51,4 +52,6 @@ def empty_continuation(root, name, now=None):
         raise ValueError('Cannot establish prior risk window and contract')
     return {'previous_run': name, 'risk_window_start': min(starts).isoformat(),
             'contract_id': contracts.pop(), 'source_hashes': hashes,
+            'previous_stop_reason': final['reason'],
+            'continuity': 'separate_source_segment_no_gap_reconstruction',
             'counts_preserved': True, 'orders_enabled': False}

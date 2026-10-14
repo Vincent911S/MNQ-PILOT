@@ -1,5 +1,16 @@
 # MNQ PILOT engineering instructions
 
+## Explicit empty stale-source recovery - October 13, 2026
+
+The user approves investigating the stopped feed and restoring collection/shadow
+while preserving risk limits and prior data. A manual, explicit recovery may
+continue a same-session SOURCE_STALE predecessor only when every variant is
+uncensored and has zero attempts, fills, orders, positions, losses and P&L.
+Retain its final reason and hashed evidence; inherit the original risk deadline.
+Use a separate source segment without reconstructing the missing interval. No
+automatic reconnect, traded-account recovery or fresh within-session budget is
+authorized. An expired inherited entry window remains expired.
+
 ## Startup history publication repair - October 13, 2026
 
 The user approves fixing the startup candle gap while preserving collection and

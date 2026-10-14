@@ -51,3 +51,17 @@ class EmptyContinuationTests(unittest.TestCase):
         with self.assertRaises(ValueError): empty_continuation(self.root,NAME,NOW+timedelta(days=1))
         self.decision.write_text(self.decision.read_text()+' ')
         with self.assertRaises(ValueError): empty_continuation(self.root,NAME,NOW)
+
+    def test_source_stale_recovery_requires_explicit_opt_in_and_empty_accounts(self):
+        self.final['reason']='SOURCE_STALE'; self.path.write_text(json.dumps(self.final))
+        with self.assertRaises(ValueError): empty_continuation(self.root,NAME,NOW)
+        result=empty_continuation(self.root,NAME,NOW,allow_source_stale=True)
+        self.assertEqual(result['risk_window_start'],(NOW-timedelta(minutes=12)).isoformat())
+        self.assertEqual(result['previous_stop_reason'],'SOURCE_STALE')
+        for key,value in [('attempts',1),('censored',True),('open_orders',1),('orders',[{}])]:
+            original=self.final['results'][0][key]
+            self.final['results'][0][key]=value; self.path.write_text(json.dumps(self.final))
+            with self.assertRaises(ValueError): empty_continuation(self.root,NAME,NOW,allow_source_stale=True)
+            self.final['results'][0][key]=original
+        self.final['reason']='QUOTE_SIDE_TIMING_INVALID'; self.path.write_text(json.dumps(self.final))
+        with self.assertRaises(ValueError): empty_continuation(self.root,NAME,NOW,allow_source_stale=True)

@@ -52,6 +52,14 @@ accounts. The new experiment hashes its predecessor evidence; native live and
 offline replay use the same inherited deadline. This is not general account or
 position recovery. It does not grant new attempts, losses, risk or trading time.
 
+October 13 explicit recovery approval adds `--recover-empty-stale-source` only
+with `--start --continuous-shadow --continue-empty-shadow <prior-run>`. This
+permits SOURCE_STALE as an additional retained stop reason, with all existing
+zero-entry/uncensored/flat checks and same-session limits. Other fault reasons
+still reject. A new recording is a separate segment, not reconstructed continuity;
+prior files/final reasons remain untouched. The old deadline is inherited even
+when already expired, so observation may resume without renewed entry permission.
+
 One socket, connection identity, local sequences, logical run and continuous
 digest survive file rotation. Complete transport-message batches rotate at
 64 MiB or 30 minutes. Published manifests point only to fsynced complete prefixes.

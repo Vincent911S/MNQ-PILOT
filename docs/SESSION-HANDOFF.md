@@ -1,5 +1,40 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Stale-source investigation and bounded recovery - October 13, 2026, 22:22 HST
+
+Branch `codex/tradingagents-supervisor`, follows `655e8a5`. Collector
+`orderflow-20261014T012407Z-4c30073d` stopped writing at 01:54:11 UTC and its
+process is gone. No FINAL was written. All four published chunk-prefix hashes
+verify; 264,678,378 published bytes plus an unsealed physical tail are preserved.
+The configured 24-hour/20-million/8-GiB limits were not reached. No matching
+Windows application crash/resource/reboot metadata was found. Abrupt process or
+console termination remains a hypothesis, not a proven provider/socket bug.
+Asked the user whether the console closed or showed an error. No fabricated seal,
+tail trimming, reconnect or original-recording edits were performed.
+
+Shadow `combined-20261014T012543Z-d613cbef` correctly stopped SOURCE_STALE ten
+seconds after quotes ceased. All variants are uncensored, zero attempts/fills/
+orders/positions/losses/P&L. User explicitly approves restoration with unchanged
+risk. New opt-in `--recover-empty-stale-source` permits only this stop category
+through the existing empty-account checks. It retains the predecessor hashes and
+reason and inherits conservative window anchor **01:26:19.768569 UTC**. Other
+faults/traded/censored accounts still reject. No missing prices are reconstructed.
+The two-hour deadline is already expired at this later investigation; restarting
+does NOT grant new entry time. Broker orders remain disabled.
+
+Windows full suite **1,225 passed / 0 failed / 0 errored / 13 skipped**, total
+1,238. Explicit native suite **72 passed / 0 failed / 0 errored / 0 skipped**.
+Logs `reports/stale-recovery-full.log`, `stale-recovery-native-enabled.log`.
+An initial optional run omitted the smoke flag and skipped 11; the explicit run
+above covered them. macOS untested. Files: `combined_continuation.py`,
+`research_live.py`, `test_combined_continuation.py`, AGENTS and continuous/handoff docs.
+
+Continuous collector launcher opened for local credential entry at 22:21 HST;
+no new capture existed at last inspection. Await actual collection, then start
+the observer with the explicit predecessor/flag and inspect fresh reviews and
+inherited deadline. Live recovery is pending, not claimed complete. The external
+termination cause is unresolved; do not claim an application feed bug was fixed.
+
 ## Manager prompt-size repair - October 13, 2026, 15:59 HST
 
 Branch `codex/tradingagents-supervisor`, follows `c04ec83`. User approved bounding
