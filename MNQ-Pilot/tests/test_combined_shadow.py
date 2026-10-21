@@ -303,13 +303,14 @@ class CombinedNativeTests(unittest.TestCase):
         self.assertEqual(result['fills'], [])
         self.assertTrue(result['censored'])
 
-    def test_time_regression_and_distinct_price_tie_reject(self):
+    def test_regression_rejects_but_equal_time_price_change_preserves_latency(self):
         quotes = self.quotes([100, 101])
         with self.assertRaisesRegex(ValueError, 'Regressing'):
             simulate(CONTRACT, list(reversed(quotes)), [candidate()], 'kronos')
         quotes[1]['available_at'] = quotes[0]['available_at']
-        with self.assertRaisesRegex(ValueError, 'Distinct-price'):
-            simulate(CONTRACT, quotes, [candidate()], 'kronos')
+        result=simulate(CONTRACT, quotes, [candidate()], 'kronos')
+        self.assertEqual(result['fills'],[])
+        self.assertEqual(result['attempts'],1)
 
     def test_native_second_entry_only_after_verified_exit(self):
         result = simulate(CONTRACT, self.quotes([100]*4+[116]*3+[100]*4+[116]*4),

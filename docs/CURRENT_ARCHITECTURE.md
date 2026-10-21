@@ -53,8 +53,9 @@ combined capture and native replay are verified, but the full composite produced
 no candidates. Nonempty, uncensored shadow replay, fresh read-only account preview
 and exact local arming are still required before Practice orders. Offline evaluator
 code has its own pinned revision; forward model/feature/decision/risk code remains
-bound to the original experiment. Identical-price equal-time quotes preserve their
-receipt order; distinct-price ties and time regressions still reject.
+bound to the original experiment. Equal-time quotes, including distinct prices,
+preserve receipt order across native batches without synthetic timestamp offsets.
+New orders retain insertion latency; actual time regressions still reject.
 No funded/live activation, trained profitable policy or unattended certification.
 
 ## Research depth and session context - October 12, 2026

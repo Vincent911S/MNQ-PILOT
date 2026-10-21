@@ -2,6 +2,13 @@
 
 ## Practice preparation - October 20, 2026
 
+Equal-time quote repair: the approved retry stopped after a Kronos-only entry
+because two distinct quotes shared one receipt timestamp. The adapter now retains
+receipt order with unchanged clocks/latency; native regression tests verify both
+exit orderings and split-batch parity. The original open/censored trade remains
+preserved, and its entry window expired. This is not full-composite lifecycle
+acceptance or permission to restart/reset the old account. Collector stays running.
+
 Follow-up: shared shadow quote-gap recovery is implemented and verified offline.
 Flat accounts resume with fresh decisions; exposure across a gap remains censored.
 Real matching-code full-composite lifecycle/replay remains pending. Existing

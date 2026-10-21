@@ -96,11 +96,22 @@ An outstanding entry, position or unsettled owner at the gap permanently censors
 that variant. Fresh quotes can follow its provisional exit, but no further entry
 is permitted and its outcome cannot qualify for Practice. No quote means no exit.
 Ten-second loss of fresh quotes still stops, as do missing/malformed timing,
-source identity changes, regressions, distinct-price equal-time quotes and session
+source identity changes, regressions and session
 changes. Gap evidence is bounded to 5,000 transitions; exceeding it stops rather
 than discarding records. A replay ending inside a gap cannot pass Practice review.
 The old "any stale side terminates the entire observer" behavior is superseded
 only for this explicit shadow policy; broker guards remain unchanged.
+
+October 20 equal-time repair: distinct-price quotes with the same availability
+timestamp retain their recorded receipt order. The native adapter flushes before
+each equal-time successor so batch boundaries cannot reorder those updates.
+No timestamp is changed and the existing 1 ns insertion latency remains: a new
+entry cannot fill on another quote at its submission timestamp. Native tests
+cover target-first and stop-first sequences, one exit only, and split-batch
+parity. Receipt order is a simulation convention, not exchange sequence proof.
+Safe simulation failure metadata records stage, exception type, module/line and
+pending quote count, without arbitrary exception text. Old failed runs stay
+immutable; this repair does not authorize restarting a traded/expired account.
 
 Continuous launches now record a `live_observe_from` timestamp in the frozen
 experiment plan. Earlier receipts may warm the shared market workspace but are

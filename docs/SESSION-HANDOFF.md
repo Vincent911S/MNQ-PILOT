@@ -1,5 +1,45 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Shadow ValueError repaired - October 20, 2026, 22:06 HST
+
+Supersedes the historical running status below. Retry
+`combined-20261021T052251Z-f2170f33` stopped at 05:32:36 UTC October 21.
+Kronos had one BUY fill, 5 MNQ at 29890.50, with two protective orders and one
+open/censored simulated position at stop. Last marked trade net was -$46.10,
+not realized/current P&L. Flow and full-composite variants had zero attempts.
+Original risk deadline 07:23:27 UTC has expired. No restart, reset or broker orders.
+
+Confirmed root cause: two valid distinct-price quotes at receipt offsets
+94,033,493 and 94,041,357 shared availability 05:32:33.895306 UTC, while provider
+times advanced from 05:32:33.620 to .748. The native adapter raised
+`Distinct-price quote availability tie requires separate validation`.
+The repair preserves receipt order and exact clocks, flushing equal-time
+successors separately; existing insertion latency prevents immediate entry fills.
+Regression, malformed data, stale-source and all account/risk guards remain.
+Failure reporting now retains safe stage/type/module/line/batch metadata.
+
+Validation: full Windows suite **1,238 passed / 0 failed / 0 errored / 24 skipped**
+(1,262 total). Explicit native combined suite **96 passed / 0 failed / 0 errored /
+0 skipped**. Tests cover same-time entry latency, both stop/target orderings,
+single exit, split-batch parity and safe diagnostics. macOS not tested here.
+The actual offending 82-quote window passes a separate no-decision diagnostic
+replay. This is not a trade lifecycle or Practice acceptance result.
+
+Preserved evidence: `reports/quote-valueerror-evidence-20261021.json` and
+`reports/quote-tie-recorded-window-result.json`. Original stopped snapshot SHA256
+remains `04f6d98a991ddc8925af3329fb3d8e187b4ae0cf06659828a89855184b9a3102`.
+Existing capture `orderflow-20261021T051749Z-a8369b56` continues unchanged;
+published bytes exceeded 1.04 GB during verification. No source data/backups
+deleted or rewritten. Existing strategy, sizing, loss limits and broker behavior
+are unchanged; this changes shadow quote processing only.
+
+Next: preserve/finalize the recording when appropriate, inspect the retained
+trade via a separately labeled offline replay, and obtain explicit authorization
+for a new bounded live shadow experiment. Do not silently restart this traded,
+expired account. Require a nonempty, flat, uncensored full-composite lifecycle
+and matching-code replay before Practice activation. The earlier source-integrity
+failure remains unexplained; this fix addresses the proven ValueError only.
+
 ## Single approved observer retry running - October 20, 2026, 19:24 HST
 
 User explicitly approved one observer-only retry after the preceding integrity

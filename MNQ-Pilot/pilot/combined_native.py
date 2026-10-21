@@ -29,10 +29,6 @@ def simulate(contract, quotes, decisions, variant, *, streaming=False, risk_wind
     # Preserve their receipt order and clocks; only actual regression is invalid.
     if any(utc(b['available_at']) < utc(a['available_at']) for a,b in zip(quotes,quotes[1:])):
         raise ValueError('Regressing quote availability')
-    if any(utc(b['available_at']) == utc(a['available_at']) and
-           a.get('kind') != 'quote_gap' and b.get('kind') != 'quote_gap' and
-           (a['bid'], a['ask']) != (b['bid'], b['ask']) for a,b in zip(quotes,quotes[1:])):
-        raise ValueError('Distinct-price quote availability tie requires separate validation')
     session = trading_day(utc(quotes[0]['available_at']))
     started_at = utc(quotes[0]['available_at'])
     if risk_window_start is not None:
@@ -216,7 +212,6 @@ class NativeStream:
         if self.closed or not quotes or len(quotes)>250000:
             raise ValueError('Invalid native stream batch')
         previous = self.last_observation
-        previous_valid = self.last_quote
         # Validate the complete batch before applying any of its observations.
         for q in quotes:
             at = utc(q['available_at'])
@@ -229,17 +224,10 @@ class NativeStream:
             elif (not all(number(q[k]) and q[k]>0 and abs(q[k]*4-round(q[k]*4))<1e-6 for k in ('bid','ask'))
                     or q['bid']>q['ask']):
                 raise ValueError('Invalid quote geometry')
-            if not gap:
-                if (previous_valid and at == utc(previous_valid['available_at']) and
-                        (q['bid'],q['ask']) != (previous_valid['bid'],previous_valid['ask'])):
-                    raise ValueError('Distinct-price quote availability tie requires separate validation')
-                previous_valid = q
             if previous:
                 before = utc(previous['available_at'])
                 if at < before:
                     raise ValueError('Regressing quote availability')
-                if at == before and not gap and previous.get('kind') != 'quote_gap' and (q['bid'],q['ask']) != (previous['bid'],previous['ask']):
-                    raise ValueError('Distinct-price quote availability tie requires separate validation')
             previous = q
         batch = []
         def flush():
@@ -266,6 +254,11 @@ class NativeStream:
                     self.strategy.events.append({'reason':'QUOTE_FRESHNESS_RESTORED','at':at.isoformat(),
                         'censored':self.strategy.account.censored})
                     self.gap_started = None
+                # Preserve source receipt order for batched equal-time quotes.
+                # Never add synthetic nanoseconds or let a newly submitted order
+                # bypass its existing 1 ns native insertion latency.
+                if batch and at == utc(batch[-1]['available_at']):
+                    flush()
                 batch.append(q)
             self.last_observation = dict(q)
         flush()

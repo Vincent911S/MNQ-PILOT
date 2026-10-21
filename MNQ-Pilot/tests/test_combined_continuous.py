@@ -22,6 +22,40 @@ def quotes(prices):
 
 @unittest.skipUnless(os.environ.get('MNQ_NAUTILUS_SMOKE')=='1','Explicit optional native runtime only')
 class StreamingNativeTests(unittest.TestCase):
+    def test_equal_time_price_changes_cannot_fill_new_entry_in_same_batch_or_next(self):
+        rows=[quotes([100])[0],{**quotes([99.75])[0]}]
+        for first,tail in ((rows,[]),(rows[:1],rows[1:])):
+            stream=simulate(CONTRACT,first,[candidate()],'kronos',streaming=True)
+            try:
+                if tail:stream.push(tail)
+                self.assertEqual(stream.snapshot()['fills'],[])
+                stream.push(quotes([100,100])[1:])
+                self.assertEqual(len(stream.snapshot()['fills']),1)
+                self.assertGreater(stream.snapshot()['fills'][0]['at_ns'],int(NOW.timestamp())*10**9)
+            finally:stream.close()
+
+    def test_equal_time_target_stop_order_preserved_with_one_exit(self):
+        for first,second,profitable in ((116,90,True),(90,116,False)):
+            rows=quotes([100]*4)
+            at=(NOW+timedelta(seconds=4)).isoformat()
+            rows += [{'available_at':at,'bid':p,'ask':p+.25} for p in (first,second)]
+            rows += quotes([100]*8)[5:]
+            original=copy.deepcopy(rows)
+            expected=simulate(CONTRACT,rows,[candidate()],'kronos')
+            self.assertEqual(rows,original)
+            self.assertEqual(len(expected['fills']),2)
+            self.assertEqual(expected['open_positions'],0);self.assertEqual(expected['open_orders'],0)
+            self.assertFalse(expected['censored'])
+            self.assertEqual(expected['net_usd']>0,profitable)
+            stream=simulate(CONTRACT,rows[:5],[candidate()],'kronos',streaming=True)
+            try:
+                stream.push(rows[5:])
+                actual=stream.snapshot()
+                self.assertEqual(actual['net_usd'],expected['net_usd'])
+                self.assertEqual([(f['at_ns'],f['price']) for f in actual['fills']],
+                                 [(f['at_ns'],f['price']) for f in expected['fills']])
+            finally:stream.close()
+
     def gap(self, seconds):
         return {'kind':'quote_gap','available_at':(NOW+timedelta(seconds=seconds)).isoformat(),
                 'timing_policy':TIMING_POLICY}
@@ -111,12 +145,13 @@ class StreamingNativeTests(unittest.TestCase):
         self.assertEqual(result['risk_window_start'],start)
         self.assertIn('DURATION_LIMIT',[e['reason'] for e in result['events']])
 
-    def test_gap_marker_cannot_hide_same_time_price_conflict(self):
+    def test_gap_marker_retained_between_equal_time_price_changes(self):
         stream=simulate(CONTRACT,quotes([100]),[],'kronos',streaming=True)
         try:
-            with self.assertRaisesRegex(ValueError,'Distinct-price'):
-                stream.push([self.gap(0),quotes([101])[0]])
-            self.assertEqual(stream.snapshot()['quote_gap_count'],0)
+            stream.push([self.gap(0),quotes([101])[0]])
+            self.assertEqual(stream.snapshot()['quote_gap_count'],1)
+            self.assertEqual(stream.snapshot()['fills'],[])
+            self.assertFalse(stream.snapshot()['censored'])
         finally:stream.close()
 
     def test_live_observer_flat_recovery_and_all_variant_exits(self):
@@ -277,6 +312,28 @@ class LiveSimulationTests(unittest.TestCase):
         self.live.deliver(result,path);path.write_text('{}')
         self.live.advance({},NOW)
         self.assertTrue(self.live.finished);self.assertFalse(self.live.streams)
+
+    def test_native_failure_retains_location_without_exception_payload(self):
+        class BrokenStream:
+            def add_decisions(self, decisions): pass
+            def push(self, rows): raise ValueError('secret provider payload')
+            def snapshot(self): return {'open_positions':1}
+            def close(self): self.closed=True
+        stream=BrokenStream()
+        self.live.streams={'kronos':stream}
+        self.live.quotes=quotes([100])
+        self.live.advance({},NOW)
+        self.assertTrue(self.live.finished);self.assertTrue(stream.closed)
+        final=json.loads(next(self.run.glob('live-final-*')).read_text())
+        fault=final['failure_details']
+        self.assertEqual(fault['stage'],'native_quote_delivery')
+        self.assertEqual(fault['error_type'],'ValueError')
+        self.assertEqual(fault['pending_quote_count'],1)
+        self.assertEqual(fault['module'],'test_combined_continuous.py')
+        self.assertIsInstance(fault['line'],int)
+        self.assertEqual(final['results'],[{'open_positions':1}])
+        self.assertNotIn('secret provider payload',json.dumps(final))
+        self.assertFalse(final['orders_enabled'])
 
     def test_quote_fault_retains_precise_safe_diagnostics_without_forwarding(self):
         engine=SimpleNamespace(contract_id=CONTRACT,connection_id='one')

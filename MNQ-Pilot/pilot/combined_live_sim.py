@@ -27,6 +27,7 @@ class LiveSimulation:
         self.decision_hashes = {}
         self.failure = None
         self.quote_timing_fault = None
+        self.failure_details = None
         self.finished = False
         self.last_source = None
         self.status_path = self.run/'live-simulation.json'
@@ -82,6 +83,7 @@ class LiveSimulation:
         if self.finished:
             return
         now = now or datetime.now(timezone.utc)
+        stage = 'decision_handoff'
         try:
             if document.get('status') == 'invalid':
                 self.failure = 'SOURCE_INTEGRITY_INVALID'
@@ -102,6 +104,7 @@ class LiveSimulation:
             if self.failure:
                 self.finish(self.failure, now); return
             if self.streams:
+                stage = 'native_decision_delivery'
                 for stream in self.streams.values(): stream.add_decisions(decisions)
             else:
                 self.pending_initial = getattr(self,'pending_initial',[]) + decisions
@@ -112,13 +115,16 @@ class LiveSimulation:
                     # Start every variant's window at the same first review,
                     # even if that review rejected every candidate.
                 if initial and self.quotes:
+                    stage = 'native_initialization'
                     for variant in VARIANTS:
                         self.streams[variant] = self.factory(self.contract,self.quotes,initial,variant,streaming=True)
                     self.quotes = []
                     self.pending_initial = []
             if self.streams and self.quotes:
+                stage = 'native_quote_delivery'
                 for stream in self.streams.values(): stream.push(self.quotes)
             self.quotes.clear()
+            stage = 'status_publication'
             if document.get('source',{}).get('integrity') == 'finalized_bytes_verified':
                 self.finish('CAPTURE_FINALIZED', now); return
             # A stopped feed cannot leave an apparently healthy live position.
@@ -131,6 +137,15 @@ class LiveSimulation:
                 self.finish('SOURCE_STALE',now); return
             self.publish('waiting_for_fresh_quote' if degraded else ('running' if self.streams else 'waiting_for_candidate'), now)
         except Exception as exc:
+            # Keep actionable location/batch evidence without exception payloads,
+            # which may contain arbitrary provider/model text or credentials.
+            trace = exc.__traceback__
+            while trace and trace.tb_next:
+                trace = trace.tb_next
+            self.failure_details = {'stage':stage,'error_type':type(exc).__name__,
+                'module':Path(trace.tb_frame.f_code.co_filename).name if trace else None,
+                'line':trace.tb_lineno if trace else None,
+                'pending_quote_count':len(self.quotes)}
             self.finish('SIMULATION_FAULT_'+type(exc).__name__,now)
 
     def publish(self, status, now, reason=None):
@@ -141,6 +156,7 @@ class LiveSimulation:
             'evaluation':'ongoing_native_quote_simulation_not_broker_execution',
             'decision_hashes':self.decision_hashes,'results':rows,
             'quote_timing_fault':self.quote_timing_fault,'timing_policy':TIMING_POLICY,
+            'failure_details':self.failure_details,
             'simulated_accounts_reset':False}
         atomic_status(self.status_path,self.last_document)
 
