@@ -7,6 +7,7 @@ import uuid
 
 from .combined_policy import METHOD, VARIANTS, decide
 from .combined_native import simulate
+from .combined_quotes import quote_observation, TIMING_POLICY
 from .learned_data import sha256_file, utc, write_json
 from .orderflow_service import WorkspaceRepository, record_availability, MAX_READ, MAX_FILE
 from .research_team_evidence import read_json, revalidate
@@ -127,13 +128,9 @@ def replay(root, run, capture, *, backend=simulate):
                 at = record_availability(row)
                 if at < earliest:
                     return
-                # No inferred quote-side freshness or silently dropped stale quotes.
-                keys = ('bid_timestamp','ask_timestamp','bid_received_at','ask_received_at')
-                if any(k not in row or not 0 <= (at-utc(row[k])).total_seconds() <= 2 for k in keys):
-                    raise ValueError('Post-decision quote-side freshness unavailable')
                 if len(quotes) >= 250000:
                     raise ValueError('Quote bound')
-                quotes.append({'available_at': at.isoformat(), 'bid': row['bid'], 'ask': row['ask']})
+                quotes.append(quote_observation(row))
                 quote_count += 1
         repo = WorkspaceRepository(root/'reports', receipt_observer=Observer())
         for _ in range(receipt_limit(capture)//MAX_READ+2):
@@ -160,7 +157,7 @@ def replay(root, run, capture, *, backend=simulate):
             'evaluation_code_sha256':evaluator_hashes,
             'combined_plan_sha256':plan_hash, 'final_sha256': final_hash, 'receipt_sha256':receipt_hash,
             'decision_hashes':{path:digest for _,path,digest in docs}, 'quote_count':quote_count,
-            'retained_decisions':decisions, 'evaluation':'forward_decisions_later_native_quote_replay'})
+            'timing_policy':TIMING_POLICY, 'retained_decisions':decisions, 'evaluation':'forward_decisions_later_native_quote_replay'})
         if backend is simulate:
             if len(engines) != len(VARIANTS): raise ValueError('No post-decision quote evidence')
             results = [engines[v].snapshot() for v in VARIANTS]

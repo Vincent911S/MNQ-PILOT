@@ -1,5 +1,33 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Shared shadow timing repair - October 20, 2026 HST
+
+User approved the timing fix and fresh full shadow lifecycle verification, with
+unchanged risk limits and preserved prior data. Astra Medium confirmed. Shared
+`shadow-quote-gap-v1` now records stale-side quotes as price-free gap markers in
+both live shadow and finalized replay. Flat variants recover on fresh prices;
+gap-era decisions are discarded. Outstanding entries/positions/unsettled owners
+remain censored, may be followed to provisional exit on later valid quotes, and
+cannot resume entries or qualify as accepted evidence. No stale fill is invented.
+Ten-second source loss and malformed/identity/session faults remain terminal.
+See [continuous research](CONTINUOUS-RESEARCH.md) for exact semantics.
+
+Windows full suite: **1,237 passed / 0 failed / 0 errored / 22 skipped**,
+1,259 total. The nine added native cases account for the increased default skips.
+Explicit optional native combined suite: **93 passed**, zero failures/errors/skips.
+Tests demonstrate all-three-variant synthetic round trips after flat recovery,
+streaming/replay fill parity, censoring during pending/open exposure, unchanged
+deadlines and no same-time-price guard bypass. Logs `quote-gap-full.log` and
+`quote-gap-native-final.log`; earlier failed test log retained. macOS untested.
+
+Kronos assets/native Nautilus and dedicated local Qwen preflight passed. Real
+full-composite lifecycle acceptance remains PENDING: no new market recording or
+trade is claimed by these synthetic tests. The previous October 14 runs remain
+unchanged, including unresolved/censored positions. A new matching-code source
+and forward model decisions are required. No broker login/order/arming performed.
+Existing 120-minute window, 5-10 MNQ, $250 planned risk, $1,000 daily loss,
+three attempts/two losses and all other limits remain. Research cohort stays 5/15.
+
 ## Combined Practice preparation - October 20, 2026 HST
 
 User confirmed Astra Medium and authorized offline improvements toward Practice.

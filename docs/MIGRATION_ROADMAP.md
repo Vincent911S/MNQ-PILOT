@@ -2,6 +2,11 @@
 
 ## Practice preparation - October 20, 2026
 
+Follow-up: shared shadow quote-gap recovery is implemented and verified offline.
+Flat accounts resume with fresh decisions; exposure across a gap remains censored.
+Real matching-code full-composite lifecycle/replay remains pending. Existing
+account limits and broker timing protections are unchanged.
+
 Current research cohort is **5/15 eligible sessions** (144 labels); ten distinct
 eligible sessions remain. This supersedes historical counts below. Offline
 Practice readiness inspection and precise shadow quote-timing fault evidence are

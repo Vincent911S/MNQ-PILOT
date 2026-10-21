@@ -64,6 +64,7 @@ def validate_shadow_result(root, path, *, contract_id=None):
     if (len(selected) != 1 or selected[0].get('engine') != 'NautilusTrader' or
             selected[0].get('version') != '1.231.0' or selected[0].get('censored') is not False or
             selected[0].get('open_orders') != 0 or selected[0].get('open_positions') != 0 or
+            selected[0].get('quote_gap_active',False) is not False or
             selected[0].get('unconsumed_decisions') != 0 or len(selected[0].get('fills', [])) < 2):
         raise PracticeFault('Nonempty, flat, uncensored native composite shadow required')
     return {'result_path':str(path), 'result_sha256':digest, 'plan_sha256':plan_hash,

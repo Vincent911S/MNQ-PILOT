@@ -84,6 +84,24 @@ chunks within one futures session do not add independent sessions.
 
 ## Native simulation and causal decisions
 
+October 20 timing repair: shared `shadow-quote-gap-v1` classifies side ages over
+the unchanged two-second bound as explicit price-free gap markers. The same
+classifier feeds ongoing simulation and finalized replay. Valid prefixes are
+applied before each marker, preserving exposure at the actual boundary. No native
+quote/fill is generated from a marker. Fresh quotes resume flat accounts while
+discarding decisions at or before recovery; account clocks, attempts and losses
+are never reset. Gaps over two seconds between valid quotes use the same policy.
+
+An outstanding entry, position or unsettled owner at the gap permanently censors
+that variant. Fresh quotes can follow its provisional exit, but no further entry
+is permitted and its outcome cannot qualify for Practice. No quote means no exit.
+Ten-second loss of fresh quotes still stops, as do missing/malformed timing,
+source identity changes, regressions, distinct-price equal-time quotes and session
+changes. Gap evidence is bounded to 5,000 transitions; exceeding it stops rather
+than discarding records. A replay ending inside a gap cannot pass Practice review.
+The old "any stale side terminates the entire observer" behavior is superseded
+only for this explicit shadow policy; broker guards remain unchanged.
+
 Continuous launches now record a `live_observe_from` timestamp in the frozen
 experiment plan. Earlier receipts may warm the shared market workspace but are
 excluded from the new native quote stream, without rewriting timestamps or

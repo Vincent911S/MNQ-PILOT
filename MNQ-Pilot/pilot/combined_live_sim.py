@@ -6,6 +6,7 @@ import queue
 import uuid
 
 from .combined_native import simulate
+from .combined_quotes import quote_observation, TIMING_POLICY
 from .combined_policy import VARIANTS, METHOD
 from .learned_data import sha256_file, utc, write_json
 from .orderflow_service import record_availability
@@ -63,33 +64,19 @@ class LiveSimulation:
         if row.get('kind') != 'quote':
             return
         at = record_availability(row)
-        keys = ('bid_timestamp','ask_timestamp','bid_received_at','ask_received_at')
-        ages, invalid = {}, {}
-        for key in keys:
-            if key not in row:
-                invalid[key] = 'missing'
-                continue
-            try:
-                age = (at-utc(row[key])).total_seconds()
-            except (ValueError, TypeError, OverflowError):
-                invalid[key] = 'malformed'
-                continue
-            ages[key] = age
-            if age < 0:
-                invalid[key] = 'future'
-            elif age > 2:
-                invalid[key] = 'stale'
-        if invalid:
-            # Retain bounded derived diagnostics, never the arbitrary raw payload.
-            # Neither timestamps nor the original source receipts are repaired here.
+        try:
+            observation = quote_observation(row)
+        except (ValueError, TypeError, KeyError, OverflowError):
             self.quote_timing_fault = {'available_at':at.isoformat(),
-                'maximum_side_age_seconds':2, 'side_age_seconds':ages,
-                'invalid_sides':invalid, 'quote_forwarded_to_simulator':False,
-                'buffered_quotes_not_applied':len(self.quotes)}
+                'invalid_sides':{k:'missing' for k in
+                    ('bid_timestamp','ask_timestamp','bid_received_at','ask_received_at') if k not in row},
+                'reason':'INVALID_SIDE_TIMING','quote_forwarded_to_simulator':False}
             self.failure = 'QUOTE_SIDE_TIMING_INVALID'; return
+        if observation.get('kind') == 'quote_gap':
+            self.quote_timing_fault = dict(observation)
         if len(self.quotes) >= 20000:
             self.failure = 'QUOTE_BUFFER_LIMIT'; return
-        self.quotes.append({'available_at':at.isoformat(),'bid':row['bid'],'ask':row['ask']})
+        self.quotes.append(observation)
 
     def advance(self, document, now=None):
         if self.finished:
@@ -139,7 +126,10 @@ class LiveSimulation:
                 last = next(iter(self.streams.values())).last_quote
                 if last and (now-utc(last['available_at'])).total_seconds()>10:
                     self.finish('SOURCE_STALE', now); return
-            self.publish('running' if self.streams else 'waiting_for_candidate', now)
+            degraded = any(s.gap_started is not None for s in self.streams.values())
+            if degraded and any((now-s.gap_started).total_seconds()>10 for s in self.streams.values() if s.gap_started is not None):
+                self.finish('SOURCE_STALE',now); return
+            self.publish('waiting_for_fresh_quote' if degraded else ('running' if self.streams else 'waiting_for_candidate'), now)
         except Exception as exc:
             self.finish('SIMULATION_FAULT_'+type(exc).__name__,now)
 
@@ -150,7 +140,7 @@ class LiveSimulation:
             'orders_enabled':False,'practice_activation_allowed':False,
             'evaluation':'ongoing_native_quote_simulation_not_broker_execution',
             'decision_hashes':self.decision_hashes,'results':rows,
-            'quote_timing_fault':self.quote_timing_fault,
+            'quote_timing_fault':self.quote_timing_fault,'timing_policy':TIMING_POLICY,
             'simulated_accounts_reset':False}
         atomic_status(self.status_path,self.last_document)
 

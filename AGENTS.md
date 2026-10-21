@@ -1,5 +1,17 @@
 # MNQ PILOT engineering instructions
 
+## Shadow quote recovery approval - October 20, 2026
+
+The user approves correcting transient shadow timing failures and obtaining a
+complete fresh shadow lifecycle, preserving all prior runs and existing limits.
+Shared `shadow-quote-gap-v1` records stale-side quotes as price-free gap markers:
+no stale fills, no gap-era entries. Flat accounts resume only on fresh quotes;
+exposed orders/positions remain permanently censored and cannot qualify for
+Practice acceptance. Ten-second source loss, malformed timing/identity and
+session faults still stop. No broker guard, sizing or risk-limit change, automatic
+restart, old-run repair or Practice arming is authorized. Use fresh matching-code
+market-only evidence; synthetic lifecycle tests are not real-market acceptance.
+
 ## New shadow entry window - October 14, 2026
 
 The user explicitly approves a new bounded shadow-only entry window tonight,

@@ -1,5 +1,13 @@
 # MNQ PILOT: current architecture and migration assessment
 
+October 20 shadow timing repair: `combined_quotes` supplies the same price-free
+stale-side markers to streaming native simulation and finalized replay. Flat
+accounts can resume on fresh quotes without replaying gap-era decisions. Any
+outstanding entry/position/unsettled owner at a gap remains censored and cannot
+qualify for Practice. No stale prices reach Nautilus; risk clocks/counters and
+broker protections are unchanged. See `CONTINUOUS-RESEARCH.md`. Offline lifecycle
+tests pass; real full-composite acceptance still requires fresh forward evidence.
+
 October 13 startup bridge update: v2 uses four bounded same-interval publication
 attempts with immutable per-attempt artifacts, hash validation and actual arrival
 provenance. v1 remains readable. Only missing valid history is retryable; malformed

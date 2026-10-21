@@ -58,6 +58,13 @@ The report is informational and cannot be substituted for activation validation.
 
 ## Remaining sequence
 
+October 20 follow-up: step 1 below is implemented as `shadow-quote-gap-v1`;
+see `CONTINUOUS-RESEARCH.md`. Full Windows suite 1,237 passed / 22 skipped,
+zero failures/errors (1,259 total); explicit native combined suite 93 passed.
+Flat recovery and full synthetic round trips pass. Real forward full-composite
+lifecycle/replay and local account gates remain pending. Original stop evidence
+is preserved and is not reclassified as a successful run.
+
 1. Design a separately reviewed degraded-quote policy before changing stop
    semantics. It must distinguish flat/no-order intervals from outstanding entry
    or exit exposure, suppress new entries during invalid quotes, preserve risk

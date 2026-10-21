@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 from .combined_policy import VirtualAccount, VARIANTS, number
+from .combined_quotes import TIMING_POLICY
 from .domain import trading_day
 from .learned_data import utc, write_json
 from .nautilus_offline import NAUTILUS_VERSION, simulation_symbol, _utc_ns, _report
@@ -22,13 +23,14 @@ def simulate(contract, quotes, decisions, variant, *, streaming=False, risk_wind
     if variant not in VARIANTS or not quotes or len(quotes) > 250000:
         raise ValueError('Variant and nonempty quote evidence required')
     if any(not all(number(q[k]) and q[k]>0 and abs(q[k]*4-round(q[k]*4))<1e-6 for k in ('bid','ask'))
-           or q['bid']>q['ask'] for q in quotes):
+           or q['bid']>q['ask'] for q in quotes if q.get('kind') != 'quote_gap'):
         raise ValueError('Invalid quote geometry')
     # A transport batch may give multiple ordered quotes the same availability.
     # Preserve their receipt order and clocks; only actual regression is invalid.
     if any(utc(b['available_at']) < utc(a['available_at']) for a,b in zip(quotes,quotes[1:])):
         raise ValueError('Regressing quote availability')
     if any(utc(b['available_at']) == utc(a['available_at']) and
+           a.get('kind') != 'quote_gap' and b.get('kind') != 'quote_gap' and
            (a['bid'], a['ask']) != (b['bid'], b['ask']) for a,b in zip(quotes,quotes[1:])):
         raise ValueError('Distinct-price quote availability tie requires separate validation')
     session = trading_day(utc(quotes[0]['available_at']))
@@ -66,13 +68,11 @@ def simulate(contract, quotes, decisions, variant, *, streaming=False, risk_wind
             super().__init__()
             self.account=VirtualAccount(session); self.index=0; self.owner=None
             self.events=[]; self.fills=[]; self.cash=0.; self.open_qty=0.; self.exit_requested=False
-            self.closed_cash=None;self.last_at=None
+            self.closed_cash=None;self.last_at=None;self.suppressed_through=None
         def on_start(self): self.subscribe_quote_ticks(iid)
         def on_quote_tick(self,tick):
             at=datetime.fromtimestamp(tick.ts_init/1e9,timezone.utc)
             bid,ask=float(tick.bid_price),float(tick.ask_price)
-            if self.last_at and (at-self.last_at).total_seconds()>2:
-                self.account.censored=True
             self.last_at=at
             duration_expired=(at-started_at).total_seconds()>=self.account.limits['duration_minutes']*60
             if self.owner and self.closed_cash is not None:
@@ -97,6 +97,8 @@ def simulate(contract, quotes, decisions, variant, *, streaming=False, risk_wind
                         self.account.settle(0.,flat_verified=True); self.owner=None
             while self.index<len(pending) and utc(pending[self.index]['decision_at'])<=at:
                 d=pending[self.index];self.index+=1
+                if self.suppressed_through and utc(d['decision_at']) <= self.suppressed_through:
+                    self.events.append({'decision_at':d['decision_at'],'reason':'QUOTE_GAP_DECISION_SUPPRESSED'});continue
                 if duration_expired:
                     self.events.append({'decision_at':d['decision_at'],'reason':'DURATION_LIMIT'});continue
                 qty,reason=self.account.size(d,at,bid,ask)
@@ -148,6 +150,8 @@ def simulate(contract, quotes, decisions, variant, *, streaming=False, risk_wind
             'orders':_report(engine.trader.generate_orders_report()),
             'censored':strategy.account.active or strategy.account.censored,
             'unconsumed_decisions':len(pending)-strategy.index,
+            'timing_policy':TIMING_POLICY,'quote_gap_active':stream.gap_started is not None,
+            'quote_gap_count':stream.gap_count,
             'limitations':['L1 displayed sizes assumed 10000: no depth/queue/partial-fill assurance.',
                 'Native commission $0.61 per contract/side; no additional slippage modeled.',
                 'Quotes use causal receipt/processing time; no broker execution certification.',
@@ -175,6 +179,9 @@ class NativeStream:
         self.last_quote = None
         self.closed = False
         self.received_decisions = len(pending)
+        self.last_observation = None
+        self.gap_started = None
+        self.gap_count = 0
 
     def add_decisions(self, decisions):
         if self.closed:
@@ -193,25 +200,75 @@ class NativeStream:
                 raise ValueError('Regressing decision delivery')
             self.pending.append(d)
 
+    def mark_gap(self, at, reason):
+        if self.gap_started is None:
+            if self.gap_count >= 5000:
+                raise ValueError('Quote gap evidence bound exceeded')
+            self.gap_started = at
+            self.gap_count += 1
+            exposed = bool(self.strategy.owner or self.strategy.account.active)
+            if exposed:
+                self.strategy.account.censored = True
+            self.strategy.events.append({'reason':reason, 'at':at.isoformat(),
+                'exposed':exposed, 'censored':self.strategy.account.censored})
+
     def push(self, quotes):
         if self.closed or not quotes or len(quotes)>250000:
             raise ValueError('Invalid native stream batch')
-        previous = self.last_quote
+        previous = self.last_observation
+        previous_valid = self.last_quote
+        # Validate the complete batch before applying any of its observations.
         for q in quotes:
-            if (not all(number(q[k]) and q[k]>0 and abs(q[k]*4-round(q[k]*4))<1e-6 for k in ('bid','ask'))
-                    or q['bid']>q['ask'] or trading_day(utc(q['available_at'])) != self.session):
+            at = utc(q['available_at'])
+            gap = q.get('kind') == 'quote_gap'
+            if trading_day(at) != self.session:
                 raise ValueError('Invalid quote or session boundary')
+            if gap:
+                if q.get('timing_policy') != TIMING_POLICY or 'bid' in q or 'ask' in q:
+                    raise ValueError('Invalid quote gap marker')
+            elif (not all(number(q[k]) and q[k]>0 and abs(q[k]*4-round(q[k]*4))<1e-6 for k in ('bid','ask'))
+                    or q['bid']>q['ask']):
+                raise ValueError('Invalid quote geometry')
+            if not gap:
+                if (previous_valid and at == utc(previous_valid['available_at']) and
+                        (q['bid'],q['ask']) != (previous_valid['bid'],previous_valid['ask'])):
+                    raise ValueError('Distinct-price quote availability tie requires separate validation')
+                previous_valid = q
             if previous:
-                at, before = utc(q['available_at']), utc(previous['available_at'])
+                before = utc(previous['available_at'])
                 if at < before:
                     raise ValueError('Regressing quote availability')
-                if at == before and (q['bid'],q['ask']) != (previous['bid'],previous['ask']):
+                if at == before and not gap and previous.get('kind') != 'quote_gap' and (q['bid'],q['ask']) != (previous['bid'],previous['ask']):
                     raise ValueError('Distinct-price quote availability tie requires separate validation')
             previous = q
-        self.engine.add_data([self.tick(q) for q in quotes])
-        self.engine.run(streaming=True)
-        self.engine.clear_data()
-        self.last_quote = dict(quotes[-1])
+        batch = []
+        def flush():
+            if batch:
+                self.engine.add_data([self.tick(q) for q in batch])
+                self.engine.run(streaming=True)
+                self.engine.clear_data()
+                self.last_quote = dict(batch[-1])
+                batch.clear()
+        for q in quotes:
+            at = utc(q['available_at'])
+            previous_quote = batch[-1] if batch else self.last_quote
+            gap_seconds = (at-utc(previous_quote['available_at'])).total_seconds() if previous_quote else 0
+            if q.get('kind') == 'quote_gap' or gap_seconds > 2:
+                flush()
+                self.mark_gap(at, 'QUOTE_SIDE_STALE' if q.get('kind') == 'quote_gap' else 'QUOTE_INTERVAL_GAP')
+            if gap_seconds > 10 or (self.gap_started and (at-self.gap_started).total_seconds()>10):
+                flush()
+                raise ValueError('Quote source stale beyond ten seconds')
+            if q.get('kind') != 'quote_gap':
+                if self.gap_started is not None:
+                    # Never let an old candidate enter on the first recovered quote.
+                    self.strategy.suppressed_through = at
+                    self.strategy.events.append({'reason':'QUOTE_FRESHNESS_RESTORED','at':at.isoformat(),
+                        'censored':self.strategy.account.censored})
+                    self.gap_started = None
+                batch.append(q)
+            self.last_observation = dict(q)
+        flush()
 
     def close(self):
         if not self.closed:
