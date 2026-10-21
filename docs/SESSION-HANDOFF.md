@@ -1,5 +1,28 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Single approved observer retry running - October 20, 2026, 19:24 HST
+
+User explicitly approved one observer-only retry after the preceding integrity
+stop. Verified the collector was still running, no observer remained, and the
+failed run had created no native accounts/orders/fills. Started PID 27232 on
+unchanged repaired code `0a242dc`, new experiment
+`combined-20261021T052251Z-f2170f33`, attached to the same capture
+`orderflow-20261021T051749Z-a8369b56` and connection identity. No collector restart,
+old-run changes, broker orders or additional retry authorization.
+
+At 05:23:56 UTC the feed was fresh, all six Qwen roles had completed cycle
+`team-20261021T052304Z-0c74ef06`, and all three native variants were running,
+flat and uncensored with zero attempts, orders, fills, losses and P&L. Shared
+window anchor **05:23:27.038740 UTC October 21 / 19:23:27 HST October 20**;
+entry deadline **21:23:27 HST October 20**. Existing sizing/loss/attempt limits
+are unchanged. This confirms startup/first review only, not completed lifecycle
+acceptance. The original integrity failure remains unexplained and preserved.
+
+Logs: `reports/quote-gap-retry-20261021-{out,error}.log`. Collector and observer
+are left running for the bounded experiment. Next inspect actual candidates,
+fills/exits and censoring; require finalized capture/replay before Practice
+acceptance. No automatic restart or entry-window extension if this retry stops.
+
 ## Live check blocked before accounts started - October 20, 2026, 19:21 HST
 
 User authenticated continuous capture `orderflow-20261021T051749Z-a8369b56`.
