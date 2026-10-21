@@ -1,5 +1,30 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Live check blocked before accounts started - October 20, 2026, 19:21 HST
+
+User authenticated continuous capture `orderflow-20261021T051749Z-a8369b56`.
+MNQZ6 recording growth, earlier-session history and startup bridge are present.
+Started observer PID 30836 on repaired code `0a242dc`, creating
+`combined-20261021T051825Z-a92af4e4`. It stopped at 05:18:33 UTC with
+`SOURCE_INTEGRITY_INVALID`, before native account creation (results empty,
+decision hashes empty, no simulated orders or fills). Kronos completed inference;
+Qwen cycle `team-20261021T051832Z-0767d3a3` cancelled after the observer stopped.
+All proposed variants were rejected as QWEN_CYCLE_INCOMPLETE. Preserve this failure.
+
+This is not the stale-side timing failure. The current reader does not retain
+the precise underlying integrity exception, so its cause remains unconfirmed.
+An independent read-only reader then completed 100 incremental polls without an
+integrity error, processing 18,089,362 published bytes with status live. No
+evidence has established corrupted receipts; an intermittent read/publication
+failure remains only a hypothesis. Collector continues unchanged. Logs:
+`reports/quote-gap-live-20261021-{out,error}.log`; immutable live-final evidence
+is under the combined run. No broker orders or permission changes.
+
+Requested approval for one controlled observer-only retry on the same recording,
+because automatic restart after integrity faults is not authorized. Do not claim
+the live lifecycle is verified or the observer still running. Pending user reply;
+continue preserving the capture. No source code changed in this verification.
+
 ## Shared shadow timing repair - October 20, 2026 HST
 
 User approved the timing fix and fresh full shadow lifecycle verification, with
