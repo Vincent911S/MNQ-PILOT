@@ -146,6 +146,52 @@ class LiveSimulationTests(unittest.TestCase):
         self.live.advance({},NOW)
         self.assertTrue(self.live.finished);self.assertFalse(self.live.streams)
 
+    def test_quote_fault_retains_precise_safe_diagnostics_without_forwarding(self):
+        engine=SimpleNamespace(contract_id=CONTRACT,connection_id='one')
+        row={'kind':'quote','bid':100,'ask':100.25,'timestamp':NOW.isoformat(),
+            'received_at':NOW.isoformat(),'processed_at':NOW.isoformat(),
+            'bid_timestamp':NOW.isoformat(), 'bid_received_at':NOW.isoformat(),
+            'ask_timestamp':(NOW-timedelta(seconds=2.192641)).isoformat(),
+            'ask_received_at':(NOW-timedelta(seconds=2.192641)).isoformat(),
+            'secret':'must not be copied'}
+        self.live.capture(engine,row,{'run_id':'capture'})
+        self.assertEqual(self.live.quotes,[])
+        self.live.advance({},NOW)
+        fault=self.live.last_document['quote_timing_fault']
+        self.assertEqual(fault['side_age_seconds']['ask_timestamp'],2.192641)
+        self.assertEqual(fault['invalid_sides'],{'ask_timestamp':'stale','ask_received_at':'stale'})
+        self.assertFalse(fault['quote_forwarded_to_simulator'])
+        self.assertNotIn('must not be copied',self.live.status_path.read_text())
+        final=json.loads(next(self.run.glob('live-final-*')).read_text())
+        self.assertEqual(final['quote_timing_fault'],fault)
+
+    def test_quote_fault_classifies_missing_side_times(self):
+        engine=SimpleNamespace(contract_id=CONTRACT,connection_id='one')
+        row={'kind':'quote','timestamp':NOW.isoformat(),'received_at':NOW.isoformat(),
+            'processed_at':NOW.isoformat(),
+            'ask_timestamp':NOW.isoformat(),
+            'ask_received_at':NOW.isoformat()}
+        self.live.capture(engine,row,{'run_id':'capture'})
+        self.assertEqual(self.live.quote_timing_fault['invalid_sides'],
+            {'bid_timestamp':'missing','bid_received_at':'missing'})
+        self.assertEqual(self.live.failure,'QUOTE_SIDE_TIMING_INVALID')
+
+    def test_malformed_availability_still_rejects_before_any_quote_is_forwarded(self):
+        row={'kind':'quote','timestamp':'bad','received_at':NOW.isoformat()}
+        with self.assertRaises(ValueError):
+            self.live.capture(SimpleNamespace(contract_id=CONTRACT,connection_id='one'),row,{'run_id':'capture'})
+        self.assertEqual(self.live.quotes,[])
+
+    def test_quote_at_exact_side_age_limit_still_accepted(self):
+        engine=SimpleNamespace(contract_id=CONTRACT,connection_id='one')
+        row={'kind':'quote','bid':100,'ask':100.25,'timestamp':NOW.isoformat(),
+             'received_at':NOW.isoformat(),'processed_at':NOW.isoformat(),
+             **{k:(NOW-timedelta(seconds=2)).isoformat() for k in
+                ('bid_timestamp','ask_timestamp','bid_received_at','ask_received_at')}}
+        self.live.capture(engine,row,{'run_id':'capture'})
+        self.assertIsNone(self.live.failure);self.assertIsNone(self.live.quote_timing_fault)
+        self.assertEqual(len(self.live.quotes),1)
+
     def test_source_switch_cannot_reset_simulation(self):
         with self.assertRaises(ValueError):self.live.reset()
         self.live.advance({'status':'invalid'},NOW)

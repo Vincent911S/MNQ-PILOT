@@ -1,5 +1,35 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Combined Practice preparation - October 20, 2026 HST
+
+User confirmed Astra Medium and authorized offline improvements toward Practice.
+Branch `codex/tradingagents-supervisor`, based on `aa69308`. Reproduced the
+October 14 shadow stop: ask event age 2.192641 seconds exceeded the unchanged
+two-second limit; the next fresh quote arrived 0.401 seconds later. Kronos and
+Kronos/flow retained open simulated positions and censored outcomes. Full composite
+had zero attempts. Historical "running" entries below are point-in-time records,
+not current runtime status. No prior run was restarted, repaired or overwritten.
+
+Added bounded timing-fault evidence to live/final simulation status and the
+offline `Check-Combined-Readiness.cmd` / `pilot.combined_readiness` check. It
+reuses actual replay acceptance validation and never logs in or arms an account.
+Current result: blocked by unresolved/censored outcomes and missing accepted
+nonempty full-composite replay. Report retained at
+`MNQ-Pilot/reports/practice-readiness-20261020.json`.
+
+Windows full suite: **1,237 passed / 0 failed / 0 errored / 13 skipped**,
+1,250 total. Explicit native combined suite: **84 passed**, no failures/errors/
+skips. Initial failed logs preserved; final logs `practice-readiness-full-final.log`
+and `practice-readiness-native-final.log` under ignored reports. macOS untested.
+No strategy, sizing, loss limits, timing thresholds, broker orders or arming
+permissions changed. Research remains **5/15 sessions, 10 remaining**.
+
+Next: review degraded-quote handling without hiding entry/exit uncertainty,
+then obtain fresh matching-code full-composite shadow evidence, account preview
+and exact local Practice approval. New code requires a fresh frozen experiment;
+do not update old manifest hashes. See [Practice readiness](PRACTICE-READINESS.md)
+for investigation, operation and the remaining gates.
+
 ## Research capture verified - October 20, 2026 HST
 
 Completed capture `orderflow-20261020T235005Z-93091bcc` spans 13:50:08 to

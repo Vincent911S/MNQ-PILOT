@@ -25,6 +25,7 @@ class LiveSimulation:
         self.seen = set()
         self.decision_hashes = {}
         self.failure = None
+        self.quote_timing_fault = None
         self.finished = False
         self.last_source = None
         self.status_path = self.run/'live-simulation.json'
@@ -63,7 +64,28 @@ class LiveSimulation:
             return
         at = record_availability(row)
         keys = ('bid_timestamp','ask_timestamp','bid_received_at','ask_received_at')
-        if any(k not in row or not 0 <= (at-utc(row[k])).total_seconds() <= 2 for k in keys):
+        ages, invalid = {}, {}
+        for key in keys:
+            if key not in row:
+                invalid[key] = 'missing'
+                continue
+            try:
+                age = (at-utc(row[key])).total_seconds()
+            except (ValueError, TypeError, OverflowError):
+                invalid[key] = 'malformed'
+                continue
+            ages[key] = age
+            if age < 0:
+                invalid[key] = 'future'
+            elif age > 2:
+                invalid[key] = 'stale'
+        if invalid:
+            # Retain bounded derived diagnostics, never the arbitrary raw payload.
+            # Neither timestamps nor the original source receipts are repaired here.
+            self.quote_timing_fault = {'available_at':at.isoformat(),
+                'maximum_side_age_seconds':2, 'side_age_seconds':ages,
+                'invalid_sides':invalid, 'quote_forwarded_to_simulator':False,
+                'buffered_quotes_not_applied':len(self.quotes)}
             self.failure = 'QUOTE_SIDE_TIMING_INVALID'; return
         if len(self.quotes) >= 20000:
             self.failure = 'QUOTE_BUFFER_LIMIT'; return
@@ -128,6 +150,7 @@ class LiveSimulation:
             'orders_enabled':False,'practice_activation_allowed':False,
             'evaluation':'ongoing_native_quote_simulation_not_broker_execution',
             'decision_hashes':self.decision_hashes,'results':rows,
+            'quote_timing_fault':self.quote_timing_fault,
             'simulated_accounts_reset':False}
         atomic_status(self.status_path,self.last_document)
 

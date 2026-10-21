@@ -1,5 +1,17 @@
 # MNQ PILOT migration roadmap
 
+## Practice preparation - October 20, 2026
+
+Current research cohort is **5/15 eligible sessions** (144 labels); ten distinct
+eligible sessions remain. This supersedes historical counts below. Offline
+Practice readiness inspection and precise shadow quote-timing fault evidence are
+implemented. The full-composite engineering gate is still open: no accepted
+nonempty, flat, uncensored matching-code replay exists for the latest experiment.
+Retained open/censored simulated positions must not be relabeled as successful
+exits. Next is reviewed degraded-quote handling, fresh shadow evidence, read-only
+account preview and exact local approval. No broker activation or altered risk
+limits. See [Practice readiness](PRACTICE-READINESS.md).
+
 October 13 follow-up: bounded startup-history publication repair is implemented
 and tested offline. The current collector remains on its original code/connection;
 live repair verification requires a controlled future launch. Do not label the
