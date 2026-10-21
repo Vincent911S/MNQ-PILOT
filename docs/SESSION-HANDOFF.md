@@ -1,5 +1,41 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Research capture verified - October 20, 2026 HST
+
+Completed capture `orderflow-20261020T235005Z-93091bcc` spans 13:50:08 to
+14:20:07 HST (23:50:08 UTC October 20 to 00:20:07 UTC October 21). It closed
+normally at the 30-minute duration limit with subscriptions acknowledged and
+broker orders disabled. The recording contains **462,567 receipts**: 46,366
+trades, 22,369 quotes and 393,832 depth records for `CON.F.US.MNQ.Z26`.
+Receipt count/hash, identity/availability checks and volume conservation passed;
+56,276 contracts of observed trade volume were conserved. Receipt SHA-256:
+`8d06615af5ffd8383997f9e6c50dda1ae998960d38bf0f316bc02d2bb0c0f1f6`.
+
+Offline cumulative campaign `campaign-20261021T002157Z-713b5880` accepted all
+five explicit sources (zero invalid/excluded) and verified **5 / 15 eligible
+distinct labeled futures sessions; 10 remain**. Dates: October 8, 9, 12, 13
+and 21, 2026. This local October 20 afternoon capture belongs to the October 21
+futures trading session. The dataset contains **144 observations**, including
+27 from this capture. Its excluded label opportunities remain recorded: two
+entry-latency, one label-latency and one end-of-capture censoring event. No
+receipt was deleted or rewritten to obtain eligibility.
+
+Evidence is retained locally under `MNQ-Pilot/reports/orderflow/` and
+`MNQ-Pilot/reports/confluence-pipeline/campaign-20261021T002157Z-713b5880/`;
+the research report is under the matching `reports/confluence/` campaign.
+`pipeline_status` verified the sealed result/report hashes. Status remains
+`insufficient_data`: no model selected, trials run or holdout consumed.
+These are bounded exploratory captures, not full-session coverage or completed
+forward validation. Observed depth was ready at audit end; synchronized depth
+and exchange continuity remain unverified.
+
+All prior recordings, failures and campaign results are preserved. This audit
+does not restart or validate the historical shadow experiment described below.
+No strategy, sizing, risk, trading or application code changed; no broker orders
+were enabled. No unit suite rerun for this evidence/documentation-only update.
+Next: collect ten additional distinct eligible sessions under the existing
+criteria, then perform the gated research evaluation.
+
 ## New shadow window live-verified - October 14, 2026, 00:15 HST
 
 User authenticated capture `orderflow-20261014T101325Z-329caff0`; recording growth
