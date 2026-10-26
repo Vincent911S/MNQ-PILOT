@@ -76,6 +76,18 @@ armed Practice route for this exact policy. Existing combined manifests cannot
 arm Core. Supervised broker reconciliation and local approval remain mandatory.
 Core is not yet fully accepted and no broker orders were enabled.
 
-Final Windows suite: 1,256 passed / 0 failed / 0 errored / 25 skipped (1,281 total).
+Final Windows suite including Core desk: 1,258 passed / 0 failed / 0 errored / 25 skipped (1,283 total).
 Core native tests: 10 passed; existing combined native regression: 96 passed.
 macOS remains untested. Trading/broker behavior and account limits unchanged.
+
+## Read-only Core desk
+
+Open MNQ-Pilot/Open-Core-Desk.cmd, then http://127.0.0.1:18773/ on this PC.
+It runs independently of AI research and broker sessions, reads retained Core
+status every two seconds and explicitly separates offline/live modes. Run selection
+preserves access to prior evidence; it never pools independent simulated accounts
+into a broker balance. Signals, position/order counts, closed net, attempts/losses,
+protection and fill records are shown. Missing/stale evidence remains explicit.
+This is the initial Core operations view; broker-ledger integration and fresh
+forward lifecycle verification remain pending. The existing Practice desk remains
+unchanged. No launcher can arm Core orders.
