@@ -1,5 +1,31 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Completed Core source audit - October 25, 2026, 16:12 HST
+
+Standalone capture `orderflow-20261026T014159Z-c59a58df` completed its 30-minute
+limit normally: 588,950 receipts, subscriptions acknowledged, no capture failure
+and no cleanup failures. Independent source audit accepted 1 / excluded 0 /
+invalid 0, with no blockers. Receipt SHA256:
+`044c834ff43fd0167bcdae50354445b055af4fa48f1ced2d55c22e89445a4628`.
+Audit retained locally at reports/core-capture-audit-20261026.json.
+The source contains 53,737 trades in futures session 2026-10-26. This is an
+audited capture, not a newly eligible labeled research session: the last verified
+research campaign remains 5/15 until labeling/campaign evidence is evaluated.
+Previous failed recording and censored shadow evidence are untouched.
+
+Core momentum code: 4510ff4; read-only desk: 5ca05cb, on
+codex/tradingagents-supervisor, pushed privately without merge. Final full Windows
+suite: 1,258 passed / 0 failed / 0 errored / 25 skipped. Native Core: 10 passed;
+native combined regression: 96 passed. Desk checked in browser and HTTP mutation
+rejection verified. macOS untested. No broker orders or risk-limit changes.
+
+Next external step: user starts Collect-Continuous-Research.cmd with credentials
+locally. Then attach one fresh Core momentum shadow to that exact new source;
+preserve same-session guards and all limits. No automatic retries after faults.
+Core is NOT fully accepted: real forward lifecycle, further recovery acceptance,
+and separately armed supervised Practice certification remain outstanding.
+
+
 ## Core momentum implementation - October 25, 2026
 
 User approved a simpler momentum baseline for Core validation. See

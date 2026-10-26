@@ -44,8 +44,10 @@ Most infrastructure exists. Main missing evidence is reliable real-provider
 operation and a full uncensored trade lifecycle; this is not a rebuild.
 Latest collector hardening is 3fb31ad. Full Windows suite: 1247 passed, zero
 failed/errored, 24 skipped; native combined suite: 96 passed. macOS untested here.
-Fresh capture orderflow-20261026T014159Z-c59a58df was still writing when checked;
-no completed-capture claim yet. Previous failed capture remains excluded.
+Fresh capture orderflow-20261026T014159Z-c59a58df completed 30 minutes normally
+and passed independent source audit: 588,950 receipts, no capture/cleanup faults.
+Previous failed capture remains excluded. Repeat session/recovery evidence and
+a fresh Core forward lifecycle are still required.
 The research cohort's 15-session minimum is a research gate, not a reason to
 block Core infrastructure work or a substitute for execution validation.
 
