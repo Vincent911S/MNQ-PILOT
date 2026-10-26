@@ -1,5 +1,17 @@
 # MNQ PILOT: current architecture and migration assessment
 
+## Core momentum implementation - October 25, 2026
+
+User approved a simpler momentum baseline for Core validation. See
+[CORE-MOMENTUM.md](CORE-MOMENTUM.md) for frozen rules, commands and limitations.
+One deterministic rule now runs through the shared native account without
+Kronos/Qwen dependencies. Existing risk limits and broker behavior are unchanged.
+Offline preserved-data replay completed one uncensored round trip; it is not
+forward acceptance or proof of edge. Fresh forward lifecycle, Core operations
+integration and separate locally armed Practice certification remain pending.
+The current standalone capture is allowed to finish; no restart or orders.
+
+
 October 20 shadow timing repair: `combined_quotes` supplies the same price-free
 stale-side markers to streaming native simulation and finalized replay. Flat
 accounts can resume on fresh quotes without replaying gap-era decisions. Any

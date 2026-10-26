@@ -105,7 +105,10 @@ def decide(packet, forecast, manager, now, variant, policy=ShadowPolicy()):
 
 class VirtualAccount:
     """Standard envelope for one separate SIM run; never reads/writes broker balances."""
-    def __init__(self, session):
+    def __init__(self, session, *, decision_method=METHOD):
+        if decision_method not in (METHOD, 'core-momentum-v1'):
+            raise ValueError('Unknown simulated decision method')
+        self.decision_method = decision_method
         self.session = session
         self.net = 0.
         self.entries = self.losses = 0
@@ -114,7 +117,7 @@ class VirtualAccount:
         self.limits = risk_limits()
 
     def size(self, decision, now, bid, ask):
-        if (decision.get('method') != METHOD or decision.get('risk_version') != RISK_VERSION
+        if (decision.get('method') != self.decision_method or decision.get('risk_version') != RISK_VERSION
                 or decision.get('orders_enabled') is not False
                 or type(decision.get('side')) is not int or decision['side'] not in (-1, 1)
                 or type(decision.get('stop_ticks')) is not int or not 1 <= decision['stop_ticks'] <= 1000

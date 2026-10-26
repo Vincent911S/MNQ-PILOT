@@ -18,7 +18,7 @@ Nautilus remains the existing simulator. Session collection continues separately
    subscriptions, clocks, history/live boundary, records/hash and source identity.
    Diagnose any new precise fault before changing guards. One successful capture
    does not establish all-session reliability. Repeat controlled lifecycle checks.
-2. Simulation: select/freeze one existing candidate as an engineering baseline;
+2. Simulation: use the approved frozen core-momentum-v1 engineering baseline;
    no parameter optimization or invented profitable strategy. Verify entry, fill,
    protection, exit, flat reconciliation and return to scanning using actual
    forward observations plus deterministic replay. Use a separately identified
@@ -51,8 +51,10 @@ block Core infrastructure work or a substitute for execution validation.
 
 ## Work order
 
-Finish current capture/audit first. Then define the frozen Core baseline and
-review its adapter/acceptance scope before execution-sensitive implementation.
+Finish current capture/audit and validate the frozen Core momentum baseline
+under [CORE-MOMENTUM.md](CORE-MOMENTUM.md). Offline implementation and a complete
+retrospective simulated lifecycle are verified; forward and Practice acceptance
+remain pending. No broker route is activated.
 Astra Medium minimum for that work; Astra Low suffices for scope/status review.
 Keep prior combined acceptance gates intact. Record separate acceptance for Core,
 combined strategy, research validity and broker permission.

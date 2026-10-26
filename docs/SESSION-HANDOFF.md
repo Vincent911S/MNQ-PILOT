@@ -1,5 +1,17 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Core momentum implementation - October 25, 2026
+
+User approved a simpler momentum baseline for Core validation. See
+[CORE-MOMENTUM.md](CORE-MOMENTUM.md) for frozen rules, commands and limitations.
+One deterministic rule now runs through the shared native account without
+Kronos/Qwen dependencies. Existing risk limits and broker behavior are unchanged.
+Offline preserved-data replay completed one uncensored round trip; it is not
+forward acceptance or proof of edge. Fresh forward lifecycle, Core operations
+integration and separate locally armed Practice certification remain pending.
+The current standalone capture is allowed to finish; no restart or orders.
+
+
 ## Core-first scope approved - October 25, 2026
 
 The user approved pausing feature expansion to complete MNQ PILOT Core.
@@ -3755,3 +3767,7 @@ research remains possible; cache reuse does not automatically detect revisions
 to older provider bars. macOS, real-provider migration behavior and full exchange
 calendar readiness remain unverified. No claim of live trading certification is
 made by the passing offline suite.
+
+Final Windows suite: 1,256 passed / 0 failed / 0 errored / 25 skipped (1,281 total).
+Core native tests: 10 passed; existing combined native regression: 96 passed.
+macOS remains untested. Trading/broker behavior and account limits unchanged.

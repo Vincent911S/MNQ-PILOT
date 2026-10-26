@@ -4,7 +4,7 @@ from importlib.metadata import version
 import json
 from pathlib import Path
 
-from .combined_policy import VirtualAccount, VARIANTS, number
+from .combined_policy import VirtualAccount, VARIANTS, METHOD, number
 from .combined_quotes import TIMING_POLICY
 from .domain import trading_day
 from .learned_data import utc, write_json
@@ -18,9 +18,10 @@ def native_preflight():
     return BacktestEngine
 
 
-def simulate(contract, quotes, decisions, variant, *, streaming=False, risk_window_start=None):
+def simulate(contract, quotes, decisions, variant, *, streaming=False, risk_window_start=None, decision_method=METHOD):
     """Completed retained quote sample; decisions only become available after inference."""
-    if variant not in VARIANTS or not quotes or len(quotes) > 250000:
+    allowed = VARIANTS if decision_method == METHOD else ('core_momentum',) if decision_method == 'core-momentum-v1' else ()
+    if variant not in allowed or not quotes or len(quotes) > 250000:
         raise ValueError('Variant and nonempty quote evidence required')
     if any(not all(number(q[k]) and q[k]>0 and abs(q[k]*4-round(q[k]*4))<1e-6 for k in ('bid','ask'))
            or q['bid']>q['ask'] for q in quotes if q.get('kind') != 'quote_gap'):
@@ -62,7 +63,7 @@ def simulate(contract, quotes, decisions, variant, *, streaming=False, risk_wind
     class ShadowStrategy(Strategy):
         def __init__(self):
             super().__init__()
-            self.account=VirtualAccount(session); self.index=0; self.owner=None
+            self.account=VirtualAccount(session, decision_method=decision_method); self.index=0; self.owner=None
             self.events=[]; self.fills=[]; self.cash=0.; self.open_qty=0.; self.exit_requested=False
             self.closed_cash=None;self.last_at=None;self.suppressed_through=None
         def on_start(self): self.subscribe_quote_ticks(iid)
