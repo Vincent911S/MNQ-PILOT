@@ -11,6 +11,7 @@ import json
 import os
 from pathlib import Path
 import queue
+import shutil
 import time
 import uuid
 
@@ -22,10 +23,49 @@ from .practice_candidate_feed import CandidateFeed
 from .practice_smoke_feed import FeedError
 from .practice_records import write_once
 from .domain import trading_day
-from .receipt_stream import ChunkWriter, MAX_TOTAL
+from .receipt_stream import ChunkWriter, MAX_TOTAL, MIN_FREE, receipt_limit
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+# Exact local literals only. Never persist arbitrary provider/exception prose.
+_FEED_REASONS = (
+    'Market event exceeds future-time bound', 'Market availability wait exhausted',
+    'Malformed market frame', 'Depth subscription rejected', 'Depth contract mismatch',
+    'Depth batch limit', 'Subscription timeout', 'Market heartbeat timeout',
+    'Market socket closed', 'Market frame bound', 'Partial frame bound', 'Handshake rejected',
+    'Invalid MNQ price', 'Missing event timestamp', 'Invalid or naive event timestamp',
+    'Malformed market message', 'Market connection closed', 'Subscription rejected',
+    'Market contract mismatch', 'Invalid market batch', 'Malformed market event',
+    'Quote symbol mismatch', 'Regressing quote side time', 'Trade symbol mismatch',
+    'Regressing trade time', 'Invalid trade volume', 'Trade queue overflow',
+    'Incomplete market frame at duration limit', 'Capture byte bound', 'Capture free space bound',
+)
+
+
+def capture_failure(error, stage, protocol):
+    message = error.args[0] if len(error.args) == 1 and type(error.args[0]) is str else None
+    code = (message.upper().replace(' ', '_').replace('-', '_')
+            if type(error) is FeedError and message in _FEED_REASONS else 'UNCLASSIFIED_CAPTURE_ERROR')
+    trace = error.__traceback__
+    while trace and trace.tb_next:
+        trace = trace.tb_next
+    known_types = ('FeedError', 'ValueError', 'TypeError', 'KeyError', 'OSError',
+                   'WebSocketConnectionClosedException', 'WebSocketTimeoutException')
+    error_type = type(error).__name__
+    detail = {'code':code, 'stage':stage,
+              'error_type':error_type if error_type in known_types else 'OtherError',
+              'module':Path(trace.tb_frame.f_code.co_filename).name if trace else None,
+              'line':trace.tb_lineno if trace else None}
+    if protocol:
+        detail['availability'] = protocol.availability_diagnostic
+        detail['subscriptions'] = {k:k in protocol.feed.acks for k in ('quotes','trades')}
+        detail['subscriptions']['depth'] = protocol.depth_ack
+        close = protocol.feed.server_close
+        detail['server_close'] = ({'error_present':close.get('error_present') is True,
+            'allow_reconnect':close.get('allow_reconnect') if type(close.get('allow_reconnect')) is bool else None}
+            if close else None)
+    return detail
 
 
 class ResearchMarketClient(MarketOnlyClient):
@@ -45,12 +85,15 @@ class CaptureProtocol:
         self.depth_ack = False
         self.last_quote = None
         self.pre_ack_depth = 0
+        self.availability_diagnostic = None
 
     def _available(self, *times):
         # Preserve event/receipt times; processing time is always an actual clock
         # reading after a bounded wait, never a synthetic future timestamp.
         target = max(times)
         now = self.clock()
+        self.availability_diagnostic = {'target_at':target.isoformat(),
+            'observed_at':now.isoformat(), 'lead_seconds':(target-now).total_seconds()}
         if (target-now).total_seconds() > 1:
             raise FeedError('Market event exceeds future-time bound')
         waited = 0.0
@@ -149,17 +192,23 @@ def capture(client, output, *, seconds=1800, max_events=1_000_000, connect=None,
     write_once(output/'plan.json', plan)
     socket = None
     count = 0
+    byte_count = 0
+    storage_checked = None
     reason = 'setup_failed'
     digest = hashlib.sha256()
     protocol = None
     bridge = None
     writer = None
+    failure = None
+    cleanup_failures = []
+    stage = 'contract_selection'
     try:
         import websocket
         contract = client.select_mnq()
         write_once(output/'contract.json', {k: contract[k] for k in ('id', 'name', 'tickSize', 'tickValue')})
         from .research_session_context import capture_context
         print('Loading bounded earlier-session candle context; no orders.', flush=True)
+        stage = 'session_history'
         context = capture_context(client, contract, output)
         print('Earlier-session context:', context['status'], flush=True)
         from .research_history_bridge import BridgeWorker
@@ -167,6 +216,7 @@ def capture(client, output, *, seconds=1800, max_events=1_000_000, connect=None,
         protocol = CaptureProtocol(contract['id'], connection, clock)
         if observer is not None:
             observer.bind(protocol)
+        stage = 'socket_connect'
         socket = (connect or websocket.create_connection)(MARKET_URL,
                   header={'Authorization': 'Bearer ' + client.token}, timeout=1, enable_multithread=True)
         socket.send('{"protocol":"json","version":1}\x1e')
@@ -186,6 +236,7 @@ def capture(client, output, *, seconds=1800, max_events=1_000_000, connect=None,
                     reason = 'owner_stop'; break
                 if count >= max_events:
                     reason = 'event_limit'; break
+                stage = 'connection_health'
                 if time.monotonic()-start >= 15 and not protocol.ready:
                     raise FeedError('Subscription timeout')
                 if time.monotonic()-last_frame > 30:
@@ -193,12 +244,14 @@ def capture(client, output, *, seconds=1800, max_events=1_000_000, connect=None,
                 if time.monotonic()-ping > 8:
                     socket.send('{"type":6}\x1e'); ping = time.monotonic()
                 try:
+                    stage = 'socket_receive'
                     raw = socket.recv()
                 except websocket.WebSocketTimeoutException:
                     continue
                 if not raw:
                     raise FeedError('Market socket closed')
                 last_frame = time.monotonic()
+                stage = 'frame_decode'
                 if len(raw) > 1024*1024:
                     raise FeedError('Market frame bound')
                 buffer += raw.decode('utf-8') if isinstance(raw, bytes) else raw
@@ -217,7 +270,10 @@ def capture(client, output, *, seconds=1800, max_events=1_000_000, connect=None,
                             socket.send(json.dumps({'type': 1, 'invocationId': kind, 'target': target,
                                                     'arguments': [contract['id']]})+'\x1e')
                         continue
+                    stage = 'market_protocol'
+                    protocol.availability_diagnostic = None
                     rows = protocol.accept(message)
+                    stage = 'history_bridge'
                     bridge.observe(rows)
                     if continuous and any(trading_day(datetime.fromisoformat(row['processed_at'])) != session for row in rows):
                         reason = 'session_rollover_before_atomic_batch'
@@ -225,15 +281,25 @@ def capture(client, output, *, seconds=1800, max_events=1_000_000, connect=None,
                     if count+len(rows) > max_events:
                         reason = 'event_limit_before_atomic_batch'
                         break
+                    stage = 'receipt_write'
                     raw_rows = [(json.dumps(row, allow_nan=False, separators=(',', ':'))+'\n').encode() for row in rows]
+                    if not continuous:
+                        size = sum(map(len, raw_rows))
+                        if byte_count + size > receipt_limit(output):
+                            raise FeedError('Capture byte bound')
+                        if storage_checked is None or time.monotonic()-storage_checked >= 1:
+                            if shutil.disk_usage(output).free < MIN_FREE + size:
+                                raise FeedError('Capture free space bound')
+                            storage_checked = time.monotonic()
                     if continuous:
                         handle.write_batch(raw_rows, publish=False)
                         digest = handle.digest.copy()
                         count += len(raw_rows)
                     else:
                         for raw_row in raw_rows:
-                            handle.write(raw_row); digest.update(raw_row); count += 1
+                            handle.write(raw_row); digest.update(raw_row); count += 1; byte_count += len(raw_row)
                     if observer is not None:
+                        stage = 'observer_delivery'
                         observer.capture(rows)
                     if time.monotonic()-flush >= 1:
                         if continuous:
@@ -243,6 +309,9 @@ def capture(client, output, *, seconds=1800, max_events=1_000_000, connect=None,
                         flush = time.monotonic()
                 if reason in ('event_limit_before_atomic_batch', 'session_rollover_before_atomic_batch'):
                     break
+            if reason == 'duration_limit' and buffer:
+                stage = 'frame_completion'
+                raise FeedError('Incomplete market frame at duration limit')
             if not continuous:
                 handle.flush(); os.fsync(handle.fileno())
     except KeyboardInterrupt:
@@ -250,19 +319,26 @@ def capture(client, output, *, seconds=1800, max_events=1_000_000, connect=None,
     except Exception as error:
         # Never retain provider exception text or credentials.
         reason = 'capture_fault_' + type(error).__name__
+        failure = capture_failure(error, stage, protocol)
     finally:
         if bridge:
-            bridge.close()
+            try:
+                bridge.close()
+            except Exception as error:
+                cleanup_failures.append(capture_failure(error, 'bridge_cleanup', protocol))
+                reason = 'capture_fault_bridge_cleanup'
         if socket:
             try:
                 socket.close()
-            except Exception:
+            except Exception as error:
+                cleanup_failures.append(capture_failure(error, 'socket_cleanup', protocol))
                 reason = 'capture_fault_socket_cleanup'
         client.token = client.username = client.api_key = None
         final = {'schema_version': 1, 'status': 'archived', 'stop_reason': reason,
                  'finished_at': clock().isoformat(), 'receipts': count, 'receipts_sha256': digest.hexdigest(),
                  'subscriptions_acknowledged': protocol.ready if protocol else False,
-                 'pre_ack_depth': protocol.pre_ack_depth if protocol else 0, 'broker_orders_enabled': False}
+                 'pre_ack_depth': protocol.pre_ack_depth if protocol else 0, 'broker_orders_enabled': False,
+                 'failure':failure, 'cleanup_failures':cleanup_failures}
         if continuous:
             final.update(continuous=True, receipts_sealed=writer.sealed if writer else False)
         write_once(output/'FINAL.json', final)
@@ -290,6 +366,8 @@ def main():
     result = capture(client, ROOT/'reports'/'orderflow'/run, seconds=seconds,
                      max_events=max_events, continuous=args.continuous)
     print('Capture finished:', result['stop_reason'], '; receipts:', result['receipts'])
+    if result.get('failure'):
+        print('Diagnostic:', result['failure']['code'], '; stage:', result['failure']['stage'])
 
 
 if __name__ == '__main__':

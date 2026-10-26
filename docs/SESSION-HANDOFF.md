@@ -1,5 +1,25 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Collector reliability hardening - October 25, 2026
+
+See [review and simplification assessment](CAPTURE-RELIABILITY-REVIEW.md).
+Capture `orderflow-20261026T011451Z-6a61cbab` stopped after 115 seconds with
+FeedError; its 50,807 receipts and original hash remain preserved. The precise
+cause cannot be recovered from the generic report. Eligibility remains 5/15.
+
+Collector fixes add safe stage/reason diagnostics, independently retained cleanup
+failures, incomplete-message rejection and legacy byte/free-space guards.
+Full Windows suite: 1,247 passed / 0 failed / 0 errored / 24 skipped.
+Native combined suite: 96 passed / 0 failed / 0 errored / 0 skipped.
+macOS and a fresh real-provider capture remain unverified.
+
+Next: one standalone 30-minute market-only capture with local credentials, then
+inspect final diagnostics and audit evidence. Do not run competing collectors.
+The full-composite shadow lifecycle remains a separate gate before Practice.
+Prior open/censored simulation evidence, risk limits and trading remain unchanged.
+Simplification is recommended in the report, not silently implemented as a change
+to the approved model/strategy protocol. No automatic restart or orders enabled.
+
 ## Shadow ValueError repaired - October 20, 2026, 22:06 HST
 
 Supersedes the historical running status below. Retry
