@@ -1,5 +1,13 @@
 # MNQ PILOT session handoff - Practice certification in progress
 
+## Core-first scope approved - October 25, 2026
+
+The user approved pausing feature expansion to complete MNQ PILOT Core.
+Follow [Core scope and acceptance checklist](MNQ-PILOT-CORE.md). Preserve existing
+research/evidence and let active market-only collection finish. No broker arming,
+old-account reset, deletion or automatic fault recovery is authorized. Combined
+learned strategy acceptance remains separate from the simpler Core baseline.
+
 ## Collector reliability hardening - October 25, 2026
 
 See [review and simplification assessment](CAPTURE-RELIABILITY-REVIEW.md).

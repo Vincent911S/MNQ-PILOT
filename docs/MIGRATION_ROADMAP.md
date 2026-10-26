@@ -1,5 +1,13 @@
 # MNQ PILOT migration roadmap
 
+## Core-first scope approved - October 25, 2026
+
+The user approved pausing feature expansion to complete MNQ PILOT Core.
+Follow [Core scope and acceptance checklist](MNQ-PILOT-CORE.md). Preserve existing
+research/evidence and let active market-only collection finish. No broker arming,
+old-account reset, deletion or automatic fault recovery is authorized. Combined
+learned strategy acceptance remains separate from the simpler Core baseline.
+
 ## Practice preparation - October 20, 2026
 
 Equal-time quote repair: the approved retry stopped after a Kronos-only entry
